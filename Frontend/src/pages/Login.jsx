@@ -1,7 +1,9 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
 
 function Login() {
+  const navigate = useNavigate();
   return (
     <div className="relative min-h-screen bg-[#111111] flex flex-col justify-center items-center px-4">
       
@@ -50,7 +52,10 @@ function Login() {
         </div>
 
         {/* Sign Up Button */}
-        <button className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition">
+        <button 
+          onClick={() => navigate('/signup')}
+          className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition"
+        >
           Sign Up
         </button>
       </div>
