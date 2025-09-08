@@ -66,9 +66,9 @@ def create_response(responseID: str, action: str) -> str:
 
 #retrieve one response by responseID
 def get_response_by_ID(responseID: str) -> Optional[Dict[str, Any]]:
-    return db[collectionName].find_one({"simulationID": responseID}, {"_id": 0})
+    return db[collectionName].find_one({"responseID": responseID}, {"_id": 0})
 
-#retrieve all assignments 
+#retrieve all responses
 def get_all_responses() -> List[dict]:
     return list(db[collectionName].find({}, {"_id": 0}))
 
@@ -82,7 +82,7 @@ def update_response_action(responseID: str, newAction: str) -> bool:
         )
     return res.modified_count == 1
 
-#----Delete An Assignment-----
+#----Delete A Response-----
 def delete_response(responseID: str) -> bool:
     res = db[collectionName].delete_one({"responseID": responseID})
     return res.deleted_count > 0
