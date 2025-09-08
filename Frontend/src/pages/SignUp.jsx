@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import logo from "../assets/logo.png";
 import ProgressBar from "../components/ProgressBar";
+import Step1OrgDetails from "../components/Step1OrgDetails";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
+  const [formData, setFormData] = useState({});
 
   const handleNext = () => {
     if (currentStep < totalSteps) {
@@ -34,9 +36,26 @@ function SignUp() {
         {/* Progress Indicator */}
         <ProgressBar currentStep={currentStep} totalSteps={totalSteps} />
 
-        {/* Step Content Placeholder */}
-        <div className="min-h-[400px] flex items-center justify-center">
-          <p className="text-white text-lg">Step {currentStep}</p>
+        {/* Step Content */}
+        <div className="min-h-[400px]">
+          {currentStep === 1 && (
+            <Step1OrgDetails formData={formData} setFormData={setFormData} />
+          )}
+          {currentStep === 2 && (
+            <div className="flex items-center justify-center h-[400px]">
+              <p className="text-white text-lg">Step 2</p>
+            </div>
+          )}
+          {currentStep === 3 && (
+            <div className="flex items-center justify-center h-[400px]">
+              <p className="text-white text-lg">Step 3</p>
+            </div>
+          )}
+          {currentStep === 4 && (
+            <div className="flex items-center justify-center h-[400px]">
+              <p className="text-white text-lg">Step 4</p>
+            </div>
+          )}
         </div>
 
         {/* Navigation Buttons */}
