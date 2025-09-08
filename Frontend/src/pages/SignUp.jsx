@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import logo from "../assets/logo.png";
+import ProgressBar from "../components/ProgressBar";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -30,10 +31,8 @@ function SignUp() {
       <div className="w-full max-w-2xl bg-[#1a1a1a] rounded-lg p-8 shadow-lg mt-24">
         <h2 className="text-white text-2xl text-center mb-8">Create Your Organization Account</h2>
         
-        {/* Current Step Display */}
-        <div className="text-center mb-6">
-          <span className="text-gray-400">Step {currentStep} of {totalSteps}</span>
-        </div>
+        {/* Progress Indicator */}
+        <ProgressBar currentStep={currentStep} totalSteps={totalSteps} />
 
         {/* Step Content Placeholder */}
         <div className="min-h-[400px] flex items-center justify-center">
