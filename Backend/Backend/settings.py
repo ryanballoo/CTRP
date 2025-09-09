@@ -59,22 +59,24 @@ INSTALLED_APPS = [
 
 
 MIDDLEWARE = [
+    
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
 
-    # Your custom middleware
+    # Custom middleware first
     'middleware.auth_middleware.auth_middleware.AuthenticationMiddleware',
-    #'middleware.authentication.AuthenticationMiddleware',
     'middleware.role_access.role_access.RoleBasedAccessMiddleware',
     'middleware.log_middleware.log_middleware.ActivityLogMiddleware',
-    #'middleware.risk_trigger.RiskTriggerMiddleware',
-    'middleware.security_headers.security_headers.SecurityHeadersMiddleware'
-,
+    'middleware.security_headers.security_headers.SecurityHeadersMiddleware',
+
+    # Remove or leave django auth middleware last if needed for admin
+    'django.contrib.auth.middleware.AuthenticationMiddleware', 
 ]
+
+
 
 # URL prefix for static files
 STATIC_URL = '/static/'
