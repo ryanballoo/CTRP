@@ -1,9 +1,15 @@
 import React, { useState } from "react";
 import logo from "../assets/logo.png";
+import ProgressBar from "../components/ProgressBar";
+import Step1OrgDetails from "../components/Step1OrgDetails";
+import Step2Survey from "../components/Step2Survey";
+import Step3AdminSetup from "../components/Step3AdminSetup";
+import Step4Review from "../components/Step4Review";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
+  const [formData, setFormData] = useState({});
 
   const handleNext = () => {
     if (currentStep < totalSteps) {
@@ -15,6 +21,13 @@ function SignUp() {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
+  };
+
+  const handleSubmit = (finalFormData) => {
+    // Placeholder function for final form submission
+    console.log('Final form submission:', finalFormData);
+    alert('Organization account created successfully!');
+    // Here you would typically make an API call to your backend
   };
 
   return (
@@ -30,14 +43,23 @@ function SignUp() {
       <div className="w-full max-w-2xl bg-[#1a1a1a] rounded-lg p-8 shadow-lg mt-24">
         <h2 className="text-white text-2xl text-center mb-8">Create Your Organization Account</h2>
         
-        {/* Current Step Display */}
-        <div className="text-center mb-6">
-          <span className="text-gray-400">Step {currentStep} of {totalSteps}</span>
-        </div>
+        {/* Progress Indicator */}
+        <ProgressBar currentStep={currentStep} totalSteps={totalSteps} />
 
-        {/* Step Content Placeholder */}
-        <div className="min-h-[400px] flex items-center justify-center">
-          <p className="text-white text-lg">Step {currentStep}</p>
+        {/* Step Content */}
+        <div className="min-h-[400px]">
+          {currentStep === 1 && (
+            <Step1OrgDetails formData={formData} setFormData={setFormData} />
+          )}
+          {currentStep === 2 && (
+            <Step2Survey formData={formData} setFormData={setFormData} />
+          )}
+          {currentStep === 3 && (
+            <Step3AdminSetup formData={formData} setFormData={setFormData} />
+          )}
+          {currentStep === 4 && (
+            <Step4Review formData={formData} onSubmit={handleSubmit} />
+          )}
         </div>
 
         {/* Navigation Buttons */}
