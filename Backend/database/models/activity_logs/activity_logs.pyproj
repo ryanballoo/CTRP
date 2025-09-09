@@ -2,15 +2,15 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>a8514d9a-80f2-437a-9b04-4ec21a529116</ProjectGuid>
+    <ProjectGuid>5a226fdd-f4f6-4ff8-9883-0f6d742e49c3</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>ctrp_db_.py</StartupFile>
+    <StartupFile>activity_logs.py</StartupFile>
     <SearchPath>
     </SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
-    <Name>ctrp_db_</Name>
-    <RootNamespace>ctrp_db_</RootNamespace>
+    <Name>activity_logs</Name>
+    <RootNamespace>activity_logs</RootNamespace>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -21,7 +21,7 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ctrp_db_.py" />
+    <Compile Include="activity_logs.py" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in
