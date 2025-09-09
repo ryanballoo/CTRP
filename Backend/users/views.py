@@ -1,101 +1,63 @@
-# Backend/users/views.py
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from .serializers import UserRegistrationSerializer, UserLoginSerializer
-from argon2 import PasswordHasher
-import jwt
+from users.serializers import UserRegisterSerializer, UserLoginSerializer
+from database.models import users as user_repo
+from utils.security import hash_password, verify_password
+from utils.jwt_service import create_token
 import datetime
-import os
-from dotenv import load_dotenv
-from pymongo import MongoClient
 
-# Load environment variables
-load_dotenv()
-MONGO_URI = os.getenv('MONGO_URI')
-MONGO_DB_NAME = os.getenv('MONGO_DB_NAME')
-DJANGO_SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+@api_view(["POST"])
+def register(request):
+    serializer = UserRegisterSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-# Initialize MongoDB client
-client = MongoClient(MONGO_URI)
-db = client[MONGO_DB_NAME]
-users_collection = db['users']
+    data = serializer.validated_data
+    email = data["email"].lower().strip()
+    if user_repo.get_user_by_email(email):
+        return Response({"error": "Email already registered"}, status=status.HTTP_400_BAD_REQUEST)
 
-# Initialize Argon2 hasher
-ph = PasswordHasher()
+    userID = data.get("userID") or f"USR-{int(datetime.datetime.utcnow().timestamp())}"
+    password_hash = hash_password(data["password"])
+    department = data.get("department", "General")
 
-@api_view(['POST'])
-def register_user(request):
-    serializer = UserRegistrationSerializer(data=request.data)
-    if serializer.is_valid():
-        user_data = serializer.validated_data
+    inserted_id = user_repo.create_user(
+        userID=userID,
+        email=email,
+        passwordHash=password_hash,
+        role=data["role"],
+        department=department,
+        status="ACTIVE"
+    )
 
-        # Check if user already exists
-        if users_collection.find_one({"username": user_data['username']}):
-            return Response({"error": "Username already exists"}, status=status.HTTP_400_BAD_REQUEST)
+    return Response({"message": "User created", "userID": userID, "id": inserted_id}, status=status.HTTP_201_CREATED)
 
-        # Hash the password using Argon2
-        hashed_password = ph.hash(user_data['password'])
-
-        # Prepare document for MongoDB
-        user_document = {
-            "username": user_data['username'],
-            "email": user_data['email'],
-            "password": hashed_password,  # Store the hashed password
-            "role": user_data['role'],
-            "created_at": datetime.datetime.utcnow()
-        }
-
-        # Insert into MongoDB
-        result = users_collection.insert_one(user_document)
-
-        # Return success response (excluding the password)
-        user_data.pop('password')  # Remove password from response
-        user_data['id'] = str(result.inserted_id)
-
-        return Response({
-            "message": "User registered successfully",
-            "user": user_data
-        }, status=status.HTTP_201_CREATED)
-
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-@api_view(['POST'])
-def login_user(request):
+@api_view(["POST"])
+def login(request):
     serializer = UserLoginSerializer(data=request.data)
-    if serializer.is_valid():
-        username = serializer.validated_data['username']
-        password = serializer.validated_data['password']
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        # Find user in MongoDB
-        user = users_collection.find_one({"username": username})
-        if not user:
-            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+    data = serializer.validated_data
+    email = data["email"].lower().strip()
+    user = user_repo.get_user_by_email(email)
+    if not user:
+        return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
-        try:
-            # Verify the password with Argon2
-            ph.verify(user['password'], password)
-            
-            # Password is correct, generate JWT
-            payload = {
-                'user_id': str(user['_id']),
-                'username': user['username'],
-                'role': user['role'],
-                'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Token expires in 1 hour
-            }
-            token = jwt.encode(payload, DJANGO_SECRET_KEY, algorithm='HS256')
+    if not verify_password(user["passwordHash"], data["password"]):
+        return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
-            return Response({
-                'token': token,
-                'user': {
-                    'id': str(user['_id']),
-                    'username': user['username'],
-                    'role': user['role']
-                }
-            })
+    user_id = user.get("userID") or str(user.get("_id"))
+    token = create_token(user_id=user_id, role=user.get("role", "EMPLOYEE"))
 
-        except Exception:
-            # Verification failed
-            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+    user_repo.update_lastLogin(user_id)
 
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    return Response({"token": token, "userID": user_id, "role": user.get("role")}, status=status.HTTP_200_OK)
+
+@api_view(["GET"])
+def me(request):
+    user_ctx = getattr(request, "user_ctx", None)
+    if not user_ctx:
+        return Response({"error": "Unauthorized"}, status=401)
+    return Response({"user": user_ctx}, status=200)
