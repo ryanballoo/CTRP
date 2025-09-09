@@ -4,6 +4,7 @@ import ProgressBar from "../components/ProgressBar";
 import Step1OrgDetails from "../components/Step1OrgDetails";
 import Step2Survey from "../components/Step2Survey";
 import Step3AdminSetup from "../components/Step3AdminSetup";
+import Step4Review from "../components/Step4Review";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -20,6 +21,13 @@ function SignUp() {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
+  };
+
+  const handleSubmit = (finalFormData) => {
+    // Placeholder function for final form submission
+    console.log('Final form submission:', finalFormData);
+    alert('Organization account created successfully!');
+    // Here you would typically make an API call to your backend
   };
 
   return (
@@ -50,9 +58,7 @@ function SignUp() {
             <Step3AdminSetup formData={formData} setFormData={setFormData} />
           )}
           {currentStep === 4 && (
-            <div className="flex items-center justify-center h-[400px]">
-              <p className="text-white text-lg">Step 4</p>
-            </div>
+            <Step4Review formData={formData} onSubmit={handleSubmit} />
           )}
         </div>
 
