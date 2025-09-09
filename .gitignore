@@ -55,3 +55,17 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Python virtual environment
+venv/
+
+# Django migrations
+**/migrations/
+!**/migrations/__init__.py
+
+# SQLite database
+db.sqlite3
+
+# Django static files
+staticfiles/
+
+
