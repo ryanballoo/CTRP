@@ -6,6 +6,9 @@
 #Ignore visual studio workspace settings
 .vs/
 
+# Environment variables
+.env
+Backend/.env
 
 # Node artifact files
 node_modules/
