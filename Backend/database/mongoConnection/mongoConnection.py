@@ -1,12 +1,15 @@
 #backend/database/mongo_connection.py
-#import sys, os 
-#sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import sys, os 
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from pymongo import MongoClient 
-#from django.conf import settings
+from django.conf import settings
 
-MONGO_URI="mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/"
-MONGO_DB_NAME="ctrp_db"
+from settings import MONGO_URI, MONGO_DB_NAME
+
+#django credentials:
+#MONGO_URI="mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/"
+#MONGO_DB_NAME="ctrp_db"
 
 try:
     #creating the client connection 
