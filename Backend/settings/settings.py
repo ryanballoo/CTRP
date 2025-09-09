@@ -18,3 +18,11 @@ MIDDLEWARE = [
     'middleware.security_headers.SecurityHeadersMiddleware',
 ]
 
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+]
+
+<<<<<<< Updated upstream
+
+=======
+>>>>>>> Stashed changes
