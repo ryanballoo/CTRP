@@ -3,6 +3,7 @@ import logo from "../assets/logo.png";
 import ProgressBar from "../components/ProgressBar";
 import Step1OrgDetails from "../components/Step1OrgDetails";
 import Step2Survey from "../components/Step2Survey";
+import Step3AdminSetup from "../components/Step3AdminSetup";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -46,9 +47,7 @@ function SignUp() {
             <Step2Survey formData={formData} setFormData={setFormData} />
           )}
           {currentStep === 3 && (
-            <div className="flex items-center justify-center h-[400px]">
-              <p className="text-white text-lg">Step 3</p>
-            </div>
+            <Step3AdminSetup formData={formData} setFormData={setFormData} />
           )}
           {currentStep === 4 && (
             <div className="flex items-center justify-center h-[400px]">
