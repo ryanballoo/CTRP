@@ -1,9 +1,9 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36121.58 d17.14
+VisualStudioVersion = 17.14.36414.22 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "ctrp_db_", "ctrp_db_.pyproj", "{A8514D9A-80F2-437A-9B04-4EC21A529116}"
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "activity_logs", "activity_logs.pyproj", "{5A226FDD-F4F6-4FF8-9883-0F6D742E49C3}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -11,13 +11,13 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{A8514D9A-80F2-437A-9B04-4EC21A529116}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A8514D9A-80F2-437A-9B04-4EC21A529116}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5A226FDD-F4F6-4FF8-9883-0F6D742E49C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5A226FDD-F4F6-4FF8-9883-0F6D742E49C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {AD12EDA8-9C40-4B73-B044-255A468D0CA8}
+		SolutionGuid = {1939B215-2EAB-4466-9DBD-AB61FD428B71}
 	EndGlobalSection
 EndGlobal
