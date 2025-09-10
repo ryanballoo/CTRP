@@ -34,7 +34,7 @@ function Login() {
           <button
            type="button"
            className="text-blue-500 text-sm hover:underline"
-           onClick={() => {}}
+           onClick={() => navigate("/forgot-password")}
           >
             Forgot Password?
           </button>
