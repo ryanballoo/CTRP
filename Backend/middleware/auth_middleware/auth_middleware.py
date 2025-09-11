@@ -1,36 +1,45 @@
-import jwt 
-from django.conf import settings
-from django.http import JsonResponse 
+# Backend/middleware/auth_middleware/auth_middleware.py
+import re
+from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
+from utils.jwt_service import decode_token
 
-#middleware for JWT-based authentication
 class AuthenticationMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        path = request.path_info
+        print("🔎 Incoming path:", path)
 
-    def processRequest(self, request):
+        # List of open routes (regex patterns)
+        open_patterns = [
+            r"^/api/users/login/?$",
+            r"^/api/users/register/?$",
+            r"^/health/?$",
+            r"^/admin/.*$",
+        ]
 
-        #skip these paths:
-        openPaths = ["/api/auth/login", "/api/auth/register"]
-        if any(request.path.startswith(p) for p in openPaths):
-            return None
+        # Check if path matches any open route
+        for pattern in open_patterns:
+            if re.match(pattern, path):
+                print(f"➡️ Skipping auth for: {path} (matched {pattern})")
+                return None
 
-        #extract authorization header
-        authHeader = request.META.get("HTTP_AUTHORIZATION", "")
-        if not authHeader.startswith("Bearer "):
-            return JsonResponse({"error": "Authorization header missing or invalid"}, status=401)
-        token = authHeader.split(" ")[1]
+        # Require JWT for all other paths
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        if not auth_header.startswith("Bearer "):
+            print("❌ Missing or invalid Authorization header")
+            return JsonResponse({"error": "Unauthorized: Missing token"}, status=401)
 
-        #decode the JWT token
-        try:
-            decoded = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-            request.user = decoded 
-        except jwt.ExpiredSignatureError:
-            return JsonResponse({"error": "Token Expired"}, status=401)
-        except jwt.InvalidTokenError:
-            return JsonResponse({"error": "Invalid Token"}, status=401)
+        token = auth_header.split(" ")[1]
+        payload = decode_token(token)
 
-        return None 
+        if not payload:
+            print("❌ Invalid or expired token")
+            return JsonResponse({"error": "Invalid or expired token"}, status=401)
 
-
-
-
+        # Attach user context to request
+        request.user_ctx = {
+            "user_id": payload.get("user_id"),
+            "role": payload.get("role"),
+        }
+        print("✅ Auth successful:", request.user_ctx)
+        return None

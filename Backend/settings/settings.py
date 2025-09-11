@@ -1,3 +1,12 @@
+import os
+from dotenv import load_dotenv
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+
+
 #MongoDB connection settings 
 MONGO_URI="mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/"
 MONGO_DB_NAME="ctrp_db"
@@ -18,11 +27,20 @@ MIDDLEWARE = [
     'middleware.security_headers.SecurityHeadersMiddleware',
 ]
 
+
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.Argon2PasswordHasher',
 ]
 
-<<<<<<< Updated upstream
 
-=======
->>>>>>> Stashed changes
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'rest_framework',
+]
+
+
