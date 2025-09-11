@@ -4,6 +4,12 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ]
+}
+
 # Load .env file
 load_dotenv(BASE_DIR / ".env")
 
@@ -59,22 +65,20 @@ INSTALLED_APPS = [
 
 
 MIDDLEWARE = [
-    
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
 
-    # Custom middleware first
-    'middleware.auth_middleware.auth_middleware.AuthenticationMiddleware',
-    'middleware.role_access.role_access.RoleBasedAccessMiddleware',
-    'middleware.log_middleware.log_middleware.ActivityLogMiddleware',
-    'middleware.security_headers.security_headers.SecurityHeadersMiddleware',
-
-    # Remove or leave django auth middleware last if needed for admin
-    'django.contrib.auth.middleware.AuthenticationMiddleware', 
+    # Custom middleware
+    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
+    #"middleware.role_access.role_access.RoleBasedAccessMiddleware",
+    #"middleware.log_middleware.log_middleware.ActivityLogMiddleware",
+    #"middleware.security_headers.security_headers.SecurityHeadersMiddleware",
 ]
+
 
 
 
