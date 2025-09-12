@@ -68,4 +68,7 @@ db.sqlite3
 # Django static files
 staticfiles/
 
+# keys 
+Security/keys/
+
 
