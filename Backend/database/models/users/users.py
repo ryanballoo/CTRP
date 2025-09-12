@@ -33,7 +33,7 @@ def init_users_collection() -> None:
         validator = {
             "$jsonSchema":{
                 "bsonType": "object",
-                "required": ["userID", "email", "passwordHash", "role", "status"],
+                "required": ["userID", "email", "passwordHash", "role", "status", "individualRisk"],
                 "properties":{
                     "userID":  {"bsonType": "string", "description": "App-level unique user ID"},
                     "email": {"bsonType": "string", "pattern": r"^[^@\s]+@[^@\s]+\.[^@\s]+$"},
@@ -69,8 +69,9 @@ def create_user(
     passwordHash: str,
     role: str,
     department: str,
-    status: str = "ACTIVE",
-    ) -> str:
+    individualRisk: float, 
+    status: str = "ACTIVE"
+  ) -> str:
     """
     Insert a new user - The user ID is returned 
     """
@@ -89,7 +90,7 @@ def create_user(
         "status": status,
         "lastLogin": None,
         "accountCreation": now,
-        "individualRisk": float,
+        "individualRisk": individualRisk
         }
     result = db[collectionName].insert_one(userDoc)
     return str(result.inserted_id)
@@ -169,6 +170,7 @@ if __name__ == "__main__":
             role="EMPLOYEE",
             department="Finance",
             status="ACTIVE",
+            individualRisk=12.5
             )
         print("Inserted demo user_id:", demo_id)
     except Exception as e:
