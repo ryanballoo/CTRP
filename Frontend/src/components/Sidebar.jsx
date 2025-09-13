@@ -1,7 +1,10 @@
 import React from "react";
+import { Link, useLocation } from "react-router-dom";
 import logo from "../assets/logo.png";
 
 function Sidebar() {
+  const location = useLocation();
+  
   return (
     <div className="h-screen w-64 bg-[#1a1a1a] text-white flex flex-col p-4 shadow-lg">
       {/* Logo */}
@@ -12,21 +15,56 @@ function Sidebar() {
 
       {/* Navigation Links */}
       <nav className="space-y-4">
-        <a href="/dashboard" className="block py-2 px-3 rounded hover:bg-blue-600 transition">
+        <Link 
+          to="/dashboard" 
+          className={`block py-2 px-3 rounded transition ${
+            location.pathname === '/dashboard' 
+              ? 'bg-blue-600' 
+              : 'hover:bg-blue-600'
+          }`}
+        >
           Dashboard
-        </a>
-        <a href="/modules" className="block py-2 px-3 rounded hover:bg-blue-600 transition">
+        </Link>
+        <Link 
+          to="/modules" 
+          className={`block py-2 px-3 rounded transition ${
+            location.pathname === '/modules' 
+              ? 'bg-blue-600' 
+              : 'hover:bg-blue-600'
+          }`}
+        >
           Training Modules
-        </a>
-        <a href="/risk-score" className="block py-2 px-3 rounded hover:bg-blue-600 transition">
+        </Link>
+        <Link 
+          to="/risk-score" 
+          className={`block py-2 px-3 rounded transition ${
+            location.pathname === '/risk-score' 
+              ? 'bg-blue-600' 
+              : 'hover:bg-blue-600'
+          }`}
+        >
           Risk Score
-        </a>
-        <a href="/alerts" className="block py-2 px-3 rounded hover:bg-blue-600 transition">
+        </Link>
+        <Link 
+          to="/alerts" 
+          className={`block py-2 px-3 rounded transition ${
+            location.pathname === '/alerts' 
+              ? 'bg-blue-600' 
+              : 'hover:bg-blue-600'
+          }`}
+        >
           Alerts
-        </a>
-        <a href="/settings" className="block py-2 px-3 rounded hover:bg-blue-600 transition">
+        </Link>
+        <Link 
+          to="/settings" 
+          className={`block py-2 px-3 rounded transition ${
+            location.pathname === '/settings' 
+              ? 'bg-blue-600' 
+              : 'hover:bg-blue-600'
+          }`}
+        >
           Settings
-        </a>
+        </Link>
       </nav>
     </div>
   );
