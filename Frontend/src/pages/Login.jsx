@@ -4,6 +4,14 @@ import logo from "../assets/logo.png";
 
 function Login() {
   const navigate = useNavigate();
+
+
+const handleSignIn = (e) => {
+    e.preventDefault(); // Prevents form reload
+    console.log("Sign In clicked!");
+    navigate("/dashboard"); // Redirect to dashboard
+  };
+
   return (
     <div className="relative min-h-screen bg-[#111111] flex flex-col justify-center items-center px-4">
       
@@ -15,6 +23,7 @@ function Login() {
 
       {/* Login Form */}
       <div className="w-full max-w-md space-y-6">
+        <form onSubmit={handleSignIn} className="space-y-6">
         {/* Username Input */}
         <input
           type="text"
@@ -39,10 +48,14 @@ function Login() {
             Forgot Password?
           </button>
         </div>
-        {/* Sign In Button */}
-        <button className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition">
-          Sign In
-        </button>
+         {/* Sign In Button */}
+          <button
+            type="submit" // Submit triggers handleSignIn
+            className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition"
+          >
+            Sign In
+          </button>
+        </form>
 
         {/* Divider */}
         <div className="flex items-center my-4">
