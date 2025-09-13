@@ -1,12 +1,12 @@
 import { Routes, Route} from "react-router-dom";
-import Login from "./pages/Login";
-import SignUp from "./pages/SignUp";
-import ForgotPassword from "./pages/ForgotPassword";
-import UserDashboard from "./pages/UserDashboard";
-import TrainingModules from "./pages/TrainingModules";
-import RiskScore from "./pages/RiskScore";
-import Alerts from "./pages/Alerts";
-import Settings from "./pages/Settings";
+import Login from "./pages/auth/Login";
+import SignUp from "./pages/auth/SignUp";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import UserDashboard from "./pages/user/Dashboard";
+import TrainingModules from "./pages/user/TrainingModules";
+import RiskScore from "./pages/user/RiskScore";
+import Alerts from "./pages/user/Alerts";
+import Settings from "./pages/user/Settings";
 
 function App() {
     return (
