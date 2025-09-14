@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import logo from "../assets/logo.png";
-import ProgressBar from "../components/ProgressBar";
-import Step1OrgDetails from "../components/Step1OrgDetails";
-import Step2Survey from "../components/Step2Survey";
-import Step3AdminSetup from "../components/Step3AdminSetup";
-import Step4Review from "../components/Step4Review";
+import logo from "../../assets/logo.png";
+import ProgressBar from "../../components/auth/ProgressBar";
+import Step1OrgDetails from "../../components/auth/Step1OrgDetails";
+import Step2Survey from "../../components/auth/Step2Survey";
+import Step3AdminSetup from "../../components/auth/Step3AdminSetup";
+import Step4Review from "../../components/auth/Step4Review";
 
 function SignUp() {
   const [currentStep, setCurrentStep] = useState(1);
