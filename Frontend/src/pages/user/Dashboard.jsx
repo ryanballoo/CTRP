@@ -1,8 +1,8 @@
 import React from "react";
-import Sidebar from "../components/Sidebar";
-import DashboardCharts from "../components/DashboardCharts";
-import RecentAlerts from "../components/RecentAlerts";
-import QuickLinks from "../components/QuickLinks";
+import Sidebar from "../../components/user/Sidebar";
+import DashboardCharts from "../../components/user/DashboardCharts";
+import RecentAlerts from "../../components/user/RecentAlerts";
+import QuickLinks from "../../components/user/QuickLinks";
 
 function UserDashboard() {
   return (
