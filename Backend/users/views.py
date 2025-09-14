@@ -3,7 +3,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 from users.serializers import UserRegisterSerializer, UserLoginSerializer
-from database.models import users as user_repo
+from database.models.users import users as user_repo
 from utils.security import hash_password, verify_password
 from utils.jwt_service import create_token
 import datetime
@@ -26,13 +26,15 @@ def register(request):
     department = data.get("department", "General")
 
     inserted_id = user_repo.create_user(
-        userID=userID,
-        email=email,
-        passwordHash=password_hash,
-        role=data["role"],
-        department=department,
-        status="ACTIVE"
-    )
+    userID=userID,
+    email=email,
+    passwordHash=password_hash,
+    role=data["role"],
+    department=department,
+    individualRisk=0.0,   # <-- FIX HERE
+    status="ACTIVE"
+)
+
 
     return Response({"message": "User created", "userID": userID, "id": inserted_id}, status=status.HTTP_201_CREATED)
 
