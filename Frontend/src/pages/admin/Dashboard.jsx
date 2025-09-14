@@ -1,5 +1,8 @@
 import React from "react";
 import AdminLayout from "../../components/layout/AdminLayout";
+import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
+import SystemAlertsWidget from "../../components/admin/widgets/SystemAlertsWidget";
+import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 
 function AdminDashboard() {
   return (
@@ -13,73 +16,9 @@ function AdminDashboard() {
 
         {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          
-          {/* User Progress Widget */}
-          <div className="bg-gray-700 p-6 rounded-lg">
-            <h3 className="text-lg font-semibold text-white mb-4">User Progress</h3>
-            <div className="text-gray-300">
-              <p className="text-sm mb-4">Track the completion of training modules and overall progress of users.</p>
-              {/* Placeholder for horizontal bar charts */}
-              <div className="space-y-3">
-                <div className="flex items-center">
-                  <div className="w-full bg-gray-600 rounded-full h-3 mr-2">
-                    <div className="bg-blue-500 h-3 rounded-full" style={{width: '75%'}}></div>
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-full bg-gray-600 rounded-full h-3 mr-2">
-                    <div className="bg-orange-500 h-3 rounded-full" style={{width: '60%'}}></div>
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-full bg-gray-600 rounded-full h-3 mr-2">
-                    <div className="bg-blue-500 h-3 rounded-full" style={{width: '45%'}}></div>
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-full bg-gray-600 rounded-full h-3 mr-2">
-                    <div className="bg-orange-500 h-3 rounded-full" style={{width: '30%'}}></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* System Alerts Widget */}
-          <div className="bg-gray-700 p-6 rounded-lg">
-            <h3 className="text-lg font-semibold text-white mb-4">System Alerts</h3>
-            <div className="text-gray-300">
-              <p className="text-sm mb-4">Monitor and respond to alerts related to simulation and user activities.</p>
-              {/* Placeholder for scatter plot and status bars */}
-              <div className="h-32 bg-gray-600 rounded-lg flex items-center justify-center mb-4">
-                <div className="grid grid-cols-8 gap-1 h-16 w-32">
-                  {Array.from({length: 32}).map((_, i) => (
-                    <div key={i} className={`w-1 h-1 rounded-full ${Math.random() > 0.7 ? 'bg-blue-400' : 'bg-gray-500'}`}></div>
-                  ))}
-                </div>
-              </div>
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-              </div>
-            </div>
-          </div>
-
-          {/* Risk Scores Widget */}
-          <div className="bg-gray-700 p-6 rounded-lg">
-            <h3 className="text-lg font-semibold text-white mb-4">Risk Scores</h3>
-            <div className="text-gray-300">
-              <p className="text-sm mb-4">Assess total risk scores and identify high-risk users to take preventive measures.</p>
-              {/* Placeholder for pie chart */}
-              <div className="flex justify-center mb-4">
-                <div className="w-24 h-24 rounded-full border-8 border-blue-500 relative">
-                  <div className="absolute top-0 right-0 w-12 h-12 bg-orange-500 rounded-full transform translate-x-2 -translate-y-2"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+          <UserProgressWidget />
+          <SystemAlertsWidget />
+          <RiskScoresWidget />
         </div>
 
         {/* Highlighted Metrics Section */}
