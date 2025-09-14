@@ -1,0 +1,53 @@
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
+import logo from "../../../assets/logo.png";
+
+function AdminHeader() {
+  const location = useLocation();
+
+  return (
+    <header className="bg-black h-16 px-6 flex items-center justify-between">
+      {/* Logo and Title */}
+      <div className="flex items-center space-x-3">
+        <img src={logo} alt="CyberNest Logo" className="h-8 w-8" />
+        <h1 className="text-white text-xl font-normal">CyberNest Academy</h1>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex items-center space-x-8">
+        <Link
+          to="/admin/dashboard"
+          className={`text-lg transition-colors ${
+            location.pathname === '/admin/dashboard'
+              ? 'text-white'
+              : 'text-gray-300 hover:text-white'
+          }`}
+        >
+          Dashboard
+        </Link>
+        <Link
+          to="/admin/alerts"
+          className={`text-lg transition-colors ${
+            location.pathname === '/admin/alerts'
+              ? 'text-white'
+              : 'text-gray-300 hover:text-white'
+          }`}
+        >
+          Alerts
+        </Link>
+        <Link
+          to="/admin/settings"
+          className={`text-lg transition-colors ${
+            location.pathname === '/admin/settings'
+              ? 'text-white'
+              : 'text-gray-300 hover:text-white'
+          }`}
+        >
+          Settings
+        </Link>
+      </nav>
+    </header>
+  );
+}
+
+export default AdminHeader;
