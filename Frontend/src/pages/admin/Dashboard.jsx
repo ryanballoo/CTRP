@@ -5,6 +5,8 @@ import SystemAlertsWidget from "../../components/admin/widgets/SystemAlertsWidge
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
+import SimulationLaunchModal from "../../components/admin/modals/SimulationLaunchModal";
+import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import { 
   UsersIcon, 
   ExclamationTriangleIcon, 
@@ -18,7 +20,20 @@ function AdminDashboard() {
     history: false
   });
 
+  const [showSimulationModal, setShowSimulationModal] = useState(false);
+  const [showPerformanceModal, setShowPerformanceModal] = useState(false);
+
   const handleAction = (action) => {
+    if (action === 'simulation') {
+      setShowSimulationModal(true);
+      return;
+    }
+
+    if (action === 'performance') {
+      setShowPerformanceModal(true);
+      return;
+    }
+
     setLoadingStates(prev => ({ ...prev, [action]: true }));
     
     // Simulate API call
@@ -26,6 +41,11 @@ function AdminDashboard() {
       setLoadingStates(prev => ({ ...prev, [action]: false }));
       alert(`${action} action completed!`);
     }, 2000);
+  };
+
+  const handleSimulationLaunch = (simulationData) => {
+    console.log('Launching simulation:', simulationData);
+    alert(`Simulation launched successfully!\nType: ${simulationData.simulationType}\nTarget: ${simulationData.targetGroup}`);
   };
   return (
     <AdminLayout>
@@ -116,6 +136,18 @@ function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Modals */}
+      <SimulationLaunchModal
+        isOpen={showSimulationModal}
+        onClose={() => setShowSimulationModal(false)}
+        onLaunch={handleSimulationLaunch}
+      />
+      
+      <PerformanceModal
+        isOpen={showPerformanceModal}
+        onClose={() => setShowPerformanceModal(false)}
+      />
     </AdminLayout>
   );
 }
