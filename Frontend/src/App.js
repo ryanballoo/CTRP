@@ -8,6 +8,9 @@ import RiskScore from "./pages/user/RiskScore";
 import Alerts from "./pages/user/Alerts";
 import Settings from "./pages/user/Settings";
 
+// Admin Components
+import AdminDashboard from "./pages/admin/Dashboard";
+
 function App() {
     return (
         <Routes>
@@ -19,6 +22,11 @@ function App() {
             <Route path="/risk-score" element={<RiskScore />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/settings" element={<Settings />} />
+            
+            {/* Admin Routes */}
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/alerts" element={<div className="min-h-screen bg-gray-900 text-white flex items-center justify-center"><h1>Admin Alerts - Coming Soon</h1></div>} />
+            <Route path="/admin/settings" element={<div className="min-h-screen bg-gray-900 text-white flex items-center justify-center"><h1>Admin Settings - Coming Soon</h1></div>} />
         </Routes>
     );
 }
