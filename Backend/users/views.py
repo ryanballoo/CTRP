@@ -1,13 +1,16 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 from users.serializers import UserRegisterSerializer, UserLoginSerializer
-from database.models import users as user_repo
+from database.models.users import users as user_repo
 from utils.security import hash_password, verify_password
 from utils.jwt_service import create_token
 import datetime
 
+
 @api_view(["POST"])
+@permission_classes([AllowAny])   # ✅ Open for new users
 def register(request):
     serializer = UserRegisterSerializer(data=request.data)
     if not serializer.is_valid():
@@ -23,17 +26,21 @@ def register(request):
     department = data.get("department", "General")
 
     inserted_id = user_repo.create_user(
-        userID=userID,
-        email=email,
-        passwordHash=password_hash,
-        role=data["role"],
-        department=department,
-        status="ACTIVE"
-    )
+    userID=userID,
+    email=email,
+    passwordHash=password_hash,
+    role=data["role"],
+    department=department,
+    individualRisk=0.0,   # <-- FIX HERE
+    status="ACTIVE"
+)
+
 
     return Response({"message": "User created", "userID": userID, "id": inserted_id}, status=status.HTTP_201_CREATED)
 
+
 @api_view(["POST"])
+@permission_classes([AllowAny])   # ✅ Open for login
 def login(request):
     serializer = UserLoginSerializer(data=request.data)
     if not serializer.is_valid():
@@ -55,8 +62,9 @@ def login(request):
 
     return Response({"token": token, "userID": user_id, "role": user.get("role")}, status=status.HTTP_200_OK)
 
+
 @api_view(["GET"])
-def me(request):
+def me(request):   # 🚨 requires JWT, no AllowAny here
     user_ctx = getattr(request, "user_ctx", None)
     if not user_ctx:
         return Response({"error": "Unauthorized"}, status=401)
