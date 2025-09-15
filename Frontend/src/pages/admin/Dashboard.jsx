@@ -7,6 +7,7 @@ import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsC
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import SimulationLaunchModal from "../../components/admin/modals/SimulationLaunchModal";
 import PerformanceModal from "../../components/admin/modals/PerformanceModal";
+import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
   UsersIcon, 
@@ -15,7 +16,17 @@ import {
 } from '@heroicons/react/24/outline';
 
 function AdminDashboard() {
-  const { data, loading, error } = useDashboardData();
+  const { 
+    data, 
+    loading, 
+    error, 
+    refresh, 
+    lastUpdated,
+    autoRefresh,
+    toggleAutoRefresh,
+    refreshInterval,
+    setRefreshInterval
+  } = useDashboardData();
   const [loadingStates, setLoadingStates] = useState({
     simulation: false,
     performance: false,
@@ -52,13 +63,26 @@ function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto">
-        {/* Page Title */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white">Admin Dashboard</h1>
-          <p className="text-gray-400 mt-2">Monitor system performance and user activity</p>
-          {error && (
-            <div className="mt-2 text-red-400 text-sm">Error loading data: {error}</div>
-          )}
+        {/* Page Title and Controls */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-white">Admin Dashboard</h1>
+            <p className="text-gray-400 mt-2">Monitor system performance and user activity</p>
+            {error && (
+              <div className="mt-2 text-red-400 text-sm">Error loading data: {error}</div>
+            )}
+          </div>
+          <div className="mt-4 sm:mt-0">
+            <RefreshControl
+              onRefresh={refresh}
+              loading={loading}
+              lastUpdated={lastUpdated}
+              autoRefresh={autoRefresh}
+              onToggleAutoRefresh={toggleAutoRefresh}
+              refreshInterval={refreshInterval}
+              onIntervalChange={setRefreshInterval}
+            />
+          </div>
         </div>
 
         {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores) */}
