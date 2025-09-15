@@ -64,8 +64,10 @@ def login(request):
 
 
 @api_view(["GET"])
-def me(request):   # 🚨 requires JWT, no AllowAny here
+@permission_classes([AllowAny])  # ⬅️ bypass DRF’s built-in auth
+def me(request):
     user_ctx = getattr(request, "user_ctx", None)
     if not user_ctx:
         return Response({"error": "Unauthorized"}, status=401)
+
     return Response({"user": user_ctx}, status=200)
