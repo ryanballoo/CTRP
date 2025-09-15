@@ -1,14 +1,40 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 
-const UserProgressWidget = () => {
-  // Mock data matching your design
-  const progressData = [
+const UserProgressWidget = ({ data, loading }) => {
+  // Use passed data or fallback to static data
+  const progressData = data?.userProgress?.modules || [
     { name: 'Email Security', completed: 75, color: '#0ea5e9' },
     { name: 'Password Mgmt', completed: 60, color: '#f97316' },
     { name: 'Phishing Awareness', completed: 45, color: '#0ea5e9' },
     { name: 'Data Protection', completed: 30, color: '#f97316' }
   ];
+
+  // Map data to chart format
+  const chartData = progressData.map((item, index) => ({
+    name: item.name,
+    completed: item.completed,
+    color: index % 2 === 0 ? '#0ea5e9' : '#f97316'
+  }));
+
+  const averageProgress = data?.userProgress?.averageProgress || 
+    Math.round(chartData.reduce((sum, item) => sum + item.completed, 0) / chartData.length);
+
+  if (loading) {
+    return (
+      <div className="bg-gray-700 p-6 rounded-lg">
+        <h3 className="text-lg font-semibold text-white mb-4">User Progress</h3>
+        <div className="animate-pulse">
+          <div className="h-4 bg-gray-600 rounded mb-4"></div>
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-8 bg-gray-600 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gray-700 p-6 rounded-lg">
@@ -53,7 +79,7 @@ const UserProgressWidget = () => {
         <div className="flex justify-between">
           <span>Average Progress:</span>
           <span className="text-blue-400 font-semibold">
-            {Math.round(progressData.reduce((sum, item) => sum + item.completed, 0) / progressData.length)}%
+            {averageProgress}%
           </span>
         </div>
       </div>
