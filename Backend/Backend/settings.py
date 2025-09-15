@@ -92,4 +92,15 @@ PASSWORD_HASHERS = [
 STATIC_URL = '/static/'
 
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / "db.sqlite3",   # file will be created in project root
+    }
+}
+
+
+
 
