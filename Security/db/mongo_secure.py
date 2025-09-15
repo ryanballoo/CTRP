@@ -70,3 +70,23 @@ def read_secure(collection_name: str, doc_id) -> str:
         return None
     return decrypt_field(doc["encrypted_field"], doc["enc_nonce"])
 
+if __name__ == "__main__":
+    from bson import ObjectId
+
+    # Step 1: Insert new encrypted record
+    doc_id = insert_secure("sensitive_demo", "user-123", "Employee passport number: P1234567")
+    print("Inserted doc ID:", doc_id)
+
+    # Step 2: Fetch raw encrypted document from MongoDB
+    db = get_db()
+    collection = db["sensitive_demo"]
+    raw_doc = collection.find_one({"_id": ObjectId(doc_id)})
+    print("\nRaw Encrypted Document from MongoDB:")
+    print(raw_doc)
+
+    # Step 3: Decrypt the sensitive field
+    decrypted = read_secure("sensitive_demo", ObjectId(doc_id))
+    print("\nDecrypted Value:")
+    print(decrypted)
+
+
