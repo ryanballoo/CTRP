@@ -7,6 +7,7 @@ import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsC
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import SimulationLaunchModal from "../../components/admin/modals/SimulationLaunchModal";
 import PerformanceModal from "../../components/admin/modals/PerformanceModal";
+import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
   UsersIcon, 
   ExclamationTriangleIcon, 
@@ -14,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 function AdminDashboard() {
+  const { data, loading, error } = useDashboardData();
   const [loadingStates, setLoadingStates] = useState({
     simulation: false,
     performance: false,
@@ -54,11 +56,14 @@ function AdminDashboard() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-white">Admin Dashboard</h1>
           <p className="text-gray-400 mt-2">Monitor system performance and user activity</p>
+          {error && (
+            <div className="mt-2 text-red-400 text-sm">Error loading data: {error}</div>
+          )}
         </div>
 
         {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <UserProgressWidget />
+          <UserProgressWidget data={data} loading={loading} />
           <SystemAlertsWidget />
           <RiskScoresWidget />
         </div>
@@ -71,7 +76,7 @@ function AdminDashboard() {
             <EnhancedMetricsCard
               title="Active Users"
               description="Number of users currently engaged in training modules."
-              value={247}
+              value={data?.metrics?.activeUsers || 247}
               icon={UsersIcon}
               color="blue"
               trend={{ direction: 'up', value: '+12%' }}
@@ -81,7 +86,7 @@ function AdminDashboard() {
             <EnhancedMetricsCard
               title="Recent Alerts"
               description="Count of new alerts generated in the last 24 hours."
-              value={8}
+              value={data?.metrics?.recentAlerts || 8}
               icon={ExclamationTriangleIcon}
               color="red"
               trend={{ direction: 'down', value: '-15%' }}
@@ -91,7 +96,7 @@ function AdminDashboard() {
             <EnhancedMetricsCard
               title="Overall Risk"
               description="Current overall risk level based on user activities and alerts."
-              value="6.2"
+              value={data?.metrics?.overallRisk || "6.2"}
               icon={ShieldExclamationIcon}
               color="blue"
               trend={{ direction: 'down', value: '-0.3' }}
