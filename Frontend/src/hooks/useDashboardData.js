@@ -87,21 +87,22 @@ const mockApiService = {
  * Custom hook for managing dashboard data with real-time updates
  * 
  * Features:
- * - Auto-refresh functionality
+ * - Auto-refresh functionality with configurable intervals
  * - Manual refresh capability
  * - Loading states management
  * - Error handling
  * - Future-ready for real API integration
  * 
  * Usage:
- * const { data, loading, error, refresh, lastUpdated } = useDashboardData();
+ * const { data, loading, error, refresh, lastUpdated, autoRefresh, toggleAutoRefresh, setRefreshInterval } = useDashboardData();
  */
-export const useDashboardData = (autoRefreshInterval = 30000) => {
+export const useDashboardData = (initialInterval = 30000) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [refreshInterval, setRefreshInterval] = useState(initialInterval);
 
   // Manual refresh function
   const refresh = useCallback(async () => {
@@ -129,16 +130,16 @@ export const useDashboardData = (autoRefreshInterval = 30000) => {
 
   // Auto-refresh functionality
   useEffect(() => {
-    if (!autoRefresh || !autoRefreshInterval) return;
+    if (!autoRefresh || !refreshInterval) return;
 
     const interval = setInterval(() => {
       if (!loading) { // Don't refresh if already loading
         refresh();
       }
-    }, autoRefreshInterval);
+    }, refreshInterval);
 
     return () => clearInterval(interval);
-  }, [autoRefresh, autoRefreshInterval, loading, refresh]);
+  }, [autoRefresh, refreshInterval, loading, refresh]);
 
   // Toggle auto-refresh
   const toggleAutoRefresh = useCallback(() => {
@@ -152,7 +153,9 @@ export const useDashboardData = (autoRefreshInterval = 30000) => {
     refresh,
     lastUpdated,
     autoRefresh,
-    toggleAutoRefresh
+    toggleAutoRefresh,
+    refreshInterval,
+    setRefreshInterval
   };
 };
 
