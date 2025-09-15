@@ -1,0 +1,159 @@
+import { useState, useEffect, useCallback } from 'react';
+
+// Mock API service - will be replaced with real API later
+const mockApiService = {
+  fetchDashboardData: () => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          userProgress: {
+            modules: [
+              { 
+                id: 'email-security', 
+                name: 'Email Security', 
+                completed: Math.floor(Math.random() * 20) + 70, // 70-90%
+                totalUsers: 247,
+                completedUsers: Math.floor(Math.random() * 50) + 180
+              },
+              { 
+                id: 'password-mgmt', 
+                name: 'Password Mgmt', 
+                completed: Math.floor(Math.random() * 20) + 55, // 55-75%
+                totalUsers: 247,
+                completedUsers: Math.floor(Math.random() * 40) + 140
+              },
+              { 
+                id: 'phishing-awareness', 
+                name: 'Phishing Awareness', 
+                completed: Math.floor(Math.random() * 15) + 40, // 40-55%
+                totalUsers: 247,
+                completedUsers: Math.floor(Math.random() * 35) + 100
+              },
+              { 
+                id: 'data-protection', 
+                name: 'Data Protection', 
+                completed: Math.floor(Math.random() * 15) + 25, // 25-40%
+                totalUsers: 247,
+                completedUsers: Math.floor(Math.random() * 30) + 60
+              }
+            ],
+            averageProgress: Math.floor(Math.random() * 10) + 60, // 60-70%
+            totalModules: 4,
+            activeUsers: Math.floor(Math.random() * 20) + 230 // 230-250
+          },
+          
+          systemAlerts: {
+            totalAlerts: Math.floor(Math.random() * 5) + 8, // 8-13
+            criticalAlerts: Math.floor(Math.random() * 3) + 1, // 1-4
+            resolvedToday: Math.floor(Math.random() * 8) + 5, // 5-13
+            alertTypes: {
+              phishing: Math.floor(Math.random() * 4) + 3,
+              malware: Math.floor(Math.random() * 2) + 1,
+              dataBreach: Math.floor(Math.random() * 2) + 0,
+              suspicious: Math.floor(Math.random() * 3) + 2
+            }
+          },
+          
+          riskScores: {
+            overallRisk: parseFloat((Math.random() * 1.5 + 5.5).toFixed(1)), // 5.5-7.0
+            distribution: {
+              low: Math.floor(Math.random() * 10) + 55, // 55-65%
+              medium: Math.floor(Math.random() * 8) + 25, // 25-33%
+              high: Math.floor(Math.random() * 8) + 10  // 10-18%
+            },
+            trend: Math.random() > 0.6 ? 'improving' : 'stable',
+            riskFactors: [
+              { factor: 'Phishing Susceptibility', score: Math.floor(Math.random() * 30) + 40 },
+              { factor: 'Password Strength', score: Math.floor(Math.random() * 25) + 70 },
+              { factor: 'Security Awareness', score: Math.floor(Math.random() * 20) + 60 }
+            ]
+          },
+          
+          metrics: {
+            activeUsers: Math.floor(Math.random() * 20) + 230, // 230-250
+            recentAlerts: Math.floor(Math.random() * 5) + 8, // 8-13
+            overallRisk: parseFloat((Math.random() * 1.5 + 5.5).toFixed(1)), // 5.5-7.0
+            simulationsToday: Math.floor(Math.random() * 3) + 2, // 2-5
+            trainingCompleted: Math.floor(Math.random() * 15) + 25, // 25-40
+            lastUpdated: new Date().toISOString()
+          }
+        });
+      }, Math.random() * 1000 + 500); // 500-1500ms delay to simulate API
+    });
+  }
+};
+
+/**
+ * Custom hook for managing dashboard data with real-time updates
+ * 
+ * Features:
+ * - Auto-refresh functionality
+ * - Manual refresh capability
+ * - Loading states management
+ * - Error handling
+ * - Future-ready for real API integration
+ * 
+ * Usage:
+ * const { data, loading, error, refresh, lastUpdated } = useDashboardData();
+ */
+export const useDashboardData = (autoRefreshInterval = 30000) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Manual refresh function
+  const refresh = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Future: Replace mockApiService with real apiService
+      const result = await mockApiService.fetchDashboardData();
+      
+      setData(result);
+      setLastUpdated(new Date());
+    } catch (err) {
+      console.error('Failed to fetch dashboard data:', err);
+      setError(err.message || 'Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initial data load
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  // Auto-refresh functionality
+  useEffect(() => {
+    if (!autoRefresh || !autoRefreshInterval) return;
+
+    const interval = setInterval(() => {
+      if (!loading) { // Don't refresh if already loading
+        refresh();
+      }
+    }, autoRefreshInterval);
+
+    return () => clearInterval(interval);
+  }, [autoRefresh, autoRefreshInterval, loading, refresh]);
+
+  // Toggle auto-refresh
+  const toggleAutoRefresh = useCallback(() => {
+    setAutoRefresh(prev => !prev);
+  }, []);
+
+  return {
+    data,
+    loading,
+    error,
+    refresh,
+    lastUpdated,
+    autoRefresh,
+    toggleAutoRefresh
+  };
+};
+
+export default useDashboardData;
