@@ -10,7 +10,7 @@ const SimulationLaunchModal = ({ isOpen, onClose, onLaunch }) => {
   const [formData, setFormData] = useState({
     simulationType: 'phishing',
     targetType: 'department',
-    targetGroup: '',
+    targetGroup: 'All Departments',
     scheduleType: 'immediate',
     scheduleDate: '',
     scheduleTime: '',
@@ -44,12 +44,16 @@ const SimulationLaunchModal = ({ isOpen, onClose, onLaunch }) => {
   ];
 
   const departments = [
+    'All Departments',
     'Human Resources',
     'Finance',
     'Engineering',
     'Sales',
     'Marketing',
-    'Operations'
+    'Operations',
+    'Information Technology',
+    'Legal',
+    'Executive'
   ];
 
   const handleSubmit = async (e) => {
@@ -67,7 +71,7 @@ const SimulationLaunchModal = ({ isOpen, onClose, onLaunch }) => {
       setFormData({
         simulationType: 'phishing',
         targetType: 'department',
-        targetGroup: '',
+        targetGroup: 'All Departments',
         scheduleType: 'immediate',
         scheduleDate: '',
         scheduleTime: '',
@@ -141,11 +145,21 @@ const SimulationLaunchModal = ({ isOpen, onClose, onLaunch }) => {
             className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             required
           >
-            <option value="">Select Department</option>
             {departments.map(dept => (
-              <option key={dept} value={dept}>{dept}</option>
+              <option 
+                key={dept} 
+                value={dept}
+                className={dept === 'All Departments' ? 'font-semibold bg-blue-600' : ''}
+              >
+                {dept === 'All Departments' ? '🌐 ' + dept : dept}
+              </option>
             ))}
           </select>
+          {formData.targetGroup === 'All Departments' && (
+            <p className="mt-2 text-sm text-blue-400">
+              ℹ️ This simulation will target all departments across the organization
+            </p>
+          )}
         </div>
 
         {/* Schedule Type */}
