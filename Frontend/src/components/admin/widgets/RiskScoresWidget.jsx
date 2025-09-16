@@ -1,7 +1,8 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { EyeIcon } from '@heroicons/react/24/outline';
 
-const RiskScoresWidget = () => {
+const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
   // Mock data for risk distribution
   const riskData = [
     { name: 'Low Risk', value: 60, color: '#0ea5e9', count: 85 },
@@ -41,10 +42,19 @@ const RiskScoresWidget = () => {
   };
 
   return (
-    <div className="bg-gray-700 p-6 rounded-lg">
-      <h3 className="text-lg font-semibold text-white mb-4">Risk Scores</h3>
+    <div 
+      className="bg-gray-700 p-6 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors duration-200 group"
+      onClick={() => onViewDetails && onViewDetails(data)}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-white">Risk Scores</h3>
+        {onViewDetails && (
+          <EyeIcon className="w-5 h-5 text-gray-400 group-hover:text-blue-400 transition-colors" />
+        )}
+      </div>
       <p className="text-gray-300 text-sm mb-6">
         Assess total risk scores and identify high-risk users to take preventive measures.
+        {onViewDetails && <span className="text-blue-400 ml-1">Click for details →</span>}
       </p>
       
       {/* Pie Chart */}
