@@ -17,79 +17,91 @@ const AlertDetailsModal = ({ isOpen, onClose, data }) => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
 
-  // Sample detailed alert data
+  // Sample detailed simulation alert data
   const detailedAlertData = useMemo(() => [
     { 
       id: 1, 
-      type: 'Phishing Attempt', 
+      type: 'Phishing Simulation Failed', 
       severity: 'High', 
       user: 'John Doe', 
       department: 'Finance', 
       timestamp: '2024-09-15 14:32:15', 
       status: 'Open',
-      description: 'Suspicious email with malicious attachment detected',
+      description: 'User clicked on malicious link in phishing simulation email',
       riskScore: 7.2,
-      source: 'Email Security'
+      source: 'Email Simulation',
+      simulationType: 'Phishing Email',
+      response: 'Clicked suspicious link'
     },
     { 
       id: 2, 
-      type: 'Unusual Login', 
+      type: 'Unusual Simulation Response', 
       severity: 'Medium', 
       user: 'Sarah Wilson', 
       department: 'HR', 
       timestamp: '2024-09-15 13:45:22', 
       status: 'Investigating',
-      description: 'Login from unusual geographic location',
+      description: 'User provided sensitive information in social engineering simulation',
       riskScore: 5.8,
-      source: 'Access Control'
+      source: 'Voice Simulation',
+      simulationType: 'Vishing Call',
+      response: 'Shared personal details'
     },
     { 
       id: 3, 
-      type: 'Data Access Violation', 
+      type: 'SMS Phishing Failed', 
       severity: 'Critical', 
       user: 'Mike Johnson', 
       department: 'IT', 
       timestamp: '2024-09-15 12:15:30', 
       status: 'Resolved',
-      description: 'Attempted access to restricted financial data',
+      description: 'User downloaded malicious attachment from SMS simulation',
       riskScore: 9.1,
-      source: 'Data Loss Prevention'
+      source: 'SMS Simulation',
+      simulationType: 'Smishing',
+      response: 'Downloaded malware'
     },
     { 
       id: 4, 
-      type: 'Failed Authentication', 
+      type: 'Suspicious Password Entry', 
       severity: 'Low', 
       user: 'Emma Davis', 
       department: 'Marketing', 
       timestamp: '2024-09-15 11:22:18', 
       status: 'Open',
-      description: 'Multiple failed login attempts detected',
+      description: 'User entered credentials on fake login page simulation',
       riskScore: 3.4,
-      source: 'Identity Management'
+      source: 'Web Simulation',
+      simulationType: 'Credential Harvesting',
+      response: 'Entered login details'
     },
     { 
       id: 5, 
-      type: 'Malware Detection', 
+      type: 'USB Baiting Success', 
       severity: 'High', 
       user: 'David Brown', 
       department: 'Sales', 
       timestamp: '2024-09-15 10:08:45', 
       status: 'Contained',
-      description: 'Malicious software detected on endpoint',
+      description: 'User inserted unknown USB device during physical security simulation',
       riskScore: 8.3,
-      source: 'Endpoint Protection'
+      source: 'Physical Simulation',
+      simulationType: 'USB Drop Attack',
+      response: 'Inserted USB device'
     },
     { 
       id: 6, 
-      type: 'Policy Violation', 
+      type: 'Social Engineering Response', 
       severity: 'Medium', 
       user: 'Lisa Anderson', 
       department: 'Operations', 
       timestamp: '2024-09-15 09:55:12', 
       status: 'Open',
-      description: 'USB device usage policy violation',
+      description: 'User provided company information to simulated attacker call',
       riskScore: 4.7,
-      source: 'Device Control'
+      source: 'Phone Simulation',
+      simulationType: 'Social Engineering',
+      response: 'Shared company details'
     }
   ], []);
 
@@ -161,9 +173,9 @@ const AlertDetailsModal = ({ isOpen, onClose, data }) => {
   };
 
   const tabs = [
-    { id: 'alerts', name: 'Alert Details', icon: ExclamationTriangleIcon },
-    { id: 'trends', name: 'Trends', icon: ClockIcon },
-    { id: 'departments', name: 'Departments', icon: BuildingOfficeIcon },
+    { id: 'alerts', name: 'Simulation Results', icon: ExclamationTriangleIcon },
+    { id: 'trends', name: 'Response Trends', icon: ClockIcon },
+    { id: 'departments', name: 'Department Performance', icon: BuildingOfficeIcon },
     { id: 'analysis', name: 'Risk Analysis', icon: ShieldExclamationIcon }
   ];
 
@@ -236,6 +248,12 @@ const AlertDetailsModal = ({ isOpen, onClose, data }) => {
                       <ClockIcon className="w-4 h-4" />
                       <span>{alert.timestamp}</span>
                     </div>
+                  </div>
+                  
+                  {/* Simulation-specific info */}
+                  <div className="mt-2 text-sm text-gray-400">
+                    <span className="font-medium text-gray-300">Simulation Type:</span> {alert.simulationType} • 
+                    <span className="font-medium text-gray-300 ml-2">Response:</span> {alert.response}
                   </div>
                 </div>
                 
@@ -419,7 +437,7 @@ const AlertDetailsModal = ({ isOpen, onClose, data }) => {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="System Alerts Analysis"
+      title="Simulation Results Analysis"
       size="xl"
     >
       <div className="space-y-6">
