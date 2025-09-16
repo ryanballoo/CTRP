@@ -56,13 +56,63 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     { week: 'Current', IT: 94, HR: 87, Finance: 92, Sales: 76, Marketing: 89, Operations: 82, Legal: 88 }
   ];
 
-  // Risk distribution data
-  const riskDistribution = [
-    { range: 'Low (1-3)', count: 5, color: '#10B981' },
-    { range: 'Medium (3-5)', count: 3, color: '#F59E0B' },
-    { range: 'High (5-7)', count: 0, color: '#EF4444' },
-    { range: 'Critical (7-10)', count: 0, color: '#DC2626' }
-  ];
+  // Risk distribution data (calculated from actual user data)
+  const riskDistribution = useMemo(() => {
+    const riskCounts = {
+      low: 0,
+      medium: 0,
+      high: 0,
+      critical: 0
+    };
+
+    detailedUserData.forEach(user => {
+      if (user.riskScore <= 3) riskCounts.low++;
+      else if (user.riskScore <= 5) riskCounts.medium++;
+      else if (user.riskScore <= 7) riskCounts.high++;
+      else riskCounts.critical++;
+    });
+
+    const totalUsers = detailedUserData.length;
+    const distribution = [];
+
+    if (riskCounts.low > 0) {
+      distribution.push({
+        range: 'Low (1-3)',
+        count: riskCounts.low,
+        color: '#10B981',
+        percentage: (riskCounts.low / totalUsers) * 100
+      });
+    }
+
+    if (riskCounts.medium > 0) {
+      distribution.push({
+        range: 'Medium (3-5)',
+        count: riskCounts.medium,
+        color: '#F59E0B',
+        percentage: (riskCounts.medium / totalUsers) * 100
+      });
+    }
+
+    if (riskCounts.high > 0) {
+      distribution.push({
+        range: 'High (5-7)',
+        count: riskCounts.high,
+        color: '#EF4444',
+        percentage: (riskCounts.high / totalUsers) * 100
+      });
+    }
+
+    if (riskCounts.critical > 0) {
+      distribution.push({
+        range: 'Critical (7-10)',
+        count: riskCounts.critical,
+        color: '#DC2626',
+        percentage: (riskCounts.critical / totalUsers) * 100
+      });
+    }
+
+    return distribution;
+  }, [detailedUserData]);
 
   // Filter and sort users
   const filteredAndSortedUsers = useMemo(() => {
@@ -141,17 +191,43 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                 data={riskDistribution}
                 cx="50%"
                 cy="50%"
+                innerRadius={40}
                 outerRadius={80}
                 dataKey="count"
-                label={({ range, count }) => `${range}: ${count}`}
+                label={({ range, count, percentage }) => `${range}: ${count} (${percentage.toFixed(0)}%)`}
+                labelLine={false}
               >
                 {riskDistribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#1F2937', 
+                  border: '1px solid #374151',
+                  borderRadius: '6px'
+                }}
+                labelStyle={{ color: '#F3F4F6' }}
+                formatter={(value, name, props) => [
+                  `${value} users (${props.payload.percentage.toFixed(0)}%)`, 
+                  props.payload.range
+                ]}
+              />
             </PieChart>
           </ResponsiveContainer>
+        </div>
+        
+        {/* Legend */}
+        <div className="flex justify-center space-x-6 mt-4">
+          {riskDistribution.map((entry, index) => (
+            <div key={index} className="flex items-center space-x-2">
+              <div 
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: entry.color }}
+              />
+              <span className="text-gray-300 text-sm">{entry.range}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
