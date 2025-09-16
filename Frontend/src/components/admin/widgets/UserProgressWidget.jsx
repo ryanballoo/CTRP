@@ -1,7 +1,8 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
+import { EyeIcon } from '@heroicons/react/24/outline';
 
-const UserProgressWidget = ({ data, loading }) => {
+const UserProgressWidget = ({ data, loading, onViewDetails }) => {
   // Use passed data or fallback to static data
   const progressData = data?.userProgress?.modules || [
     { name: 'Email Security', completed: 75, color: '#0ea5e9' },
@@ -37,10 +38,19 @@ const UserProgressWidget = ({ data, loading }) => {
   }
 
   return (
-    <div className="bg-gray-700 p-6 rounded-lg">
-      <h3 className="text-lg font-semibold text-white mb-4">User Progress</h3>
+    <div 
+      className="bg-gray-700 p-6 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors duration-200 group"
+      onClick={() => onViewDetails && onViewDetails(data)}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-white">User Progress</h3>
+        {onViewDetails && (
+          <EyeIcon className="w-5 h-5 text-gray-400 group-hover:text-blue-400 transition-colors" />
+        )}
+      </div>
       <p className="text-gray-300 text-sm mb-6">
         Track the completion of training modules and overall progress of users.
+        {onViewDetails && <span className="text-blue-400 ml-1">Click for details →</span>}
       </p>
       
       <div className="h-40">
