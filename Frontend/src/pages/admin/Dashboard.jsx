@@ -7,6 +7,8 @@ import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsC
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import SimulationLaunchModal from "../../components/admin/modals/SimulationLaunchModal";
 import PerformanceModal from "../../components/admin/modals/PerformanceModal";
+import UserProgressModal from "../../components/admin/modals/UserProgressModal";
+import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -35,6 +37,22 @@ function AdminDashboard() {
 
   const [showSimulationModal, setShowSimulationModal] = useState(false);
   const [showPerformanceModal, setShowPerformanceModal] = useState(false);
+  const [showUserProgressModal, setShowUserProgressModal] = useState(false);
+  const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
+
+  // Widget drill-down handlers
+  const handleUserProgressDetails = (data) => {
+    setShowUserProgressModal(true);
+  };
+
+  const handleAlertDetails = (data) => {
+    setShowAlertDetailsModal(true);
+  };
+
+  const handleRiskDetails = (data) => {
+    // For now, we can reuse the UserProgressModal or create a RiskDetailsModal later
+    setShowUserProgressModal(true);
+  };
 
   const handleAction = (action) => {
     if (action === 'simulation') {
@@ -87,9 +105,21 @@ function AdminDashboard() {
 
         {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <UserProgressWidget data={data} loading={loading} />
-          <SystemAlertsWidget />
-          <RiskScoresWidget />
+          <UserProgressWidget 
+            data={data} 
+            loading={loading} 
+            onViewDetails={handleUserProgressDetails}
+          />
+          <SystemAlertsWidget 
+            data={data} 
+            loading={loading} 
+            onViewDetails={handleAlertDetails}
+          />
+          <RiskScoresWidget 
+            data={data} 
+            loading={loading} 
+            onViewDetails={handleRiskDetails}
+          />
         </div>
 
         {/* Highlighted Metrics Section */}
@@ -176,6 +206,18 @@ function AdminDashboard() {
       <PerformanceModal
         isOpen={showPerformanceModal}
         onClose={() => setShowPerformanceModal(false)}
+      />
+
+      <UserProgressModal
+        isOpen={showUserProgressModal}
+        onClose={() => setShowUserProgressModal(false)}
+        data={data}
+      />
+
+      <AlertDetailsModal
+        isOpen={showAlertDetailsModal}
+        onClose={() => setShowAlertDetailsModal(false)}
+        data={data}
       />
     </AdminLayout>
   );
