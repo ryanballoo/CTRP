@@ -1,10 +1,9 @@
-import os
+# Backend/utils/jwt_service.py
 import datetime
 import jwt
-from dotenv import load_dotenv
-load_dotenv()
+from django.conf import settings  # use Django settings
 
-SECRET = os.getenv("DJANGO_SECRET_KEY", "change-me")
+SECRET = settings.SECRET_KEY
 
 def create_token(user_id: str, role: str, expires_hours: int = 1) -> str:
     payload = {
@@ -14,7 +13,7 @@ def create_token(user_id: str, role: str, expires_hours: int = 1) -> str:
         "iat": datetime.datetime.utcnow()
     }
     token = jwt.encode(payload, SECRET, algorithm="HS256")
-    # In PyJWT >=2 token is str; return as str
+    # PyJWT >= 2 returns str
     return token
 
 def decode_token(token: str):
