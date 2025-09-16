@@ -75,7 +75,7 @@ MIDDLEWARE = [
     # Custom middleware
     "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
     #"middleware.role_access.role_access.RoleBasedAccessMiddleware",
-    #"middleware.log_middleware.log_middleware.ActivityLogMiddleware",
+    #"middleware.log_middleware.log_middleware.LoggingMiddleware",
     #"middleware.security_headers.security_headers.SecurityHeadersMiddleware",
 ]
 
