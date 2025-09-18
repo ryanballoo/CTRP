@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "channels",
 
     # Third-party
     'rest_framework',
@@ -101,6 +102,13 @@ DATABASES = {
     }
 }
 
+ASGI_APPLICATION = "Backend.asgi.application"
 
+# Temporary in-memory channel layer (for dev only)
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer"
+    }
+}
 
 
