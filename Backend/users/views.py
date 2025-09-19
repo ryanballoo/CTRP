@@ -30,7 +30,7 @@ def register(request):
         "userID": userID,
         "email": email,
         "passwordHash": password_hash,
-        "role": "ADMIN",
+        "role": "SECURITYADMIN",
         "department": department,
         "individualRisk": 0.0,
         "status": "ACTIVE"
@@ -41,7 +41,7 @@ def register(request):
             userID=userID,
             email=email,
             passwordHash=password_hash,
-            role="ADMIN",
+            role="SECURITYADMIN",
             department=department,
             individualRisk=0.0,
             status="ACTIVE"
@@ -50,7 +50,7 @@ def register(request):
         return Response({"error": f"Failed to create user: {e}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     return Response(
-        {"message": "User created", "userID": userID, "id": inserted_id, "role": "ADMIN"},
+        {"message": "User created", "userID": userID, "id": inserted_id, "role": "SECURITYADMIN"},
         status=status.HTTP_201_CREATED
     )
 
@@ -71,7 +71,7 @@ def login(request):
         return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
     user_id = user.get("userID") or str(user.get("_id"))
-    token = create_token(user_id=user_id, role=user.get("role", "ADMIN"))
+    token = create_token(user_id=user_id, role=user.get("role", "SECURITYADMIN"))
 
     user_repo.update_lastLogin(user_id)
 
@@ -84,3 +84,4 @@ def me(request):
     if not user_ctx:
         return Response({"error": "Unauthorized"}, status=401)
     return Response({"user": user_ctx}, status=200)
+
