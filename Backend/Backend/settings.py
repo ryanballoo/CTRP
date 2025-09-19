@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "channels",
 
     # Third-party
     'rest_framework',
@@ -91,5 +92,23 @@ PASSWORD_HASHERS = [
 # URL prefix for static files
 STATIC_URL = '/static/'
 
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / "db.sqlite3",   # file will be created in project root
+    }
+}
+
+ASGI_APPLICATION = "Backend.asgi.application"
+
+# Temporary in-memory channel layer (for dev only)
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer"
+    }
+}
 
 
