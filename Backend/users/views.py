@@ -10,7 +10,7 @@ import datetime
 
 
 @api_view(["POST"])
-@permission_classes([AllowAny])   # ✅ Open for new users
+@permission_classes([AllowAny])
 def register(request):
     serializer = UserRegisterSerializer(data=request.data)
     if not serializer.is_valid():
@@ -21,26 +21,29 @@ def register(request):
     if user_repo.get_user_by_email(email):
         return Response({"error": "Email already registered"}, status=status.HTTP_400_BAD_REQUEST)
 
-    userID = data.get("userID") or f"USR-{int(datetime.datetime.utcnow().timestamp())}"
+    userID = data.get("userID") or f"USR-{int(datetime.datetime.utcnow().timestamp())}"        
     password_hash = hash_password(data["password"])
     department = data.get("department", "General")
 
+    # EVERY signup is SECURITYADMIN
     inserted_id = user_repo.create_user(
-    userID=userID,
-    email=email,
-    passwordHash=password_hash,
-    role=data["role"],
-    department=department,
-    individualRisk=0.0,   # <-- FIX HERE
-    status="ACTIVE"
-)
+        userID=userID,
+        email=email,
+        passwordHash=password_hash,
+        role="ADMIN",
+        department=department,
+        individualRisk=0.0,
+        status="ACTIVE"
+    )
 
-
-    return Response({"message": "User created", "userID": userID, "id": inserted_id}, status=status.HTTP_201_CREATED)
+    return Response(
+        {"message": "User created", "userID": userID, "id": inserted_id, "role": "ADMIN"},
+        status=status.HTTP_201_CREATED
+    )
 
 
 @api_view(["POST"])
-@permission_classes([AllowAny])   # ✅ Open for login
+@permission_classes([AllowAny])
 def login(request):
     serializer = UserLoginSerializer(data=request.data)
     if not serializer.is_valid():
@@ -56,7 +59,7 @@ def login(request):
         return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
     user_id = user.get("userID") or str(user.get("_id"))
-    token = create_token(user_id=user_id, role=user.get("role", "EMPLOYEE"))
+    token = create_token(user_id=user_id, role=user.get("role", "ADMIN"))
 
     user_repo.update_lastLogin(user_id)
 
@@ -64,7 +67,7 @@ def login(request):
 
 
 @api_view(["GET"])
-@permission_classes([AllowAny])  # ⬅️ bypass DRF’s built-in auth
+@permission_classes([AllowAny])
 def me(request):
     user_ctx = getattr(request, "user_ctx", None)
     if not user_ctx:
