@@ -3,6 +3,13 @@
 # Learn more about .gitignore:
 #     https://www.atlassian.com/git/tutorials/saving-changes/gitignore
 
+#Ignore visual studio workspace settings
+.vs/
+
+# Environment variables
+.env
+Backend/.env
+
 # Node artifact files
 node_modules/
 dist/
@@ -47,4 +54,21 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+
+# Python virtual environment
+venv/
+
+# Django migrations
+**/migrations/
+!**/migrations/__init__.py
+
+# SQLite database
+db.sqlite3
+
+# Django static files
+staticfiles/
+
+# keys 
+Security/keys/
+
 
