@@ -24,7 +24,7 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
   if (requiredRole && user.role !== requiredRole) {
     // Redirect based on user's actual role
     if (user.role === "SECURITYADMIN") {
-      return <Navigate to="/dashboard" replace />;
+      return <Navigate to="/admin/dashboard" replace />;
     } else {
       return <Navigate to="/dashboard" replace />;
     }
