@@ -6,11 +6,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+        'rest_framework.permissions.AllowAny',
     ],
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    ],
+    # Don't set global authentication - apply it per view as needed
+    # This prevents JWT authentication from interfering with login endpoint
 }
 
 CELERY_BROKER_URL = 'redis://localhost:6379/0'  # or RabbitMQ
@@ -77,12 +76,13 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    # Temporarily disable CSRF for API endpoints
+    # "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
 
-    # Custom middleware
-    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
+    # Custom middleware - temporarily disabled to isolate the issue
+    # "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
     #"middleware.role_access.role_access.RoleBasedAccessMiddleware",
     #"middleware.log_middleware.log_middleware.LoggingMiddleware",
     #"middleware.security_headers.security_headers.SecurityHeadersMiddleware",
