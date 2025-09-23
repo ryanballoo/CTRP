@@ -29,11 +29,11 @@ export const AuthProvider = ({ children }) => {
       setToken(token);
       setUser({ userID, role });
 
-      // Redirect based on role - admin users go to dashboard
+      // Redirect based on role - admin users go to admin dashboard
       if (role === "SECURITYADMIN") {
-        navigate("/dashboard");
+        navigate("/admin/dashboard");
       } else {
-        navigate("/dashboard"); // All users go to dashboard for now
+        navigate("/dashboard"); // Regular users go to user dashboard
       }
 
       toast.success("Logged in successfully!");
