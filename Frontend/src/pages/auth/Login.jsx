@@ -1,15 +1,49 @@
-import React from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../context/AuthContext";
+import { toast } from "react-hot-toast";
 import logo from "../../assets/logo.png";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useContext(AuthContext);
+  
+  // Form state management
+  const [formData, setFormData] = useState({
+    email: "",
+    password: ""
+  });
+  const [isLoading, setIsLoading] = useState(false);
 
+  // Handle input changes
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
 
-const handleSignIn = (e) => {
-    e.preventDefault(); // Prevents form reload
-    console.log("Sign In clicked!");
-    navigate("/dashboard"); // Redirect to dashboard
+  // Handle form submission
+  const handleSignIn = async (e) => {
+    e.preventDefault();
+    
+    // Basic validation
+    if (!formData.email || !formData.password) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await login(formData.email, formData.password);
+      // Navigation will be handled by AuthContext based on user role
+    } catch (error) {
+      console.error("Login error:", error);
+      // Error handling is done in AuthContext with toast
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -24,18 +58,28 @@ const handleSignIn = (e) => {
       {/* Login Form */}
       <div className="w-full max-w-md space-y-6">
         <form onSubmit={handleSignIn} className="space-y-6">
-        {/* Username Input */}
+        {/* Email Input */}
         <input
-          type="text"
-          placeholder="Username"
-          className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+          type="email"
+          name="email"
+          placeholder="Email"
+          value={formData.email}
+          onChange={handleInputChange}
+          disabled={isLoading}
+          className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+          autoComplete="email"
         />
 
         {/* Password Input */}
         <input
           type="password"
+          name="password"
           placeholder="Password"
-          className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+          value={formData.password}
+          onChange={handleInputChange}
+          disabled={isLoading}
+          className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+          autoComplete="current-password"
         />
 
         {/* Forgot Password */}
@@ -50,10 +94,11 @@ const handleSignIn = (e) => {
         </div>
          {/* Sign In Button */}
           <button
-            type="submit" // Submit triggers handleSignIn
-            className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition"
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-blue-600 text-white py-3 rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Sign In
+            {isLoading ? "Signing In..." : "Sign In"}
           </button>
         </form>
 
