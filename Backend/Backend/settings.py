@@ -10,6 +10,9 @@ REST_FRAMEWORK = {
     ]
 }
 
+CELERY_BROKER_URL = 'redis://localhost:6379/0'  # or RabbitMQ
+CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+
 # Load .env file
 load_dotenv(BASE_DIR / ".env")
 
