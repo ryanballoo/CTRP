@@ -1,7 +1,12 @@
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from django.http import JsonResponse
+import json
 from users.serializers import UserRegisterSerializer, UserLoginSerializer
 from database.models.users import users as user_repo
 from utils.security import hash_password, verify_password
@@ -25,17 +30,6 @@ def register(request):
     password_hash = hash_password(data["password"])
     department = data.get("department", "General")
 
-    # Debug log
-    print("Creating user with:", {
-        "userID": userID,
-        "email": email,
-        "passwordHash": password_hash,
-        "role": "SECURITYADMIN",
-        "department": department,
-        "individualRisk": 0.0,
-        "status": "ACTIVE"
-    })
-
     try:
         inserted_id = user_repo.create_user(
             userID=userID,
@@ -54,6 +48,7 @@ def register(request):
         status=status.HTTP_201_CREATED
     )
 
+@csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
@@ -63,22 +58,27 @@ def login(request):
 
     data = serializer.validated_data
     email = data["email"].lower().strip()
+    
     user = user_repo.get_user_by_email(email)
     if not user:
         return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
-
+        
     if not verify_password(user["passwordHash"], data["password"]):
         return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
-
+        
     user_id = user.get("userID") or str(user.get("_id"))
     token = create_token(user_id=user_id, role=user.get("role", "SECURITYADMIN"))
-
     user_repo.update_lastLogin(user_id)
-
-    return Response({"token": token, "userID": user_id, "role": user.get("role")}, status=status.HTTP_200_OK)
+    
+    return Response({
+        "token": token, 
+        "userID": user_id, 
+        "role": user.get("role")
+    }, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
-@permission_classes([AllowAny])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
 def me(request):
     user_ctx = getattr(request, "user_ctx", None)
     if not user_ctx:
