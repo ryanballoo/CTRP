@@ -41,8 +41,18 @@ def init_simulations_collection() -> None:
 
 #meaningful indexes 
 sims = db[collectionName]
-sims.create_index("simulationID", unique=True, name="ix_simulationID")
-sims.create_index("type", name="ix_type")
+try:
+    # Try to create index with existing name if it exists, or create new one
+    existing_indexes = sims.list_indexes()
+    index_names = [idx['name'] for idx in existing_indexes]
+    
+    if "ux_simulationID" not in index_names and "ix_simulationID" not in index_names:
+        sims.create_index("simulationID", unique=True, name="ix_simulationID")
+    
+    if "ix_type" not in index_names:
+        sims.create_index("type", name="ix_type")
+except Exception as e:
+    print(f"Index creation skipped (likely already exists): {e}")
 
 #CRUD Operations 
 
