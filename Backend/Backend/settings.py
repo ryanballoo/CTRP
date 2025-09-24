@@ -86,6 +86,7 @@ MIDDLEWARE = [
     "middleware.role_access.role_access.RoleBasedAccessMiddleware",
     "middleware.log_middleware.log_middleware.LoggingMiddleware",
     "middleware.security_headers.security_headers.SecurityHeadersMiddleware",
+    "middleware.risk_trigger.risk_trigger.RiskTriggerMiddleware",
 ]
 
 
