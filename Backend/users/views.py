@@ -10,7 +10,7 @@ import json
 from users.serializers import UserRegisterSerializer, UserLoginSerializer
 from database.models.users import users as user_repo
 from utils.security import hash_password, verify_password
-from utils.jwt_service import create_token
+from utils.jwt_service import create_token, decode_token  # added decode_token
 import datetime
 
 @api_view(["POST"])
@@ -77,11 +77,16 @@ def login(request):
     }, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
-@authentication_classes([JWTAuthentication])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])  # allow access, we manually check token
 def me(request):
-    user_ctx = getattr(request, "user_ctx", None)
-    if not user_ctx:
-        return Response({"error": "Unauthorized"}, status=401)
-    return Response({"user": user_ctx}, status=200)
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return Response({"error": "Authorization header missing or invalid"}, status=status.HTTP_401_UNAUTHORIZED)
 
+    token = auth_header.split(" ")[1]
+    try:
+        user_ctx = decode_token(token)  # decode your custom JWT
+    except Exception as e:
+        return Response({"error": f"Invalid token: {e}"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    return Response({"user": user_ctx}, status=status.HTTP_200_OK)
