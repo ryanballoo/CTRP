@@ -7,16 +7,12 @@ from datetime import datetime
 from database.models.simulations.simulations import getSimulationByID, createSimulation
 from database.models.simulation_assignments.simulation_assignments import create_assignment, get_all_assignments
 from .tasks import run_simulation_task
-from utils.drf_jwt_auth import JWTAuthentication
+from utils.jwt_auth import CustomJWTAuthentication  # <-- new import
 
 @api_view(['POST'])
-@authentication_classes([JWTAuthentication])
+@authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def trigger_simulation(request):
-    """
-    Trigger a new simulation and schedule it via Celery.
-    Expected JSON: { "simulationID": "SIM-001", "type": "Phishing", "targetUsers": ["user1","user2"] }
-    """
     data = request.data
     simID = data.get("simulationID")
     simType = data.get("type")
@@ -27,7 +23,7 @@ def trigger_simulation(request):
     if not sim:
         createSimulation(simID, simType)
 
-    # Create assignment for target users
+    # Create assignment
     assignment_id = create_assignment(
         simulationID=simID,
         targetUsers=targetUsers,
@@ -35,19 +31,15 @@ def trigger_simulation(request):
         launchTime=datetime.utcnow()
     )
 
-    # Trigger background Celery task
+    # Trigger Celery task
     run_simulation_task.delay(simID, targetUsers)
 
     return Response({"message": "Simulation triggered", "assignment_id": assignment_id}, status=status.HTTP_201_CREATED)
 
-
 @api_view(['POST'])
-@authentication_classes([JWTAuthentication])
+@authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def assign_simulation(request):
-    """
-    Manually assign a simulation to users.
-    """
     data = request.data
     simID = data.get("simulationID")
     targetUsers = data.get("targetUsers", [])
@@ -63,12 +55,9 @@ def assign_simulation(request):
     return Response({"message": "Simulation assigned", "assignment_id": assignment_id}, status=status.HTTP_201_CREATED)
 
 @api_view(['GET'])
-@authentication_classes([JWTAuthentication])
+@authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def track_simulation(request):
-    """
-    Track all simulation assignments (or optionally filter by simulationID)
-    """
     simID = request.query_params.get("simulationID")
 
     if simID:
@@ -78,4 +67,3 @@ def track_simulation(request):
         assignments = get_all_assignments()
 
     return Response({"assignments": assignments}, status=status.HTTP_200_OK)
-
