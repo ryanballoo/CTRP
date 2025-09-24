@@ -23,7 +23,7 @@ class CustomJWTAuthentication(authentication.BaseAuthentication):
             raise exceptions.AuthenticationFailed("Invalid or expired token")
 
         user_id = payload.get("user_id")
-        user_data = user_repo.get_user_by_id(user_id)
+        user_data = user_repo.get_user_by_userID(user_id)
         if not user_data:
             raise exceptions.AuthenticationFailed("User not found")
 
