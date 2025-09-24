@@ -2,7 +2,6 @@ from rest_framework.decorators import api_view, permission_classes, authenticati
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.http import JsonResponse
@@ -10,7 +9,8 @@ import json
 from users.serializers import UserRegisterSerializer, UserLoginSerializer
 from database.models.users import users as user_repo
 from utils.security import hash_password, verify_password
-from utils.jwt_service import create_token, decode_token  # added decode_token
+from utils.jwt_service import create_token, decode_token
+from utils.jwt_auth import CustomJWTAuthentication  # custom JWT authentication class
 import datetime
 
 @api_view(["POST"])
@@ -77,16 +77,12 @@ def login(request):
     }, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
-@permission_classes([AllowAny])  # allow access, we manually check token
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
 def me(request):
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return Response({"error": "Authorization header missing or invalid"}, status=status.HTTP_401_UNAUTHORIZED)
-
-    token = auth_header.split(" ")[1]
-    try:
-        user_ctx = decode_token(token)  # decode your custom JWT
-    except Exception as e:
-        return Response({"error": f"Invalid token: {e}"}, status=status.HTTP_401_UNAUTHORIZED)
-
-    return Response({"user": user_ctx}, status=status.HTTP_200_OK)
+    return Response({
+        "user": {
+            "userID": request.user.user_id,
+            "role": request.user.role
+        }
+    }, status=200)
