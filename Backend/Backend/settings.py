@@ -82,10 +82,10 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
 
     # Custom middleware - temporarily disabled to isolate the issue
-    # "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
-    #"middleware.role_access.role_access.RoleBasedAccessMiddleware",
-    #"middleware.log_middleware.log_middleware.LoggingMiddleware",
-    #"middleware.security_headers.security_headers.SecurityHeadersMiddleware",
+    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
+    "middleware.role_access.role_access.RoleBasedAccessMiddleware",
+    "middleware.log_middleware.log_middleware.LoggingMiddleware",
+    "middleware.security_headers.security_headers.SecurityHeadersMiddleware",
 ]
 
 
