@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
@@ -7,8 +7,10 @@ from datetime import datetime
 from database.models.simulations.simulations import getSimulationByID, createSimulation
 from database.models.simulation_assignments.simulation_assignments import create_assignment, get_all_assignments
 from .tasks import run_simulation_task
+from utils.drf_jwt_auth import JWTAuthentication
 
 @api_view(['POST'])
+@authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
 def trigger_simulation(request):
     """
@@ -40,6 +42,7 @@ def trigger_simulation(request):
 
 
 @api_view(['POST'])
+@authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
 def assign_simulation(request):
     """
@@ -49,7 +52,7 @@ def assign_simulation(request):
     simID = data.get("simulationID")
     targetUsers = data.get("targetUsers", [])
     launchTime = datetime.utcnow()
-    
+
     assignment_id = create_assignment(
         simulationID=simID,
         targetUsers=targetUsers,
@@ -59,21 +62,20 @@ def assign_simulation(request):
 
     return Response({"message": "Simulation assigned", "assignment_id": assignment_id}, status=status.HTTP_201_CREATED)
 
-
 @api_view(['GET'])
+@authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
 def track_simulation(request):
     """
     Track all simulation assignments (or optionally filter by simulationID)
     """
     simID = request.query_params.get("simulationID")
-    
+
     if simID:
         from database.models.simulation_assignments.simulation_assignments import get_assignments_by_simulation
         assignments = get_assignments_by_simulation(simID)
     else:
         assignments = get_all_assignments()
-    
-    return Response({"assignments": assignments}, status=status.HTTP_200_OK)
 
+    return Response({"assignments": assignments}, status=status.HTTP_200_OK)
 
