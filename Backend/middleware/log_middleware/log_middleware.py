@@ -25,6 +25,7 @@ spec.loader.exec_module(activity_logs_module)
 
 logRequest = activity_logs_module.create_log 
 
+
 class LoggingMiddleware(MiddlewareMixin):
     
     def process_request(self, request: HttpRequest):
@@ -34,6 +35,7 @@ class LoggingMiddleware(MiddlewareMixin):
             ip = self.get_client_ip(request)
             timestamp = datetime.datetime.utcnow()
 
+           
             #attach user ID
             user_id = getattr(request, "user_ctx", {}).get("user_id", None)
 
@@ -46,7 +48,7 @@ class LoggingMiddleware(MiddlewareMixin):
                 timestamp=timestamp,
                 endpoint=path,
                 )
-
+           
             print(f"Logged request: {method} {path} from {ip}")
 
         except Exception as e:
