@@ -1,20 +1,74 @@
-import { Routes, Route } from "react-router-dom";
-
-// Updated paths to match new structure
+import { Routes, Route} from "react-router-dom";
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import UserDashboard from "./pages/user/Dashboard";
-import Notifications from "./pages/user/Notifications";
+import TrainingModules from "./pages/user/TrainingModules";
+import RiskScore from "./pages/user/RiskScore";
+import Alerts from "./pages/user/Alerts";
+import Settings from "./pages/user/Settings";
+
+// Admin Components
+import AdminDashboard from "./pages/admin/Dashboard";
+
+// Protected Route Component
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
     return (
         <Routes>
+            {/* Public Routes */}
             <Route path="/" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} /> {/* Added route */}
-            <Route path="/dashboard" element={<UserDashboard />} /> {/* User Dashboard */}
-            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            
+            {/* Protected User Routes */}
+            <Route path="/dashboard" element={
+                <ProtectedRoute>
+                    <UserDashboard />
+                </ProtectedRoute>
+            } />
+            <Route path="/modules" element={
+                <ProtectedRoute>
+                    <TrainingModules />
+                </ProtectedRoute>
+            } />
+            <Route path="/risk-score" element={
+                <ProtectedRoute>
+                    <RiskScore />
+                </ProtectedRoute>
+            } />
+            <Route path="/alerts" element={
+                <ProtectedRoute>
+                    <Alerts />
+                </ProtectedRoute>
+            } />
+            <Route path="/settings" element={
+                <ProtectedRoute>
+                    <Settings />
+                </ProtectedRoute>
+            } />
+            
+            {/* Protected Admin Routes */}
+            <Route path="/admin/dashboard" element={
+                <ProtectedRoute requiredRole="SECURITYADMIN">
+                    <AdminDashboard />
+                </ProtectedRoute>
+            } />
+            <Route path="/admin/alerts" element={
+                <ProtectedRoute requiredRole="SECURITYADMIN">
+                    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
+                        <h1>Admin Alerts - Coming Soon</h1>
+                    </div>
+                </ProtectedRoute>
+            } />
+            <Route path="/admin/settings" element={
+                <ProtectedRoute requiredRole="SECURITYADMIN">
+                    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
+                        <h1>Admin Settings - Coming Soon</h1>
+                    </div>
+                </ProtectedRoute>
+            } />
         </Routes>
     );
 }
