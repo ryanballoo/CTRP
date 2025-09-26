@@ -7,7 +7,6 @@ import TrainingModules from "./pages/user/TrainingModules";
 import RiskScore from "./pages/user/RiskScore";
 import Alerts from "./pages/user/Alerts";
 import Settings from "./pages/user/Settings";
-
 // Admin Components
 import AdminDashboard from "./pages/admin/Dashboard";
 
