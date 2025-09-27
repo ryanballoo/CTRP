@@ -1,0 +1,10 @@
+# ---- Policies ----
+# Admin can access the admin dashboard
+p, admin, admin_dashboard, access
+
+# User can access the user dashboard
+p, user, user_dashboard, access
+
+# ---- Role Assignments ----
+g, alice, admin
+g, bob, user
