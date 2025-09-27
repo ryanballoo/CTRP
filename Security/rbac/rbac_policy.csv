@@ -6,4 +6,5 @@ p, admin, admin_dashboard, access
 p, user, user_dashboard, access
 
 # ---- Role Assignments ----
-
+g, alice, admin
+g, bob, user
