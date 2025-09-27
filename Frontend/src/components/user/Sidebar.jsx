@@ -55,32 +55,21 @@ function Sidebar() {
           }`}
         >
           Alerts
+        {/* Alerts (Now includes Notifications) */}
         </Link>
         <Link 
-          to="/settings" 
-          className={`block py-2 px-3 rounded transition ${
-            location.pathname === '/settings' 
-              ? 'bg-blue-600' 
-              : 'hover:bg-blue-600'
-          }`}
-        >
-          Settings
-        </Link>
-          {/* Notifications - NEW */}
-        <Link 
-          to="/notifications" 
+          to="/alerts" 
           className={`flex items-center space-x-2 py-2 px-3 rounded transition ${
-            location.pathname === '/notifications' 
+            location.pathname === '/alerts' 
               ? 'bg-blue-600' 
               : 'hover:bg-blue-600'
           }`}
         >
           <Bell size={18} />
-          <span>Notifications</span>
+          <span>Alerts</span>
         </Link>
-
-
-
+          Settings
+        
       </nav>
     </div>
   );

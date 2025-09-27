@@ -47,7 +47,6 @@ function App() {
                     <Settings />
                 </ProtectedRoute>
             } />
-            
             {/* Protected Admin Routes */}
             <Route path="/admin/dashboard" element={
                 <ProtectedRoute requiredRole="SECURITYADMIN">
