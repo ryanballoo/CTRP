@@ -21,8 +21,14 @@ class RoleBasedAccessMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-
-        if request.path.startswith("/auth"):
+        # Skip authentication for open routes
+        open_paths = [
+            "/api/users/login/",
+            "/api/users/register/",
+            "/health/",
+        ]
+        
+        if request.path in open_paths or request.path.startswith("/admin/") or request.path.startswith("/auth"):
             return self.get_response(request)
 
         try:
