@@ -32,7 +32,7 @@ class LoggingMiddleware(MiddlewareMixin):
         try:
             method = request.method
             path = request.path_info
-            ip = self.get_client_ip(request)
+            ip = self.get_clientIP(request)
             timestamp = datetime.datetime.utcnow()
 
            
