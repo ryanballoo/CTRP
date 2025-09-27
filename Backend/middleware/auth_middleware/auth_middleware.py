@@ -2,26 +2,32 @@
 import re
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from utils.jwt_auth import decode_token
+from utils.jwt_service import decode_token
 
 class AuthenticationMiddleware(MiddlewareMixin):
     def process_request(self, request):
         path = request.path_info
-        print("🔎 Incoming path:", path)
+        print("🔎 Incoming path:", repr(path))
+        print("🔎 Path type:", type(path))
+        print("🔎 Path length:", len(path))
 
-        # List of open routes (regex patterns)
-        open_patterns = [
-            r"^/api/users/login/?$",
-            r"^/api/users/register/?$",
-            r"^/health/?$",
-            r"^/admin/.*$",
+        # List of open routes - simple string matching
+        open_paths = [
+            "/api/users/login/",
+            "/api/users/register/", 
+            "/health/",
         ]
 
-        # Check if path matches any open route
-        for pattern in open_patterns:
-            if re.match(pattern, path):
-                print(f"➡️ Skipping auth for: {path} (matched {pattern})")
-                return None
+        # Check if path is in open routes or starts with /admin/
+        print("🔍 Checking against open_paths:", open_paths)
+        print("🔍 Path in open_paths?", path in open_paths)
+        print("🔍 Path starts with /admin/?", path.startswith("/admin/"))
+        
+        if path in open_paths or path.startswith("/admin/"):
+            print(f"➡️ Skipping auth for: {path}")
+            return None
+        
+        print(f"❌ Path '{path}' requires authentication")
 
         # Require JWT for all other paths
         auth_header = request.META.get("HTTP_AUTHORIZATION", "")
