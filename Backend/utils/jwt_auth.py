@@ -3,15 +3,25 @@ from rest_framework import authentication, exceptions
 from database.models.users import users as user_repo
 from .jwt_service import decode_token
 
+# Endpoints that do NOT require authentication
+EXEMPT_URLS = [
+    "/api/users/login/",
+    "/api/users/register/",
+]
+
 class CustomJWTAuthentication(authentication.BaseAuthentication):
     """
     Authenticate requests using the custom JWT token from utils.jwt_service.
     """
 
     def authenticate(self, request):
+        # Skip authentication for exempt URLs
+        if request.path in EXEMPT_URLS:
+            return None
+
         auth_header = request.headers.get("Authorization")
         if not auth_header:
-            return None  # DRF will handle as unauthenticated
+            return None  # DRF will treat as unauthenticated
 
         parts = auth_header.split()
         if len(parts) != 2 or parts[0].lower() != "bearer":

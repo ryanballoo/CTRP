@@ -2,7 +2,7 @@
 import re
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from utils.jwt_service import decode_token
+from utils.jwt_auth import decode_token
 
 class AuthenticationMiddleware(MiddlewareMixin):
     def process_request(self, request):
