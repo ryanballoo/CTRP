@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
+import time
 from database.models.simulations.simulations import getSimulationByID, createSimulation
 from database.models.simulation_assignments.simulation_assignments import create_assignment, get_all_assignments
 from .tasks import run_simulation_task
@@ -18,9 +19,14 @@ def trigger_simulation(request):
         return Response({"error": "Only admins can trigger simulations"}, status=status.HTTP_403_FORBIDDEN)
     
     data = request.data
-    simID = data.get("simulationID")
     simType = data.get("type")
     targetUsers = data.get("targetUsers", [])
+    
+    # Auto-generate simulation ID if not provided
+    simID = data.get("simulationID")
+    if not simID:
+        timestamp = int(time.time())
+        simID = f"SIM-{simType.upper()}-{timestamp}"
 
     # Ensure simulation exists
     sim = getSimulationByID(simID)
@@ -53,9 +59,15 @@ def assign_simulation(request):
         return Response({"error": "Only admins can assign simulations"}, status=status.HTTP_403_FORBIDDEN)
     
     data = request.data
-    simID = data.get("simulationID")
+    simType = data.get("type", "GENERAL")
     targetUsers = data.get("targetUsers", [])
     launchTime = datetime.utcnow()
+    
+    # Auto-generate simulation ID if not provided
+    simID = data.get("simulationID")
+    if not simID:
+        timestamp = int(time.time())
+        simID = f"SIM-{simType.upper()}-{timestamp}"
 
     assignment_id = create_assignment(
         simulationID=simID,
