@@ -152,7 +152,7 @@ if __name__ == "__main__":
             industryType="Technology",
             numEmployees=180,
             location="Dubai, UAE",
-            trainingFrequncy="Quarterly",
+            trainingFrequency="Quarterly",
             dedicatedSecurityTeam="Yes",
             securityTools=["Firewalls", "Antivirus", "SIEM"],
             incidentLast12Months="No",
