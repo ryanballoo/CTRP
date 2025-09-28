@@ -50,6 +50,7 @@ TEMPLATES = [
     },
 ]
 
+ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
     # Django default apps
