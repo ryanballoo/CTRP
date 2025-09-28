@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/logo.png";
+import { Bell } from "lucide-react";
 
 function Sidebar() {
   const location = useLocation();
@@ -47,13 +48,14 @@ function Sidebar() {
         </Link>
         <Link 
           to="/alerts" 
-          className={`block py-2 px-3 rounded transition ${
+          className={`flex items-center space-x-2 py-2 px-3 rounded transition ${
             location.pathname === '/alerts' 
               ? 'bg-blue-600' 
               : 'hover:bg-blue-600'
           }`}
         >
-          Alerts
+          <Bell size={18} />
+          <span>Alerts</span>
         </Link>
         <Link 
           to="/settings" 
@@ -65,6 +67,7 @@ function Sidebar() {
         >
           Settings
         </Link>
+        
       </nav>
     </div>
   );

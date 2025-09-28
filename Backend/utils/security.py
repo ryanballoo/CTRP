@@ -8,7 +8,7 @@ def hash_password(password: str) -> str:
 def verify_password(hashed: str, password: str) -> bool:
     try:
         return ph.verify(hashed, password)
-    except exceptions.VerifyMismatchError:
+    except (exceptions.VerifyMismatchError, exceptions.VerificationError, exceptions.InvalidHash):
         return False
-    except exceptions.ExpiredHashError:
-        return False
+def needs_rehash(hashed: str) -> bool:
+    return ph.check_needs_rehash(hashed)
