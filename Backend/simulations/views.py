@@ -13,6 +13,10 @@ from utils.jwt_auth import CustomJWTAuthentication  # <-- new import
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def trigger_simulation(request):
+    # Only admins can trigger simulations
+    if request.user.role != "ADMIN":
+        return Response({"error": "Only admins can trigger simulations"}, status=status.HTTP_403_FORBIDDEN)
+    
     data = request.data
     simID = data.get("simulationID")
     simType = data.get("type")
@@ -44,6 +48,10 @@ def trigger_simulation(request):
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def assign_simulation(request):
+    # Only admins can assign simulations
+    if request.user.role != "ADMIN":
+        return Response({"error": "Only admins can assign simulations"}, status=status.HTTP_403_FORBIDDEN)
+    
     data = request.data
     simID = data.get("simulationID")
     targetUsers = data.get("targetUsers", [])
