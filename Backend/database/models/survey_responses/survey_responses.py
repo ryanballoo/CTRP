@@ -27,6 +27,7 @@ collectionName = "survey_responses"
 #enumerations 
 yesNo = ["Yes", "No"]
 securityTools = ["Firewalls", "Antivirus", "SIEM", "Endpoint Security", "Other"]
+securityTeam = ["Yes", "No", "Outsourced"]
 
 #INITIALIZATION 
 def init_survey_responses_collection() -> None:
@@ -43,7 +44,7 @@ def init_survey_responses_collection() -> None:
                     "numEmployees": {"bsonType": "int", "description": "Number of employees"},
                     "location": {"bsonType": "string", "description": "Location or region"},
                     "trainingFrequency": {"bsonType": "string", "description": "Frequency of employee training"},
-                    "dedicatedSecurityTeam": {"enum": yesNo},
+                    "dedicatedSecurityTeam": {"enum": securityTeam},
                     "securityTools": {
                         "bsonType": "array",
                         "items": {"enum": securityTools},
@@ -64,10 +65,10 @@ def init_survey_responses_collection() -> None:
     
 
 #meaningful indexes 
-content = db[collectionName]
-content.create_index("contentID", unique=True, name="ix_contentID")
-content.create_index("type", name="ix_type")
-content.create_index("uploadedBy", name="ix_uploadedBy")
+surveys = db[collectionName]
+surveys.create_index("organizationName", name = "ix_orgName")
+surveys.create_index("adminEmail", unique=True, name="ix_adminEmail")
+surveys.create_index("username", name="ix_username")
 
 #-----CRUD OPERATIONS-----
 
