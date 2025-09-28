@@ -41,12 +41,8 @@ def trigger_simulation(request):
         launchTime=datetime.utcnow()
     )
 
-    # Trigger Celery task
-   ## run_simulation_task.delay(simID, targetUsers)
-
-    #Run simulation inline for testing bypasses celery#
-    from .tasks import run_simulation_task
-    run_simulation_task(simID, targetUsers)
+    # Trigger Celery task for background processing
+    run_simulation_task.delay(simID, targetUsers)
     
     return Response({"message": "Simulation triggered", "assignment_id": assignment_id}, status=status.HTTP_201_CREATED)
 
