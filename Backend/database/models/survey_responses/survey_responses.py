@@ -72,54 +72,69 @@ surveys.create_index("username", name="ix_username")
 
 #-----CRUD OPERATIONS-----
 
-#Create a new content record 
-def create_content(
-    contentID: str, 
-    type: str, 
-    uploadedBy: str,
-    filePath: Optional[str] = None, ) -> str:
+#Create a new survey response 
+def create_survey_response(
+    organizationName: str,
+    industryType: str,
+    numEmployees: str,
+    location: str,
+    trainingFrequency: str,
+    dedicatedSecurityTeam: str,
+    securityTools: List[str],
+    incidentLast12Months: str,
+    adminName: str,
+    adminEmail: str,
+    username: str,
+    password: str ) -> str:
 
-    if type not in validTypes:
-        raise ValueError(f"Invalid type. Must be one of {validTypes}")
- 
-    contentDoc = {
-        "contentID": contentID,
-        "type": type,
-        "filePath": filePath,
-        "uploadedBy": uploadedBy,
+    if dedicatedSecurityTeam not in securityTeam:
+        raise ValueError("dedicatedSecurityTeam must be Yes, No or Outsourced")
+    if incidentLast12Months not in yesNo:
+        raise ValueError("incidentLast12Months must be Yes or No")
+    if not all(tool in securityTools for tool in securityTools):
+        raise ValueError(f"Security Tools must be chosen from {securityTools}")
+
+    surveyDoc = {
+        "organizationName": organizationName,
+        "industryType": industryType,
+        "numEmployees": numEmployees,
+        "location": location,
+        "trainingFrequency": trainingFrequency,
+        "dedicatedSecurityTeam": dedicatedSecurityTeam,
+        "securityTools": securityTools,
+        "incidentLast12Months": incidentLast12Months,
+        "adminName": adminName,
+        "adminEmail": adminEmail,
+        "username": username,
+        "password": password,
+        "createdAt": datetime.utcnow(),
         }
-    result = db[collectionName].insert_one(contentDoc)
+    result = db[collectionName].insert_one(surveyDoc)
     return str(result.inserted_id)
 
 #----READ Functions----
 
-#retrieve content by contentID
-def get_content_by_ID(contentID: str) -> Optional[Dict[str, Any]]:
-    return db[collectionName].find_one({"contentID": contentID}, {"_id": 0})
+#retrieve content by adminEmail
+def get_survey_by_email(adminEmail: str) -> Optional[Dict[str, Any]]:
+    return db[collectionName].find_one({"adminEmail": adminEmail}, {"_id": 0})
 
-#retrieve all content
-def get_all_content() -> List[Dict[str, Any]]:
+#list all surveys
+def get_all_surveys() -> List[Dict[str, Any]]:
     return list(db[collectionName].find({}, {"_id": 0}))
-
-#retrieve content by type 
-def list_by_type(type: str) -> List[Dict[str, Any]]:
-    if type not in validTypes:
-        raise ValueError(f"Invalid type. Must be one of {validTypes}")
-    return list(db[collectionName].find({"type": type}, {"_id": 0}))
 
 #-----UPDATE-----
 
-def update_content(contentID: str, update_fields: Dict[str, Any]) -> bool:
+def update_survey(adminEmail: str, update_fields: Dict[str, Any]) -> bool:
     res = db[collectionName].update_one(
-        {"contentID": contentID},
-        {"$set": {**update_fields}},
+        {"adminEmail": adminEmail},
+        {"$set": {**update_fields, "createdAt": datetime.utcnow()}},
         )
     return res.modified_count == 1
 
 
-#----Delete Content-----
-def delete_content(contentID: str) -> bool:
-    res = db[collectionName].delete_one({"contentID": contentID})
+#----Delete A survery responses-----
+def delete_survey(adminEmail: str) -> bool:
+    res = db[collectionName].delete_one({"adminEmail": adminEmail})
     return res.deleted_count == 1
 
 #run for demo:
@@ -127,18 +142,26 @@ if __name__ == "__main__":
     if db is None:
         raise RuntimeError("Mongo Connection not initialized")
 
-    init_content_library_collection()
-    print("Content library collection ready with validator and indexes")
+    init_survey_responses_collection()
+    print("Survery Responses collection ready with validator and indexes")
 
     #demo insert
     try:
-        demoID = create_content(
-            contentID="CNT-001", 
-            type="VIDEO",
-            uploadedBy="ADMIN-001",
-            filePath = "https://storage.example.com/training/video1.mp4"
+        demoID = create_survey_response(
+            organizationName="CyberNest",
+            industryType="Technology",
+            numEmployees=180,
+            location="Dubai, UAE",
+            trainingFrequncy="Quarterly",
+            dedicatedSecurityTeam="Yes",
+            securityTools=["Firewalls", "Antivirus", "SIEM"],
+            incidentLast12Months="No",
+            adminName="Jane Doe",
+            adminEmail="admin@123.com",
+            username="admin@123.com",
+            password="StrongPass123"
         )
-        print("Inserted demo content with ID:", demoID)
+        print("Inserted demo survey response with ID:", demoID)
     except Exception as e:
         print("Insert skipped:", e)
 
