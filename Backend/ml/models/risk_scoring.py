@@ -21,7 +21,6 @@ import joblib
 import mlflow
 import mlflow.sklearn
 from typing import Dict, List, Tuple, Optional
-from ..config.settings import MLSettings
 
 class RiskScoringEnsemble:
     """Ensemble of risk scoring models with MLflow tracking"""
