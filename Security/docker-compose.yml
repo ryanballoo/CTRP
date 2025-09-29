@@ -7,7 +7,7 @@ services:
     command:
       - start-dev
     environment:
-      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN: cybernest-admin
       KEYCLOAK_ADMIN_PASSWORD: cybernest123
     ports:
       - "8080:8080"
