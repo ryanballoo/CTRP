@@ -37,7 +37,7 @@ def init_survey_responses_collection() -> None:
                 "bsonType": "object",
                 "required": ["organizationName", "industryType", "numEmployees", "location", 
                              "trainingFrequency", "dedicatedSecurityTeam", "securityTools",
-                             "incidentLast12Months", "adminName", "adminEmail", "username", "password"],
+                             "incidentLast12Months", "username", "userID"],
                 "properties":{
                     "organizationName": {"bsonType": "string", "description": "Name of the organization"},
                     "industryType": {"bsonType": "string", "description": "Type of industry"},
@@ -51,11 +51,8 @@ def init_survey_responses_collection() -> None:
                         "description": "Security tools in use"
                         },
                     "incidentLast12Months": {"enum": yesNo},
-                    "adminName": {"bsonType": "string"},
-                    "adminEmail": {"bsonType": "string"},
-                    "username": {"bsonType": "string"},  
-                    "password": {"bsonType": "string"}, #must be hashed before storing 
-                    "createdAt": {"bsonType": "date"}
+                    "username": {"bsonType": "string"},
+                    "userID": {"bsonType": "string", "description": "Reference to admin userID users collection"}
                 },
                   "additionalProperties": False,
                    
@@ -67,8 +64,8 @@ def init_survey_responses_collection() -> None:
 #meaningful indexes 
 surveys = db[collectionName]
 surveys.create_index("organizationName", name = "ix_orgName")
-surveys.create_index("adminEmail", unique=True, name="ix_adminEmail")
-surveys.create_index("username", name="ix_username")
+surveys.create_index("username", unique=True, name="ix_username")
+surveys.create_index("userID", unique=True, name="ix_userID")
 
 #-----CRUD OPERATIONS-----
 
@@ -82,10 +79,8 @@ def create_survey_response(
     dedicatedSecurityTeam: str,
     securityTools: List[str],
     incidentLast12Months: str,
-    adminName: str,
-    adminEmail: str,
     username: str,
-    password: str ) -> str:
+    userID: str ) -> str:
 
     if dedicatedSecurityTeam not in securityTeam:
         raise ValueError("dedicatedSecurityTeam must be Yes, No or Outsourced")
@@ -103,20 +98,17 @@ def create_survey_response(
         "dedicatedSecurityTeam": dedicatedSecurityTeam,
         "securityTools": securityTools,
         "incidentLast12Months": incidentLast12Months,
-        "adminName": adminName,
-        "adminEmail": adminEmail,
         "username": username,
-        "password": password,
-        "createdAt": datetime.utcnow(),
+        "userID": userID,  #ref to users collection
         }
     result = db[collectionName].insert_one(surveyDoc)
     return str(result.inserted_id)
 
 #----READ Functions----
 
-#retrieve content by adminEmail
-def get_survey_by_email(adminEmail: str) -> Optional[Dict[str, Any]]:
-    return db[collectionName].find_one({"adminEmail": adminEmail}, {"_id": 0})
+#retrieve content by userID
+def get_survey_by_user(userID: str) -> Optional[Dict[str, Any]]:
+    return db[collectionName].find_one({"userID": userID}, {"_id": 0})
 
 #list all surveys
 def get_all_surveys() -> List[Dict[str, Any]]:
@@ -124,17 +116,17 @@ def get_all_surveys() -> List[Dict[str, Any]]:
 
 #-----UPDATE-----
 
-def update_survey(adminEmail: str, update_fields: Dict[str, Any]) -> bool:
+def update_survey(userID: str, update_fields: Dict[str, Any]) -> bool:
     res = db[collectionName].update_one(
-        {"adminEmail": adminEmail},
-        {"$set": {**update_fields, "createdAt": datetime.utcnow()}},
+        {"userID": userID},
+        {"$set": {**update_fields}},
         )
     return res.modified_count == 1
 
 
 #----Delete A survery responses-----
-def delete_survey(adminEmail: str) -> bool:
-    res = db[collectionName].delete_one({"adminEmail": adminEmail})
+def delete_survey(userID: str) -> bool:
+    res = db[collectionName].delete_one({"userID": userID})
     return res.deleted_count == 1
 
 #run for demo:
@@ -143,7 +135,7 @@ if __name__ == "__main__":
         raise RuntimeError("Mongo Connection not initialized")
 
     init_survey_responses_collection()
-    print("Survery Responses collection ready with validator and indexes")
+    print("Survey Responses collection ready with validator and indexes")
 
     #demo insert
     try:
@@ -156,10 +148,8 @@ if __name__ == "__main__":
             dedicatedSecurityTeam="Yes",
             securityTools=["Firewalls", "Antivirus", "SIEM"],
             incidentLast12Months="No",
-            adminName="Jane Doe",
-            adminEmail="admin@123.com",
             username="admin@123.com",
-            password="StrongPass123"
+            userID="USR-001" #ref to existing user in users.py
         )
         print("Inserted demo survey response with ID:", demoID)
     except Exception as e:
