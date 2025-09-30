@@ -1,7 +1,10 @@
 // Frontend/src/pages/user/ModuleDetail.jsx
 import React, { useState, useEffect, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Sidebar from "../../components/user/Sidebar";
+import ModuleHeader from "../../components/user/training/ModuleHeader";
+import LessonView from "../../components/user/training/LessonView";
+import QuizView from "../../components/user/training/QuizView";
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
 const ModuleDetail = () => {
@@ -127,14 +130,21 @@ const ModuleDetail = () => {
         <Sidebar />
         <div className="flex-1 bg-[#111111] p-6">
           <div className="max-w-7xl mx-auto">
+            <ModuleHeader
+              module={null}
+              progress={{}}
+              colorTheme={{ bg: "bg-red-500", text: "text-red-100" }}
+              backLink="/modules"
+              backLabel="Training Modules"
+            />
             <div className="bg-red-900/20 border border-red-500 rounded-lg p-6 text-center">
               <p className="text-red-400 mb-4">{error || 'Module not found'}</p>
-              <Link
-                to="/training-modules"
+              <button
+                onClick={() => window.history.back()}
                 className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
               >
                 Back to Training Modules
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -149,75 +159,20 @@ const ModuleDetail = () => {
   };
 
   const completedLessons = progress.lessonsCompleted || [];
-  const isModuleCompleted = progress.completed;
-  const progressPercent = module.lessons.length > 0 ? (completedLessons.length / module.lessons.length) * 100 : 0;
 
   return (
     <div className="flex">
       <Sidebar />
       <div className="flex-1 bg-[#111111] p-6">
         <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="mb-6">
-            <nav className="flex items-center space-x-2 text-sm text-gray-400 mb-4">
-              <Link to="/training-modules" className="hover:text-white transition-colors">
-                Training Modules
-              </Link>
-              <span>/</span>
-              <span className="text-white">{module.title}</span>
-            </nav>
-
-            <div className={`${colorTheme.bg} rounded-lg p-6 mb-6`}>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <h1 className={`text-3xl font-bold ${colorTheme.text} mb-2`}>
-                    {module.title}
-                  </h1>
-                  <p className={`${colorTheme.text} opacity-90 mb-4`}>
-                    {module.description}
-                  </p>
-                  <div className="flex items-center space-x-6">
-                    <span className={`${colorTheme.text} opacity-75`}>
-                      📚 {module.lessons.length} lessons
-                    </span>
-                    <span className={`${colorTheme.text} opacity-75`}>
-                      ⏱ {module.estimatedTime} minutes
-                    </span>
-                    <span className={`${colorTheme.text} opacity-75`}>
-                      📊 {module.difficulty}
-                    </span>
-                  </div>
-                </div>
-
-                {isModuleCompleted && (
-                  <div className="flex items-center space-x-2 text-green-300">
-                    <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                    <span className="font-semibold">Completed</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Progress bar */}
-              {progress.startedAt && (
-                <div className="mt-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className={`text-sm ${colorTheme.text} opacity-75`}>Progress</span>
-                    <span className={`text-sm ${colorTheme.text} opacity-75`}>
-                      {completedLessons.length}/{module.lessons.length} lessons
-                    </span>
-                  </div>
-                  <div className="w-full bg-white/20 rounded-full h-2">
-                    <div 
-                      className="bg-white h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Module Header */}
+          <ModuleHeader
+            module={module}
+            progress={progress}
+            colorTheme={colorTheme}
+            backLink="/modules"
+            backLabel="Training Modules"
+          />
 
           {/* Navigation tabs */}
           <div className="flex space-x-4 mb-6">
@@ -297,7 +252,7 @@ const ModuleDetail = () => {
   );
 };
 
-// Overview component
+// Overview component - keeping inline for now since it's simple
 const OverviewView = ({ module, progress, onStart, colorTheme }) => {
   const completedLessons = progress.lessonsCompleted || [];
   const hasStarted = progress.startedAt !== null && progress.startedAt !== undefined;
@@ -362,177 +317,6 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
         >
           {hasStarted ? 'Continue Module' : 'Start Module'}
         </button>
-      </div>
-    </div>
-  );
-};
-
-// Lesson component placeholder - will be enhanced in next step
-const LessonView = ({ lesson, lessonIndex, totalLessons, isCompleted, onNext, onPrevious, colorTheme }) => {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-white">
-          Lesson {lessonIndex + 1}: {lesson.title}
-        </h2>
-        <span className="text-sm text-gray-400">
-          {lessonIndex + 1} of {totalLessons}
-        </span>
-      </div>
-
-      <div className="prose prose-invert max-w-none mb-8">
-        <p className="text-gray-300 text-lg leading-relaxed">
-          {lesson.content}
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <button
-          onClick={onPrevious}
-          disabled={lessonIndex === 0}
-          className={`
-            px-4 py-2 rounded-lg transition-colors
-            ${lessonIndex === 0 
-              ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
-              : 'bg-gray-700 text-white hover:bg-gray-600'
-            }
-          `}
-        >
-          Previous
-        </button>
-
-        <button
-          onClick={onNext}
-          className={`
-            px-6 py-2 rounded-lg font-semibold transition-colors
-            ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
-          `}
-        >
-          {lessonIndex === totalLessons - 1 ? 'Take Quiz' : 'Next Lesson'}
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// Quiz component placeholder - will be enhanced in next step
-const QuizView = ({ quiz, progress, onSubmit, colorTheme }) => {
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [showResults, setShowResults] = useState(progress.quizScore !== null);
-
-  const handleAnswerSelect = (questionId, selectedOption) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: selectedOption
-    }));
-  };
-
-  const handleSubmitQuiz = () => {
-    let score = 0;
-    quiz.questions.forEach(question => {
-      if (answers[question.id] === question.correctAnswer) {
-        score++;
-      }
-    });
-
-    const finalScore = Math.round((score / quiz.questions.length) * 100);
-    onSubmit({ score: finalScore, answers });
-    setShowResults(true);
-  };
-
-  if (showResults) {
-    return (
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-white mb-4">Quiz Results</h2>
-        <div className={`${colorTheme.bg} rounded-lg p-8 mb-6`}>
-          <div className="text-6xl font-bold text-white mb-2">
-            {progress.quizScore}%
-          </div>
-          <p className={`${colorTheme.text} text-lg`}>
-            {progress.quizScore >= 80 ? 'Excellent work!' : 
-             progress.quizScore >= 60 ? 'Good job!' : 
-             'Keep studying and try again!'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const currentQuestion = quiz.questions[currentQuestionIndex];
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-white">Module Quiz</h2>
-        <span className="text-sm text-gray-400">
-          Question {currentQuestionIndex + 1} of {quiz.questions.length}
-        </span>
-      </div>
-
-      <div className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-4">
-          {currentQuestion.question}
-        </h3>
-        <div className="space-y-3">
-          {currentQuestion.options.map((option, index) => (
-            <button
-              key={index}
-              onClick={() => handleAnswerSelect(currentQuestion.id, index)}
-              className={`
-                w-full text-left p-4 rounded-lg border transition-colors
-                ${answers[currentQuestion.id] === index
-                  ? `${colorTheme.bg} border-transparent ${colorTheme.text}`
-                  : 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
-                }
-              `}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
-          disabled={currentQuestionIndex === 0}
-          className={`
-            px-4 py-2 rounded-lg transition-colors
-            ${currentQuestionIndex === 0 
-              ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
-              : 'bg-gray-700 text-white hover:bg-gray-600'
-            }
-          `}
-        >
-          Previous
-        </button>
-
-        {currentQuestionIndex === quiz.questions.length - 1 ? (
-          <button
-            onClick={handleSubmitQuiz}
-            disabled={Object.keys(answers).length < quiz.questions.length}
-            className={`
-              px-6 py-2 rounded-lg font-semibold transition-colors
-              ${Object.keys(answers).length < quiz.questions.length
-                ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
-                : `${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}`
-              }
-            `}
-          >
-            Submit Quiz
-          </button>
-        ) : (
-          <button
-            onClick={() => setCurrentQuestionIndex(Math.min(quiz.questions.length - 1, currentQuestionIndex + 1))}
-            className={`
-              px-6 py-2 rounded-lg font-semibold transition-colors
-              ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
-            `}
-          >
-            Next Question
-          </button>
-        )}
       </div>
     </div>
   );
