@@ -1,1 +1,20 @@
+#Date started: 30/09/2025 
+#Author: Gamuchirai Sambaza
+#Student ID: 21698787
+#Purpose: Testing units for middleware using Django Test Client
 
+from django.test import TestCase, Client
+import json
+
+class MiddlewareTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+
+        #dummy jwt token for testing protected routes 
+        self.valid_token = "Bearer dummy.jwt.token"
+        self.invalid_token = "Bearer invalid.token"
+
+    #AUTHENTICATION MIDDLEWARE 
+    def test_open_route_skips_auth(self):
+        response = self.client.get("api/users/login/")
+        self.assertNotEqual(response.status_code, 401) #should not be blocked
