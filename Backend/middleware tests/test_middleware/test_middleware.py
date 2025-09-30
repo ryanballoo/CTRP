@@ -31,3 +31,9 @@ class MiddlewareTests(TestCase):
             )
         self.assertEqual(response.status_code, 403) # Forbidden
 
+    #LOGGING MIDDLEWARE
+    def test_logging_middleware_creates_log(self):
+        response = self.client.get("/api/users/login")
+        self.assertEqual(response.status_code, 200)
+
+    #RISK TRIGGER 
