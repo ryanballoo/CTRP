@@ -36,4 +36,14 @@ class MiddlewareTests(TestCase):
         response = self.client.get("/api/users/login")
         self.assertEqual(response.status_code, 200)
 
-    #RISK TRIGGER 
+    #RISK TRIGGER MIDDLEWARE
+    def test_risk_trigger_applies_on_failed_login(self):
+        response = self.client.post(
+            "/api/users/login/",
+            data=json.dumps({"email": "wrong@example.com", "password": "bad"}),
+            content_type="application/json"
+            )
+        #expect 401 unauthorized
+        self.assertEqual(response.status_code, 401)
+        # later confirm if risk score was adjusted in DB
+
