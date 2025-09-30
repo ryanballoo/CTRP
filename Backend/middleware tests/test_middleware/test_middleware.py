@@ -47,3 +47,8 @@ class MiddlewareTests(TestCase):
         self.assertEqual(response.status_code, 401)
         # later confirm if risk score was adjusted in DB
 
+    #SECURITY HEADERS MIDDLEWARE
+    def test_security_headers_are_present(self):
+        response = self.client.get("/api/users/login/")
+        self.assertIn("X-Content-Type-Options", response.headers)
+        self.assertIn("X-Frame-Options", response.headers)
