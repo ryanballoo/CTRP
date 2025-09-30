@@ -26,7 +26,7 @@ const ModuleCard = ({ module, progress = {} }) => {
   const progressPercent = totalLessons > 0 ? (lessonsCompleted.length / totalLessons) * 100 : 0;
 
   return (
-    <div className="bg-[#1a1a1a] rounded-lg shadow-lg overflow-hidden transition-all duration-200 hover:shadow-xl hover:transform hover:scale-[1.02]">
+    <div className="bg-[#1a1a1a] rounded-lg shadow-lg overflow-hidden transition-all duration-200 hover:shadow-xl hover:transform hover:scale-[1.02] flex flex-col h-full">
       {/* Header with color theme */}
       <div className={`${colorTheme.bg} ${colorTheme.hover} p-6 transition-colors duration-200`}>
         <div className="flex items-center justify-between mb-2">
@@ -60,33 +60,38 @@ const ModuleCard = ({ module, progress = {} }) => {
       </div>
 
       {/* Content */}
-      <div className="p-6">
-        <p className="text-gray-300 mb-4 line-clamp-3">
-          {description}
-        </p>
+      <div className="p-6 flex flex-col flex-1">
+        {/* Description with fixed height */}
+        <div className="mb-4 h-20 overflow-hidden">
+          <p className="text-gray-300 text-sm leading-relaxed">
+            {description}
+          </p>
+        </div>
 
-        {/* Progress bar */}
-        {hasStarted && (
-          <div className="mb-4">
-            <div className="flex justify-between items-center mb-1">
-              <span className="text-sm text-gray-400">Progress</span>
-              <span className="text-sm text-gray-400">
-                {lessonsCompleted.length}/{totalLessons} lessons
-              </span>
+        {/* Progress bar - fixed height section */}
+        <div className="mb-4 h-16">
+          {hasStarted && (
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-sm text-gray-400">Progress</span>
+                <span className="text-sm text-gray-400">
+                  {lessonsCompleted.length}/{totalLessons} lessons
+                </span>
+              </div>
+              <div className="w-full bg-gray-700 rounded-full h-2">
+                <div 
+                  className={`${colorTheme.bg} h-2 rounded-full transition-all duration-300`}
+                  style={{ width: `${progressPercent}%` }}
+                  role="progressbar"
+                  aria-valuenow={progressPercent}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-label={`Module progress: ${Math.round(progressPercent)}%`}
+                />
+              </div>
             </div>
-            <div className="w-full bg-gray-700 rounded-full h-2">
-              <div 
-                className={`${colorTheme.bg} h-2 rounded-full transition-all duration-300`}
-                style={{ width: `${progressPercent}%` }}
-                role="progressbar"
-                aria-valuenow={progressPercent}
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-label={`Module progress: ${Math.round(progressPercent)}%`}
-              />
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Module metadata */}
         <div className="flex items-center justify-between mb-4">
@@ -98,18 +103,20 @@ const ModuleCard = ({ module, progress = {} }) => {
           </span>
         </div>
 
-        {/* Action button */}
-        <Link
+        {/* Action button - pushed to bottom with margin-top auto */}
+        <div className="mt-auto">
+          <Link
           to={`/modules/${id}`}
-          className={`
-            block w-full text-center py-3 px-4 rounded-lg font-medium transition-colors duration-200
-            ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
-            focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a1a1a] focus:ring-white
-          `}
-          aria-label={`${isCompleted ? 'Review' : hasStarted ? 'Continue' : 'Start'} ${title} module`}
-        >
-          {isCompleted ? 'Review Module' : hasStarted ? 'Continue Module' : 'Start Module'}
-        </Link>
+            className={`
+              block w-full text-center py-3 px-4 rounded-lg font-medium transition-colors duration-200
+              ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
+              focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a1a1a] focus:ring-white
+            `}
+            aria-label={`${isCompleted ? 'Review' : hasStarted ? 'Continue' : 'Start'} ${title} module`}
+          >
+            {isCompleted ? 'Review Module' : hasStarted ? 'Continue Module' : 'Start Module'}
+          </Link>
+        </div>
       </div>
     </div>
   );
