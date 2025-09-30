@@ -1,0 +1,191 @@
+"""
+Risk Scoring Models
+===================
+
+Multiple models for user risk assessment:
+- Logistic Regression: Interpretable baseline
+- XGBoost: High-performance gradient boosting  
+- LightGBM: Fast, memory-efficient boosting
+- Ensemble: Combined predictions for robustness
+"""
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import cross_val_score, GridSearchCV, train_test_split
+from sklearn.metrics import classification_report, roc_auc_score, precision_recall_curve
+import xgboost as xgb
+import lightgbm as lgb
+import joblib
+import mlflow
+import mlflow.sklearn
+from typing import Dict, List, Tuple, Optional
+from ..config.settings import MLSettings
+
+class RiskScoringEnsemble:
+    """Ensemble of risk scoring models with MLflow tracking"""
+    
+    def __init__(self):
+        self.models = {
+            'logistic': LogisticRegression(random_state=42),
+            'xgboost': xgb.XGBClassifier(random_state=42),
+            'lightgbm': lgb.LGBMClassifier(random_state=42)
+        }
+        self.scaler = StandardScaler()
+        self.is_trained = False
+        self.feature_names = []
+        self.weights = {'logistic': 0.3, 'xgboost': 0.4, 'lightgbm': 0.3}
+        
+    def extract_features(self, user_data: Dict) -> np.ndarray:
+        """Extract standardized features for risk prediction"""
+        features = {
+            'failed_simulations': user_data.get('failed_simulations', 0),
+            'total_simulations': user_data.get('total_simulations', 0),
+            'success_rate': self._calculate_success_rate(user_data),
+            'avg_response_time': user_data.get('avg_response_time', 0),
+            'login_frequency': user_data.get('login_frequency', 0),
+            'off_hours_access': user_data.get('off_hours_access', 0),
+            'suspicious_endpoints': user_data.get('suspicious_endpoints', 0),
+            'rapid_requests': user_data.get('rapid_requests', 0),
+            'days_since_training': user_data.get('days_since_training', 999),
+            'department_risk_avg': user_data.get('department_risk_avg', 0.5),
+            'click_through_rate': user_data.get('click_through_rate', 0),
+            'report_phishing_rate': user_data.get('report_phishing_rate', 0)
+        }
+        
+        self.feature_names = list(features.keys())
+        return np.array(list(features.values())).reshape(1, -1)
+    
+    def _calculate_success_rate(self, user_data: Dict) -> float:
+        """Calculate simulation success rate"""
+        total = user_data.get('total_simulations', 0)
+        failed = user_data.get('failed_simulations', 0)
+        return (total - failed) / total if total > 0 else 0.5
+    
+    def train(self, training_data: List[Dict], target_column: str = 'is_high_risk') -> Dict:
+        """Train all models with MLflow tracking"""
+        
+        with mlflow.start_run(run_name="risk_scoring_ensemble"):
+            # Prepare data
+            df = pd.DataFrame(training_data)
+            X = df.drop([target_column, 'user_id'], axis=1, errors='ignore')
+            y = df[target_column]
+            
+            # Scale features
+            X_scaled = self.scaler.fit_transform(X)
+            self.feature_names = X.columns.tolist()
+            
+            # Train each model
+            results = {}
+            for name, model in self.models.items():
+                
+                with mlflow.start_run(run_name=f"{name}_model", nested=True):
+                    # Train model
+                    model.fit(X_scaled, y)
+                    
+                    # Cross-validation
+                    cv_scores = cross_val_score(model, X_scaled, y, cv=5, scoring='roc_auc')
+                    
+                    # Log metrics
+                    mlflow.log_metric(f"{name}_cv_auc_mean", cv_scores.mean())
+                    mlflow.log_metric(f"{name}_cv_auc_std", cv_scores.std())
+                    
+                    # Log model
+                    mlflow.sklearn.log_model(model, f"{name}_model")
+                    
+                    results[name] = {
+                        'cv_auc_mean': cv_scores.mean(),
+                        'cv_auc_std': cv_scores.std()
+                    }
+            
+            # Log ensemble metrics
+            mlflow.log_params(self.weights)
+            mlflow.log_param("feature_count", len(self.feature_names))
+            mlflow.log_param("training_samples", len(training_data))
+            
+            self.is_trained = True
+            return results
+    
+    def predict_risk(self, user_data: Dict) -> Dict:
+        """Predict risk using ensemble of models"""
+        if not self.is_trained:
+            return {'risk_score': 0.5, 'risk_level': 'MEDIUM', 'confidence': 0.0}
+        
+        # Extract and scale features
+        features = self.extract_features(user_data)
+        features_scaled = self.scaler.transform(features)
+        
+        # Get predictions from all models
+        predictions = {}
+        for name, model in self.models.items():
+            pred_proba = model.predict_proba(features_scaled)[0]
+            predictions[name] = pred_proba[1] if len(pred_proba) > 1 else pred_proba[0]
+        
+        # Ensemble prediction (weighted average)
+        ensemble_score = sum(
+            predictions[name] * self.weights[name] 
+            for name in predictions.keys()
+        )
+        
+        # Determine risk level
+        if ensemble_score >= 0.7:
+            risk_level = "HIGH"
+        elif ensemble_score >= 0.4:
+            risk_level = "MEDIUM"
+        else:
+            risk_level = "LOW"
+        
+        # Calculate confidence (agreement between models)
+        pred_values = list(predictions.values())
+        confidence = 1.0 - (np.std(pred_values) / np.mean(pred_values)) if np.mean(pred_values) > 0 else 0.0
+        
+        return {
+            'risk_score': round(ensemble_score, 3),
+            'risk_level': risk_level,
+            'confidence': round(confidence, 3),
+            'model_predictions': predictions,
+            'feature_contributions': self._get_feature_importance(features_scaled[0])
+        }
+    
+    def _get_feature_importance(self, features: np.ndarray) -> Dict:
+        """Get feature importance for explainability"""
+        if not self.is_trained or not self.feature_names:
+            return {}
+        
+        # Use XGBoost feature importance as primary explainer
+        if 'xgboost' in self.models:
+            importance = self.models['xgboost'].feature_importances_
+            return dict(zip(self.feature_names, importance.tolist()))
+        
+        return {}
+    
+    def save_models(self, path: str = "ml/artifacts/risk_scoring/"):
+        """Save all trained models"""
+        import os
+        os.makedirs(path, exist_ok=True)
+        
+        for name, model in self.models.items():
+            joblib.dump(model, f"{path}/{name}_model.pkl")
+        
+        joblib.dump(self.scaler, f"{path}/scaler.pkl")
+        joblib.dump(self.feature_names, f"{path}/feature_names.pkl")
+        joblib.dump(self.weights, f"{path}/weights.pkl")
+    
+    def load_models(self, path: str = "ml/artifacts/risk_scoring/") -> bool:
+        """Load pre-trained models"""
+        try:
+            for name in self.models.keys():
+                self.models[name] = joblib.load(f"{path}/{name}_model.pkl")
+            
+            self.scaler = joblib.load(f"{path}/scaler.pkl")
+            self.feature_names = joblib.load(f"{path}/feature_names.pkl")
+            self.weights = joblib.load(f"{path}/weights.pkl")
+            self.is_trained = True
+            return True
+        except Exception as e:
+            print(f"Failed to load models: {e}")
+            return False
+
+# Global instance for easy access
+risk_scoring_ensemble = RiskScoringEnsemble()
