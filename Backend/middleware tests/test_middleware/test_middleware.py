@@ -23,4 +23,11 @@ class MiddlewareTests(TestCase):
         response = self.client.get("/api/protected-endpoint/")
         self.assertEqual(response.status_code, 401) #blocked without token 
 
-    #
+    #RBAC MIDDLEWARE
+    def test_rbac_blocks_wrong_role(self):
+        response = self.client.get(
+            "/api/admin-dashboard/",
+            HTTP_AUTHORIZATION=self.invalid_token
+            )
+        self.assertEqual(response.status_code, 403) # Forbidden
+
