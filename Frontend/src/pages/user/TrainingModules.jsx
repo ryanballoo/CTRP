@@ -40,7 +40,7 @@ function TrainingModules() {
   return (
     <div className="flex">
       <Sidebar />
-      <div className="flex-1 bg-[#111111] p-6">
+      <div className="flex-1 bg-[#111111] p-6 ml-64">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="mb-8">
