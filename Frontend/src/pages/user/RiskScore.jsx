@@ -5,7 +5,7 @@ function RiskScore() {
   return (
     <div className="flex">
       <Sidebar />
-      <div className="flex-1 bg-[#111111] p-6">
+      <div className="flex-1 bg-[#111111] p-6 ml-64">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-3xl font-bold text-white mb-6">Risk Score</h1>
           <div className="bg-[#1a1a1a] p-6 rounded-lg shadow-lg">

@@ -1,0 +1,325 @@
+// Frontend/src/pages/user/ModuleDetail.jsx
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import Sidebar from "../../components/user/Sidebar";
+import ModuleHeader from "../../components/user/training/ModuleHeader";
+import LessonView from "../../components/user/training/LessonView";
+import QuizView from "../../components/user/training/QuizView";
+import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
+
+const ModuleDetail = () => {
+  const { id } = useParams();
+  const [module, setModule] = useState(null);
+  const [progress, setProgress] = useState({});
+  const [currentView, setCurrentView] = useState('overview'); // 'overview', 'lesson', 'quiz'
+  const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Mock user ID - in real app this would come from auth context
+  const userId = 'user-123';
+
+  const loadModuleData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const moduleData = trainingModulesService.getModule(parseInt(id));
+      if (!moduleData) {
+        setError('Module not found');
+        return;
+      }
+
+      const userProgress = trainingModulesService.getProgress(userId, parseInt(id));
+      
+      setModule(moduleData);
+      setProgress(userProgress);
+
+      // Set initial view based on progress
+      if (userProgress.startedAt && userProgress.lessonsCompleted?.length > 0) {
+        setCurrentView('lesson');
+        // Find the first incomplete lesson or default to first lesson
+        const nextLessonIndex = moduleData.lessons.findIndex(
+          lesson => !userProgress.lessonsCompleted.includes(lesson.id)
+        );
+        setCurrentLessonIndex(nextLessonIndex >= 0 ? nextLessonIndex : 0);
+      }
+    } catch (err) {
+      setError('Failed to load module data');
+      console.error('Error loading module:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [id, userId]);
+
+  useEffect(() => {
+    loadModuleData();
+  }, [loadModuleData]);
+
+  const startModule = () => {
+    // Initialize progress if not started
+    if (!progress.startedAt) {
+      const initialProgress = {
+        moduleId: parseInt(id),
+        startedAt: new Date().toISOString(),
+        lessonsCompleted: [],
+        quizScore: null,
+        quizAnswers: {},
+        completed: false,
+        completedAt: null
+      };
+      trainingModulesService.saveProgress(userId, parseInt(id), initialProgress);
+      setProgress(initialProgress);
+    }
+    
+    setCurrentView('lesson');
+    setCurrentLessonIndex(0);
+  };
+
+  const completeLesson = (lessonId) => {
+    const updatedProgress = { ...progress };
+    if (!updatedProgress.lessonsCompleted.includes(lessonId)) {
+      updatedProgress.lessonsCompleted.push(lessonId);
+      trainingModulesService.markLessonComplete(userId, parseInt(id), lessonId);
+      setProgress(updatedProgress);
+    }
+  };
+
+  const navigateToNextLesson = () => {
+    const currentLesson = module.lessons[currentLessonIndex];
+    completeLesson(currentLesson.id);
+    
+    if (currentLessonIndex < module.lessons.length - 1) {
+      setCurrentLessonIndex(currentLessonIndex + 1);
+    } else {
+      // All lessons completed, move to quiz
+      setCurrentView('quiz');
+    }
+  };
+
+  const navigateToPreviousLesson = () => {
+    if (currentLessonIndex > 0) {
+      setCurrentLessonIndex(currentLessonIndex - 1);
+    }
+  };
+
+  const submitQuiz = (quizResults) => {
+    trainingModulesService.saveQuizResults(userId, parseInt(id), quizResults);
+    loadModuleData(); // Reload to get updated progress
+    setCurrentView('overview');
+  };
+
+  if (loading) {
+    return (
+      <div className="flex">
+        <Sidebar />
+        <div className="flex-1 bg-[#111111] p-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !module) {
+    return (
+      <div className="flex">
+        <Sidebar />
+        <div className="flex-1 bg-[#111111] p-6">
+          <div className="max-w-7xl mx-auto">
+            <ModuleHeader
+              module={null}
+              progress={{}}
+              colorTheme={{ bg: "bg-red-500", text: "text-red-100" }}
+              backLink="/modules"
+              backLabel="Training Modules"
+            />
+            <div className="bg-red-900/20 border border-red-500 rounded-lg p-6 text-center">
+              <p className="text-red-400 mb-4">{error || 'Module not found'}</p>
+              <button
+                onClick={() => window.history.back()}
+                className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
+              >
+                Back to Training Modules
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const colorTheme = COLOR_THEMES?.[module.color] || {
+    bg: "bg-blue-500",
+    hover: "hover:bg-blue-600",
+    text: "text-blue-100"
+  };
+
+  const completedLessons = progress.lessonsCompleted || [];
+
+  return (
+    <div className="flex">
+      <Sidebar />
+      <div className="flex-1 bg-[#111111] p-6 ml-64">
+        <div className="max-w-7xl mx-auto">
+          {/* Module Header */}
+          <ModuleHeader
+            module={module}
+            progress={progress}
+            colorTheme={colorTheme}
+            backLink="/modules"
+            backLabel="Training Modules"
+          />
+
+          {/* Navigation tabs */}
+          <div className="flex space-x-4 mb-6">
+            <button
+              onClick={() => setCurrentView('overview')}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                currentView === 'overview' 
+                  ? `${colorTheme.bg} ${colorTheme.text}` 
+                  : 'bg-[#1a1a1a] text-gray-300 hover:text-white'
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setCurrentView('lesson')}
+              disabled={!progress.startedAt}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                currentView === 'lesson' 
+                  ? `${colorTheme.bg} ${colorTheme.text}` 
+                  : progress.startedAt 
+                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white' 
+                    : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              Lessons
+            </button>
+            <button
+              onClick={() => setCurrentView('quiz')}
+              disabled={completedLessons.length < module.lessons.length}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                currentView === 'quiz' 
+                  ? `${colorTheme.bg} ${colorTheme.text}` 
+                  : completedLessons.length >= module.lessons.length
+                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white' 
+                    : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              Quiz
+            </button>
+          </div>
+
+          {/* Content area */}
+          <div className="bg-[#1a1a1a] rounded-lg p-6">
+            {currentView === 'overview' && (
+              <OverviewView 
+                module={module}
+                progress={progress}
+                onStart={startModule}
+                colorTheme={colorTheme}
+              />
+            )}
+
+            {currentView === 'lesson' && (
+              <LessonView
+                lesson={module.lessons[currentLessonIndex]}
+                lessonIndex={currentLessonIndex}
+                totalLessons={module.lessons.length}
+                isCompleted={completedLessons.includes(module.lessons[currentLessonIndex]?.id)}
+                onNext={navigateToNextLesson}
+                onPrevious={navigateToPreviousLesson}
+                colorTheme={colorTheme}
+              />
+            )}
+
+            {currentView === 'quiz' && (
+              <QuizView
+                quiz={module.quiz}
+                progress={progress}
+                onSubmit={submitQuiz}
+                colorTheme={colorTheme}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Overview component - keeping inline for now since it's simple
+const OverviewView = ({ module, progress, onStart, colorTheme }) => {
+  const completedLessons = progress.lessonsCompleted || [];
+  const hasStarted = progress.startedAt !== null && progress.startedAt !== undefined;
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold text-white mb-6">Module Overview</h2>
+      
+      {/* Lessons list */}
+      <div className="mb-8">
+        <h3 className="text-lg font-semibold text-white mb-4">Lessons</h3>
+        <div className="space-y-3">
+          {module.lessons.map((lesson, index) => {
+            const isCompleted = completedLessons.includes(lesson.id);
+            return (
+              <div key={lesson.id} className="flex items-center p-4 bg-gray-800 rounded-lg">
+                <div className="flex-shrink-0 mr-4">
+                  {isCompleted ? (
+                    <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                  ) : (
+                    <div className="w-6 h-6 bg-gray-600 rounded-full flex items-center justify-center">
+                      <span className="text-sm text-gray-300">{index + 1}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-semibold text-white">{lesson.title}</h4>
+                  <p className="text-sm text-gray-400">{lesson.duration} minutes</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Quiz section */}
+      <div className="mb-8">
+        <h3 className="text-lg font-semibold text-white mb-4">Quiz</h3>
+        <div className="p-4 bg-gray-800 rounded-lg">
+          <p className="text-gray-300 mb-2">
+            Test your knowledge with {module.quiz.questions.length} questions
+          </p>
+          <p className="text-sm text-gray-400">
+            Complete all lessons to unlock the quiz
+          </p>
+        </div>
+      </div>
+
+      {/* Action button */}
+      <div className="flex justify-center">
+        <button
+          onClick={onStart}
+          className={`
+            px-8 py-3 rounded-lg font-semibold transition-colors
+            ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
+            focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a1a1a] focus:ring-white
+          `}
+        >
+          {hasStarted ? 'Continue Module' : 'Start Module'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default ModuleDetail;
