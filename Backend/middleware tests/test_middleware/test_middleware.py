@@ -16,5 +16,11 @@ class MiddlewareTests(TestCase):
 
     #AUTHENTICATION MIDDLEWARE 
     def test_open_route_skips_auth(self):
-        response = self.client.get("api/users/login/")
+        response = self.client.get("/api/users/login/")
         self.assertNotEqual(response.status_code, 401) #should not be blocked
+
+    def test_protected_route_requires_auth(self):
+        response = self.client.get("/api/protected-endpoint/")
+        self.assertEqual(response.status_code, 401) #blocked without token 
+
+    #
