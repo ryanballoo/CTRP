@@ -4,6 +4,7 @@ import SignUp from "./pages/auth/SignUp";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import UserDashboard from "./pages/user/Dashboard";
 import TrainingModules from "./pages/user/TrainingModules";
+import ModuleDetail from "./pages/user/ModuleDetail";
 import RiskScore from "./pages/user/RiskScore";
 import Alerts from "./pages/user/Alerts";
 import Settings from "./pages/user/Settings";
@@ -30,6 +31,11 @@ function App() {
             <Route path="/modules" element={
                 <ProtectedRoute>
                     <TrainingModules />
+                </ProtectedRoute>
+            } />
+            <Route path="/modules/:id" element={
+                <ProtectedRoute>
+                    <ModuleDetail />
                 </ProtectedRoute>
             } />
             <Route path="/risk-score" element={

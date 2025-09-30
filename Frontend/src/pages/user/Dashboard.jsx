@@ -11,7 +11,7 @@ function UserDashboard() {
       <Sidebar />
 
       {/* Main Content */}
-      <div className="flex-1 bg-[#111111] p-6">
+      <div className="flex-1 bg-[#111111] p-6 ml-64">
         <h1 className="text-3xl text-white font-bold mb-6">Training Progress Overview</h1>
 
         {/* Charts Section */}
