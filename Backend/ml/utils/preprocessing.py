@@ -50,3 +50,22 @@ def handle_outliers(data: np.ndarray, method: str = 'iqr') -> np.ndarray:
         return np.clip(data, lower_bound, upper_bound)
     
     return data
+
+class DataPreprocessor:
+    """Data preprocessing utilities class"""
+    
+    @staticmethod
+    def clean_user_data(user_data):
+        return clean_user_data(user_data)
+    
+    @staticmethod
+    def normalize_features(features):
+        return normalize_features(features)
+    
+    @staticmethod
+    def encode_categorical(data, categorical_columns):
+        return encode_categorical(data, categorical_columns)
+    
+    @staticmethod
+    def handle_outliers(data, method='iqr'):
+        return handle_outliers(data, method)
