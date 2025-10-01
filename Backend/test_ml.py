@@ -168,7 +168,6 @@ def test_model_training():
                 'rapid_requests': np.random.randint(0, 20),
                 'days_since_training': np.random.randint(1, 200),
                 'department_risk_avg': np.random.uniform(0.2, 0.8),
-                'click_through_rate': np.random.uniform(0, 1),
                 'is_high_risk': np.random.choice([True, False])
             }
             synthetic_data.append(data)
