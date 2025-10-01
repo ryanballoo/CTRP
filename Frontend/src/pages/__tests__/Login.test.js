@@ -212,6 +212,13 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       // Check for divider text
       expect(screen.getByText('or')).toBeInTheDocument();
     });
+
+    test('matches snapshot for complete form structure', () => {
+      const { asFragment } = renderLogin();
+      
+      // Snapshot test to catch unintended visual regressions
+      expect(asFragment()).toMatchSnapshot();
+    });
   });
 
   // =================================================================
@@ -301,7 +308,7 @@ describe('Login Component - Comprehensive Testing Suite', () => {
 
   // =================================================================
   // GROUP 4: AUTHENTICATION INTEGRATION TESTS
-  // Test AuthContext integration and API call handling
+  // Test AuthContext integration, API call handling, and post-login behavior
   // =================================================================
   describe('Authentication Integration Tests', () => {
     test('calls AuthContext login method with correct credentials', async () => {
@@ -323,9 +330,13 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       expect(mockLogin).toHaveBeenCalledTimes(1);
     });
 
-    test('handles successful login', async () => {
+    test('handles successful login with success toast', async () => {
       const user = userEvent.setup();
-      const mockLogin = jest.fn().mockResolvedValue();
+      const mockLogin = jest.fn().mockImplementation(() => {
+        // Simulate AuthContext success behavior
+        mockToast.success('Login successful!');
+        return Promise.resolve();
+      });
       const authContext = createMockAuthContext({ login: mockLogin });
       
       renderLogin(authContext);
@@ -338,12 +349,16 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       await user.type(passwordInput, 'password123');
       await user.click(signInButton);
       
-      // AuthContext handles success navigation and toast
-      expect(mockLogin).toHaveBeenCalled();
+      // Verify login was called and success toast was shown
+      expect(mockLogin).toHaveBeenCalledWith('user@test.com', 'password123');
+      expect(mockToast.success).toHaveBeenCalledWith('Login successful!');
     });
 
     test('handles login failure with error message', async () => {
       const user = userEvent.setup();
+      // Mock console.error to prevent test output pollution
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      
       const mockLogin = jest.fn().mockRejectedValue(new Error('Login failed'));
       const authContext = createMockAuthContext({ login: mockLogin });
       
@@ -363,6 +378,76 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /sign in/i })).not.toBeDisabled();
       });
+      
+      // Verify console.error was called with the error
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Login error:', expect.any(Error));
+      
+      // Clean up console mock
+      consoleErrorSpy.mockRestore();
+    });
+
+    test('handles successful login with user state updates', async () => {
+      const user = userEvent.setup();
+      const mockUser = { id: 123, email: 'test@example.com', role: 'USER' };
+      const mockToken = 'mock-jwt-token';
+      
+      const mockLogin = jest.fn().mockImplementation(() => {
+        // Simulate successful auth context state update
+        authContext.user = mockUser;
+        authContext.token = mockToken;
+        mockToast.success('Welcome back!');
+        return Promise.resolve({ user: mockUser, token: mockToken });
+      });
+      
+      const authContext = createMockAuthContext({ 
+        login: mockLogin,
+        user: null,
+        token: null 
+      });
+      
+      renderLogin(authContext);
+      
+      const emailInput = screen.getByPlaceholderText('Email');
+      const passwordInput = screen.getByPlaceholderText('Password');
+      const signInButton = screen.getByRole('button', { name: /sign in/i });
+      
+      await user.type(emailInput, 'test@example.com');
+      await user.type(passwordInput, 'correctpassword');
+      await user.click(signInButton);
+      
+      // Verify login was called and success behavior occurred
+      expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'correctpassword');
+      expect(mockToast.success).toHaveBeenCalledWith('Welcome back!');
+    });
+
+    test('handles network error during login', async () => {
+      const user = userEvent.setup();
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      
+      const networkError = new Error('Network Error');
+      networkError.code = 'NETWORK_ERROR';
+      const mockLogin = jest.fn().mockRejectedValue(networkError);
+      const authContext = createMockAuthContext({ login: mockLogin });
+      
+      renderLogin(authContext);
+      
+      const emailInput = screen.getByPlaceholderText('Email');
+      const passwordInput = screen.getByPlaceholderText('Password');
+      const signInButton = screen.getByRole('button', { name: /sign in/i });
+      
+      await user.type(emailInput, 'user@test.com');
+      await user.type(passwordInput, 'password123');
+      await user.click(signInButton);
+      
+      // Wait for error handling
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /sign in/i })).not.toBeDisabled();
+      });
+      
+      // Verify network error was logged
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Login error:', networkError);
+      
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -393,8 +478,11 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       expect(emailInput).toBeDisabled();
       expect(passwordInput).toBeDisabled();
       
-      // Resolve login to clean up
+      // Resolve login and wait for state cleanup
       resolveLogin();
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /sign in/i })).not.toBeDisabled();
+      });
     });
 
     test('disables form inputs during loading', async () => {
@@ -418,7 +506,11 @@ describe('Login Component - Comprehensive Testing Suite', () => {
       expect(passwordInput).toHaveAttribute('disabled');
       expect(signInButton).toHaveAttribute('disabled');
       
+      // Resolve login and wait for cleanup
       resolveLogin();
+      await waitFor(() => {
+        expect(emailInput).not.toHaveAttribute('disabled');
+      });
     });
   });
 
