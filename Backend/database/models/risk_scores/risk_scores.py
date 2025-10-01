@@ -33,10 +33,11 @@ def init_risk_scores_collection() -> None:
         validator = {
             "$jsonSchema":{
                 "bsonType": "object",
-                "required": ["riskID", "userID", "department", "score", "riskLevel", "flagged", "updateTime"],
+                "required": ["riskID", "userID", "simulationID", "department", "score", "riskLevel", "flagged", "updateTime"],
                 "properties":{
                     "riskID":  {"bsonType": "string", "description": "Unique risk ID"},
                     "userID": {"bsonType": "string"},
+                    "simulationID": {"bsonType": "string"},
                     "department": {"bsonType": "string"},
                     "score": {
                         "bsonType": "double", 
@@ -59,6 +60,7 @@ def init_risk_scores_collection() -> None:
 risks = db[collectionName]
 risks.create_index("riskID", unique=True, name="ix_riskID")
 risks.create_index("userID", name="ix_userID")
+risks.create_index("simulationID", name="ix_simulationID")
 risks.create_index("department", name="ix_department")
 
 #-----CRUD OPERATIONS-----
@@ -67,6 +69,7 @@ risks.create_index("department", name="ix_department")
 def create_riskScore(
     riskID: str, 
     userID: str, 
+    simulationID: str,
     department: str,
     score: float, 
     riskLevel: str,
@@ -80,6 +83,7 @@ def create_riskScore(
     riskDoc = {
         "riskID": riskID,
         "userID": userID,
+        "simulationID": simulationID,
         "department": department,
         "score": score,
         "riskLevel": riskLevel,
@@ -101,12 +105,12 @@ def get_risks_by_user(userID: str) -> List[Dict[str, Any]]:
 
 #-----UPDATE-----
 #update risk score 
-def update_risk_score(riskID: str, score: float, riskLevel: str, flagged: bool) -> bool:
+def update_risk_score(riskID: str, score: float, simulationID: str, riskLevel: str, flagged: bool) -> bool:
     if riskLevel not in validRiskLevels:
         raise ValueError(f"Invalid risk level. Must be one of {validRiskLevels}")
     res = db[collectionName].update_one(
         {"riskID": riskID},
-        {"$set": {"score": score, "riskLevel": riskLevel, "flagged": flagged, "updateTime": datetime.utcnow()}},
+        {"$set": {"score": score, "simulationID": simulationID, "riskLevel": riskLevel, "flagged": flagged, "updateTime": datetime.utcnow()}},
         )
     return res.modified_count == 1
 
@@ -129,6 +133,7 @@ if __name__ == "__main__":
         demoID = create_riskScore(
             riskID="RISK-001", 
             userID="USR-001",
+            simulationID="SIM-001",
             department="Finance",
             score=78.5,
             riskLevel="HIGH",
