@@ -11,6 +11,7 @@ import mlflow.tensorflow
 import os
 from typing import Dict, Any, Optional
 from ..config.settings import MLSettings
+from ..config.model_config import RISK_SCORING_CONFIG, CLUSTERING_CONFIG
 
 class MLflowManager:
     """MLflow experiment tracking and model registry manager"""
@@ -128,6 +129,17 @@ class MLflowManager:
                           for col in runs.columns if col.startswith('params.')}
             }
         return None
+
+class ModelConfig:
+    """Model configuration class"""
+    
+    @staticmethod
+    def get_risk_scoring_config():
+        return RISK_SCORING_CONFIG
+    
+    @staticmethod
+    def get_clustering_config():
+        return CLUSTERING_CONFIG
 
 # Global MLflow manager instance
 mlflow_manager = MLflowManager()
