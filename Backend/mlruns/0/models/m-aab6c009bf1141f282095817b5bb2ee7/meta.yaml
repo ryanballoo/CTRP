@@ -1,0 +1,10 @@
+artifact_location: file:///C:/Users/WAIZ/CyberNest/2/dubai-t3-team-1/Backend/mlruns/0/models/m-aab6c009bf1141f282095817b5bb2ee7/artifacts
+creation_timestamp: 1759327289501
+experiment_id: '0'
+last_updated_timestamp: 1759327299550
+model_id: m-aab6c009bf1141f282095817b5bb2ee7
+model_type: null
+name: xgboost_model
+source_run_id: b62a7c09812c459f889b80d837ea036a
+status: 2
+status_message: null
