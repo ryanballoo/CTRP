@@ -43,3 +43,14 @@ CLUSTERING_CONFIG = {
         'min_samples_range': (2, 10)
     }
 }
+
+class ModelConfig:
+    """Model configuration class"""
+    
+    @staticmethod
+    def get_risk_scoring_config():
+        return RISK_SCORING_CONFIG
+    
+    @staticmethod
+    def get_clustering_config():
+        return CLUSTERING_CONFIG
