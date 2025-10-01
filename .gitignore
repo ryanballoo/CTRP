@@ -71,4 +71,13 @@ staticfiles/
 # keys 
 Security/keys/
 
+# MLflow artifacts
+Backend/mlruns/
+Backend/mlflow.db
+
+# ML model artifacts
+Backend/ml/artifacts/
+*.pkl
+*.joblib
+
 

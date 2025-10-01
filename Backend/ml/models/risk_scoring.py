@@ -50,8 +50,7 @@ class RiskScoringEnsemble:
             'rapid_requests': user_data.get('rapid_requests', 0),
             'days_since_training': user_data.get('days_since_training', 999),
             'department_risk_avg': user_data.get('department_risk_avg', 0.5),
-            'click_through_rate': user_data.get('click_through_rate', 0),
-            'report_phishing_rate': user_data.get('report_phishing_rate', 0)
+            'click_through_rate': user_data.get('click_through_rate', 0)
         }
         
         self.feature_names = list(features.keys())
