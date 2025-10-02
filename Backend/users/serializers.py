@@ -55,7 +55,8 @@ class AdminSignupSerializer(serializers.Serializer):
     incidentLast12Months = serializers.ChoiceField(choices=['Yes', 'No'], required=True)
     
     # Admin Account Details
-    adminFullName = serializers.CharField(max_length=255, required=True)
+    adminFirstName = serializers.CharField(max_length=100, required=True)
+    adminLastName = serializers.CharField(max_length=100, required=True)
     adminEmail = serializers.EmailField(required=True)
     username = serializers.CharField(max_length=50, required=True)
     password = serializers.CharField(write_only=True, min_length=8, required=True)
@@ -110,6 +111,28 @@ class AdminSignupSerializer(serializers.Serializer):
                     sanitized_tools.append(clean_tool)
         
         return sanitized_tools
+    
+    def validate_adminFirstName(self, value):
+        """Validate admin first name"""
+        name = value.strip()
+        if len(name) < 1:
+            raise serializers.ValidationError("First name is required")
+        if len(name) > 100:
+            raise serializers.ValidationError("First name is too long (max 100 characters)")
+        if not name.replace(' ', '').replace('-', '').replace("'", '').isalpha():
+            raise serializers.ValidationError("First name can only contain letters, spaces, hyphens, and apostrophes")
+        return name.title()
+    
+    def validate_adminLastName(self, value):
+        """Validate admin last name"""
+        name = value.strip()
+        if len(name) < 1:
+            raise serializers.ValidationError("Last name is required")
+        if len(name) > 100:
+            raise serializers.ValidationError("Last name is too long (max 100 characters)")
+        if not name.replace(' ', '').replace('-', '').replace("'", '').isalpha():
+            raise serializers.ValidationError("Last name can only contain letters, spaces, hyphens, and apostrophes")
+        return name.title()
     
     def validate(self, data):
         """Cross-field validation"""
