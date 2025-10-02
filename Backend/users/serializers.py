@@ -62,13 +62,13 @@ class AdminSignupSerializer(serializers.Serializer):
     confirmPassword = serializers.CharField(write_only=True, required=True)
     
     def validate_username(self, value):
-        """Validate username format and uniqueness"""
+        """Validate username format and uniqueness against users collection only"""
         if len(value) < 3:
             raise serializers.ValidationError("Username must be at least 3 characters long")
         if not value.replace('_', '').replace('-', '').isalnum():
             raise serializers.ValidationError("Username can only contain letters, numbers, hyphens, and underscores")
         
-        # Check if username already exists
+        # Check if username already exists in users collection only
         try:
             existing_user = user_repo.find_one({"username": value.lower()})
             if existing_user:
@@ -76,15 +76,15 @@ class AdminSignupSerializer(serializers.Serializer):
         except Exception as e:
             # Log database connection issues for monitoring
             logger.warning(f"Database error during username uniqueness check: {str(e)}")
-            # Continue validation - don't block signup for temporary DB issues
+            # Continue validation - DB unique index will catch race conditions
         
         return value.lower()
     
     def validate_adminEmail(self, value):
-        """Validate email format and uniqueness"""
+        """Validate email format and uniqueness against users collection only"""
         email = value.lower().strip()
         
-        # Check if email already exists
+        # Check if email already exists in users collection only
         try:
             existing_user = user_repo.find_one({"email": email})
             if existing_user:
@@ -92,7 +92,7 @@ class AdminSignupSerializer(serializers.Serializer):
         except Exception as e:
             # Log database connection issues for monitoring
             logger.warning(f"Database error during email uniqueness check: {str(e)}")
-            # Continue validation - don't block signup for temporary DB issues
+            # Continue validation - DB unique index will catch race conditions
         
         return email
     
