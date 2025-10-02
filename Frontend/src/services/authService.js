@@ -10,3 +10,6 @@ export const registerAdmin = (adminData, token) =>
   api.post("/api/users/register/", adminData, {
     headers: { Authorization: `Bearer ${token}` },
   });
+
+export const adminSignup = (signupData) =>
+  api.post("/api/users/admin-signup/", signupData);
