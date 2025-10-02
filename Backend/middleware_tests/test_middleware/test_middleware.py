@@ -5,6 +5,11 @@
 
 from django.test import TestCase, Client
 import json
+import logging
+
+#configure logging for the tests
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
 
 class MiddlewareTests(TestCase):
     def setUp(self):
@@ -18,10 +23,12 @@ class MiddlewareTests(TestCase):
     def test_open_route_skips_auth(self):
         response = self.client.get("/api/users/login/")
         self.assertNotEqual(response.status_code, 401) #should not be blocked
+        logger.debug(f"[AUTH] GET /api/users/login/ -> Status {response.status_code}")
 
     def test_protected_route_requires_auth(self):
         response = self.client.get("/api/protected-endpoint/")
         self.assertEqual(response.status_code, 401) #blocked without token 
+        logger.debug(f"[AUTH] GET /api/protected-endpoint/ -> Status {response.status_code}")
 
     #RBAC MIDDLEWARE
     def test_rbac_blocks_wrong_role(self):
@@ -30,6 +37,7 @@ class MiddlewareTests(TestCase):
             HTTP_AUTHORIZATION=self.invalid_token
             )
         self.assertEqual(response.status_code, 403) # Forbidden
+
 
     #LOGGING MIDDLEWARE
     def test_logging_middleware_creates_log(self):
