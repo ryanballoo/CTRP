@@ -40,6 +40,8 @@ def init_users_collection() -> None:
                     "passwordHash": {"bsonType": "string", "description": "Hashed password (e.g, PBKDF2/BCrypt/Argon2)"},
                     "role": {"enum": validRoles},
                     "department": {"bsonType": "string"},
+                    "firstName": {"bsonType": "string", "description": "User's first name"},
+                    "lastName": {"bsonType": "string", "description": "User's last name"},
                     "status": {"enum": validStatus},
                     "lastLogin": {"bsonType": ["date", "null"]},
                     "accountCreation": {"bsonType": "date"},
@@ -69,11 +71,18 @@ def create_user(
     passwordHash: str,
     role: str,
     department: str,
-    individualRisk: float, 
+    individualRisk: float,
+    firstName: str = "",
+    lastName: str = "", 
     status: str = "ACTIVE"
   ) -> str:
     """
     Insert a new user - The user ID is returned 
+    
+    Args:
+        firstName: User's first name
+        lastName: User's last name
+        All other existing parameters remain the same
     """
     if role not in validRoles:
         raise ValueError()
@@ -87,6 +96,8 @@ def create_user(
         "passwordHash": passwordHash,
         "role": role,
         "department": department,
+        "firstName": firstName.strip(),
+        "lastName": lastName.strip(),
         "status": status,
         "lastLogin": None,
         "accountCreation": now,
