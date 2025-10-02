@@ -37,12 +37,14 @@ class MiddlewareTests(TestCase):
             HTTP_AUTHORIZATION=self.invalid_token
             )
         self.assertEqual(response.status_code, 403) # Forbidden
-
+        logger.debug(f"[RBAC] GET /api/admin-dashboard/ with invalid token -> Status {response.status_code}")
 
     #LOGGING MIDDLEWARE
     def test_logging_middleware_creates_log(self):
         response = self.client.get("/api/users/login")
         self.assertEqual(response.status_code, 200)
+        logger.debug(f"[LOGGING] GET /api/users/login/ -> Status {response.status_code}")
+        logger.debug(f"[LOGGING] Response content: {response.content}")
 
     #RISK TRIGGER MIDDLEWARE
     def test_risk_trigger_applies_on_failed_login(self):
@@ -53,6 +55,8 @@ class MiddlewareTests(TestCase):
             )
         #expect 401 unauthorized
         self.assertEqual(response.status_code, 401)
+        logger.debug(f"[RISK] POST /api/users/login/ -> Status {response.status_code}")
+        logger.debug(f"[RISK] Request body: {{'email': 'wrong@example.com', 'password': 'bad'}}")
         # later confirm if risk score was adjusted in DB
 
     #SECURITY HEADERS MIDDLEWARE
@@ -60,3 +64,4 @@ class MiddlewareTests(TestCase):
         response = self.client.get("/api/users/login/")
         self.assertIn("X-Content-Type-Options", response.headers)
         self.assertIn("X-Frame-Options", response.headers)
+        logger.debug(f"[SECURITY] GET /api/users/login/ -> Headers {response.headers}")
