@@ -22,7 +22,7 @@ spec.loader.exec_module(mongoModule)
 db = mongoModule.db 
 
 #collection name constant 
-collectionName = "risks_scores"
+collectionName = "risk_scores"
 
 #enumerations 
 validRiskLevels = ["LOW", "MEDIUM", "HIGH"]
@@ -62,6 +62,7 @@ risks.create_index("riskID", unique=True, name="ix_riskID")
 risks.create_index("userID", name="ix_userID")
 risks.create_index("simulationID", name="ix_simulationID")
 risks.create_index("department", name="ix_department")
+risks.create_index("updateTime", name="ix_updateTime")  # Added for performance on time-based queries
 
 #-----CRUD OPERATIONS-----
 
@@ -119,6 +120,11 @@ def update_risk_score(riskID: str, score: float, simulationID: str, riskLevel: s
 def delete_risk(riskID: str) -> bool:
     res = db[collectionName].delete_one({"riskID": riskID})
     return res.deleted_count == 1
+
+# Helper function for consistent naming with API usage
+def create_risk_score(riskID: str, userID: str, simulationID: str, department: str, score: float, riskLevel: str, flagged: bool) -> str:
+    """Alias for create_riskScore with consistent snake_case naming"""
+    return create_riskScore(riskID, userID, simulationID, department, score, riskLevel, flagged)
 
 #run for demo:
 if __name__ == "__main__":
