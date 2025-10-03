@@ -5,6 +5,18 @@ const mockApiService = {
   fetchDashboardData: () => {
     return new Promise((resolve) => {
       setTimeout(() => {
+        // Get real risk assessment from localStorage if available
+        const storedRiskAssessment = localStorage.getItem('riskAssessment');
+        let riskData = null;
+        
+        if (storedRiskAssessment) {
+          try {
+            riskData = JSON.parse(storedRiskAssessment);
+          } catch (e) {
+            console.warn('Failed to parse stored risk assessment:', e);
+          }
+        }
+        
         resolve({
           userProgress: {
             modules: [
@@ -54,7 +66,22 @@ const mockApiService = {
             }
           },
           
-          riskScores: {
+          riskScores: riskData ? {
+            overallRisk: riskData.risk_score || 0,
+            level: riskData.risk_level || 'Unknown',
+            recommendations: riskData.recommendations || [],
+            distribution: {
+              // Create distribution based on actual risk score
+              low: riskData.risk_score <= 30 ? 100 : (riskData.risk_score <= 50 ? 20 : 10),
+              medium: riskData.risk_score > 30 && riskData.risk_score <= 70 ? 100 : (riskData.risk_score <= 30 ? 80 : 30),
+              high: riskData.risk_score > 70 ? 100 : (riskData.risk_score > 50 ? 70 : 10)
+            },
+            trend: 'stable', // Default to stable for new assessments
+            riskFactors: [
+              { factor: 'Overall Assessment', score: riskData.risk_score || 0 },
+              { factor: 'Security Level', score: riskData.risk_level === 'High' ? 80 : riskData.risk_level === 'Medium' ? 50 : 20 }
+            ]
+          } : {
             overallRisk: parseFloat((Math.random() * 1.5 + 5.5).toFixed(1)), // 5.5-7.0
             distribution: {
               low: Math.floor(Math.random() * 10) + 55, // 55-65%
@@ -72,7 +99,7 @@ const mockApiService = {
           metrics: {
             activeUsers: Math.floor(Math.random() * 20) + 230, // 230-250
             recentAlerts: Math.floor(Math.random() * 5) + 8, // 8-13
-            overallRisk: parseFloat((Math.random() * 1.5 + 5.5).toFixed(1)), // 5.5-7.0
+            overallRisk: riskData ? riskData.risk_score : parseFloat((Math.random() * 1.5 + 5.5).toFixed(1)), // Use real risk score or fallback to mock
             simulationsToday: Math.floor(Math.random() * 3) + 2, // 2-5
             trainingCompleted: Math.floor(Math.random() * 15) + 25, // 25-40
             lastUpdated: new Date().toISOString()
