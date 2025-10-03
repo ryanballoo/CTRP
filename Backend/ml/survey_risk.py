@@ -32,7 +32,7 @@ class RiskLevel(Enum):
 INDUSTRY_RISK_MAPPING = {
     "HIGH": {
         "industries": [
-            "Financial Services", "Banking", "Insurance", 
+            "Financial Services", "Banking", "Finance", "Insurance", 
             "Healthcare", "Government", "Defense", "Critical Infrastructure",
             "Energy", "Utilities", "Telecommunications"
         ],
