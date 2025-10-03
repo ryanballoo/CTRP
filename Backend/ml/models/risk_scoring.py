@@ -42,18 +42,17 @@ class RiskScoringEnsemble:
         features = {
             'failed_simulations': user_data.get('failed_simulations', 0),
             'total_simulations': user_data.get('total_simulations', 0),
-            'success_rate': self._calculate_success_rate(user_data),
             'avg_response_time': user_data.get('avg_response_time', 0),
             'login_frequency': user_data.get('login_frequency', 0),
             'off_hours_access': user_data.get('off_hours_access', 0),
             'suspicious_endpoints': user_data.get('suspicious_endpoints', 0),
             'rapid_requests': user_data.get('rapid_requests', 0),
             'days_since_training': user_data.get('days_since_training', 999),
-            'department_risk_avg': user_data.get('department_risk_avg', 0.5),
-            'click_through_rate': user_data.get('click_through_rate', 0)
+            'department_risk_avg': user_data.get('department_risk_avg', 0.5)
         }
         
-        self.feature_names = list(features.keys())
+        if not self.feature_names:
+            self.feature_names = list(features.keys())
         return np.array(list(features.values())).reshape(1, -1)
     
     def _calculate_success_rate(self, user_data: Dict) -> float:
@@ -68,12 +67,18 @@ class RiskScoringEnsemble:
         with mlflow.start_run(run_name="risk_scoring_ensemble"):
             # Prepare data
             df = pd.DataFrame(training_data)
-            X = df.drop([target_column, 'user_id'], axis=1, errors='ignore')
+            
+            # Extract features consistently
+            feature_data = []
+            for row in training_data:
+                features = self.extract_features(row)[0]
+                feature_data.append(features)
+            
+            X = np.array(feature_data)
             y = df[target_column]
             
             # Scale features
             X_scaled = self.scaler.fit_transform(X)
-            self.feature_names = X.columns.tolist()
             
             # Train each model
             results = {}
