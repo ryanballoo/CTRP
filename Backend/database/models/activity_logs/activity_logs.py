@@ -112,5 +112,8 @@ if __name__ == "__main__":
         print("Insert skipped:", e)
 
 
+__all__ = ["logs", "create_log"]
+
+
 
 
