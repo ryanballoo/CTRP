@@ -21,7 +21,11 @@ class MiddlewareTests(TestCase):
 
     #AUTHENTICATION MIDDLEWARE 
     def test_open_route_skips_auth(self):
-        response = self.client.get("/api/users/login/")
+        response = self.client.post(
+            "/api/users/login/",
+            data=json.dumps({"email": "admin@example.com", "password": "Admin123!"}),
+            content_type="application/json"
+            )
         self.assertNotEqual(response.status_code, 401) #should not be blocked
         logger.debug(f"[AUTH] GET /api/users/login/ -> Status {response.status_code}")
 
@@ -57,7 +61,7 @@ class MiddlewareTests(TestCase):
         self.assertEqual(response.status_code, 401)
         logger.debug(f"[RISK] POST /api/users/login/ -> Status {response.status_code}")
         logger.debug(f"[RISK] Request body: {{'email': 'wrong@example.com', 'password': 'bad'}}")
-        # later confirm if risk score was adjusted in DB
+        
 
     #SECURITY HEADERS MIDDLEWARE
     def test_security_headers_are_present(self):
