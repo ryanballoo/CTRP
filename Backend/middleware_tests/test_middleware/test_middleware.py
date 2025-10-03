@@ -66,7 +66,7 @@ class MiddlewareTests(TestCase):
         logger.debug(f"[LOGGING] Response content: {response.content}")
 
         #confirm log creation in MongoDB
-        from database.models import activity_logs 
+        from database.models.activity_logs import logs 
         log_entry = activity_logs.logs.find_one({"endpoint": "/api/users/login"})
         self.assertIsNotNone(log_entry, "No log entry created for /api/users/login")
 
