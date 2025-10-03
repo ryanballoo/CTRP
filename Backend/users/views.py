@@ -154,6 +154,7 @@ def admin_signup(request):
             user_object_id = user_repo.create_user(
                 userID=user_id,
                 email=email,
+                username=username,
                 passwordHash=password_hash,
                 role="SECURITYADMIN",
                 department=f"{data['organizationName']} - Security",
@@ -406,12 +407,12 @@ def import_employees(request):
                 
                 # Check for duplicates in database
                 try:
-                    existing_user = user_repo.find_one({"email": email})
+                    existing_user = user_repo.get_user_by_email(email)
                     if existing_user:
                         errors.append(f"Row {row_number}: Email {email} already exists")
                         continue
                         
-                    existing_username = user_repo.find_one({"username": username})
+                    existing_username = user_repo.get_user_by_username(username)
                     if existing_username:
                         errors.append(f"Row {row_number}: Username {username} already exists")
                         continue
@@ -430,6 +431,7 @@ def import_employees(request):
                     user_object_id = user_repo.create_user(
                         userID=user_id,
                         email=email,
+                        username=username,
                         passwordHash=password_hash,
                         role="EMPLOYEE",
                         department=department,
