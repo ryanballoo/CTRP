@@ -107,7 +107,8 @@ Based on frontend component analysis:
   "dedicatedSecurityTeam": "Yes|No|Outsourced",
   "securityTools": ["array", "of", "tools"],
   "incidentLast12Months": "Yes|No",
-  "adminFullName": "string",
+  "adminFirstName": "string",
+  "adminLastName": "string",
   "adminEmail": "string", 
   "username": "string",
   "password": "string",
@@ -150,7 +151,7 @@ Based on frontend component analysis:
 |---|---|---|
 | `numberOfEmployees` | `numEmployees` | Map in API |
 | `mfaUsage` | Not in survey schema | Add or map differently |
-| `adminFullName` | Not in survey schema | Store in users.department or separate field |
+| `adminFirstName/adminLastName` | Not in survey schema | Store in users.firstName/lastName fields |
 
 ## Implementation Plan
 
