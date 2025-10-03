@@ -87,7 +87,7 @@ class AdminSignupSerializer(serializers.Serializer):
         
         # Check if email already exists in users collection only
         try:
-            existing_user = user_repo.find_one({"email": email})
+            existing_user = user_repo.get_user_by_email(email)
             if existing_user:
                 raise serializers.ValidationError("This email is already registered")
         except Exception as e:
