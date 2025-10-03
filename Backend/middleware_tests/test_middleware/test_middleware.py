@@ -5,6 +5,7 @@
 
 from django.test import TestCase, Client
 from utils.jwt_service import create_token
+from database.models.activity_logs import activity_logs
 import json
 import logging
 
@@ -66,7 +67,7 @@ class MiddlewareTests(TestCase):
         logger.debug(f"[LOGGING] Response content: {response.content}")
 
         #confirm log creation in MongoDB
-        from database.models.activity_logs import logs 
+     
         log_entry = activity_logs.logs.find_one({"endpoint": "/api/users/login"})
         self.assertIsNotNone(log_entry, "No log entry created for /api/users/login")
 
