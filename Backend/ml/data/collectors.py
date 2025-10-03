@@ -290,5 +290,27 @@ class MLDataCollector:
         
         return X, available_features
 
-# Global data collector instance
+class UserBehaviorCollector(MLDataCollector):
+    """Alias for MLDataCollector for backward compatibility"""
+    
+    def extract_features(self, user_id: str, days_back: int = 7) -> Optional[Dict]:
+        """Extract features for a user (alias for collect_user_features)"""
+        return self.collect_user_features(user_id, days_back)
+    
+    def collect_batch_features(self, user_ids: List[str]) -> List[Dict]:
+        """Collect features for multiple users"""
+        features = []
+        for user_id in user_ids:
+            user_features = self.collect_user_features(user_id)
+            if user_features:
+                features.append(user_features)
+        return features
+
+class DataCollector(MLDataCollector):
+    """Another alias for MLDataCollector"""
+    pass
+
+# Global data collector instances
 ml_data_collector = MLDataCollector()
+user_behavior_collector = UserBehaviorCollector()
+data_collector = DataCollector()
