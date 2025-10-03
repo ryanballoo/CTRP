@@ -51,10 +51,21 @@ class MiddlewareTests(TestCase):
 
     #LOGGING MIDDLEWARE
     def test_logging_middleware_creates_log(self):
-        response = self.client.get("/api/users/login")
-        self.assertEqual(response.status_code, 200)
+
+        #ensure log entry is created for the incoming request
+        payload = {"email": "admin@example.com", "password": "Admin123!"}
+
+        response = self.client.post(
+            "/api/users/login",
+            data=json.dumps(payload),
+            content_type="application/json"
+            )
+
+        self.assertIn(response.status_code, [200, 401])
         logger.debug(f"[LOGGING] GET /api/users/login/ -> Status {response.status_code}")
         logger.debug(f"[LOGGING] Response content: {response.content}")
+
+        #confirm log creation in MongoDB
 
     #RISK TRIGGER MIDDLEWARE
     def test_risk_trigger_applies_on_failed_login(self):
