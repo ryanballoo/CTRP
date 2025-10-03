@@ -110,6 +110,10 @@ def create_survey_response(
 def get_survey_by_user(userID: str) -> Optional[Dict[str, Any]]:
     return db[collectionName].find_one({"userID": userID}, {"_id": 0})
 
+#retrieve content by username (for admin signup validation)
+def get_survey_by_username(username: str) -> Optional[Dict[str, Any]]:
+    return db[collectionName].find_one({"username": username}, {"_id": 0})
+
 #list all surveys
 def get_all_surveys() -> List[Dict[str, Any]]:
     return list(db[collectionName].find({}, {"_id": 0}))

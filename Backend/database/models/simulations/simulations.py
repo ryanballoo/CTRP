@@ -18,13 +18,16 @@ sys.modules["mongoConnection"] = mongoModule
 spec.loader.exec_module(mongoModule)
 
 #get the database object from the mongoConnection code 
-db = mongoModule.db 
+db = getattr(mongoModule, 'db', None)
 
 #collection name constant 
 collectionName = "simulations"
 
 #INITIALIZATION 
 def init_simulations_collection() -> None:
+    if db is None:
+        print("Warning: MongoDB connection not available for simulations collection")
+        return
     if collectionName not in db.list_collection_names():
         validator = {
             "$jsonSchema":{
@@ -40,24 +43,32 @@ def init_simulations_collection() -> None:
         db.create_collection(collectionName, validator=validator)
 
 #meaningful indexes 
-sims = db[collectionName]
-try:
-    # Try to create index with existing name if it exists, or create new one
-    existing_indexes = sims.list_indexes()
-    index_names = [idx['name'] for idx in existing_indexes]
-    
-    if "ux_simulationID" not in index_names and "ix_simulationID" not in index_names:
-        sims.create_index("simulationID", unique=True, name="ix_simulationID")
-    
-    if "ix_type" not in index_names:
-        sims.create_index("type", name="ix_type")
-except Exception as e:
-    print(f"Index creation skipped (likely already exists): {e}")
+if db is not None:
+    sims = db[collectionName]
+else:
+    print("Warning: Skipping simulations index creation due to missing DB connection")
+    sims = None
+
+if sims is not None:
+    try:
+        # Try to create index with existing name if it exists, or create new one
+        existing_indexes = sims.list_indexes()
+        index_names = [idx['name'] for idx in existing_indexes]
+        
+        if "ux_simulationID" not in index_names and "ix_simulationID" not in index_names:
+            sims.create_index("simulationID", unique=True, name="ix_simulationID")
+        
+        if "ix_type" not in index_names:
+            sims.create_index("type", name="ix_type")
+    except Exception as e:
+        print(f"Index creation skipped (likely already exists): {e}")
 
 #CRUD Operations 
 
 #----CREATE----
 def createSimulation(simulationID: str, simType: str) -> str:
+    if db is None:
+        raise RuntimeError("Database connection not available")
     simDoc = {
         "simulationID": simulationID,
         "type": simType,
@@ -67,13 +78,19 @@ def createSimulation(simulationID: str, simType: str) -> str:
 
 #----READ FUNCTIONS-----
 def getSimulationByID(simulationID: str) -> Optional[Dict[str, Any]]:
+    if db is None:
+        raise RuntimeError("Database connection not available")
     return db[collectionName].find_one({"simulationID": simulationID}, {"_id": 0})
 
 def getAllSimulations() -> List[Dict[str, Any]]:
+    if db is None:
+        raise RuntimeError("Database connection not available")
     return list(db[collectionName].find({}, {"_id": 0}))
 
 #----UPDATE----
 def updateSimulation(simulationID: str, updateFields: Dict[str, Any]) -> bool:
+    if db is None:
+        raise RuntimeError("Database connection not available")
     result = db[collectionName].update_one(
         {"simulationID": simulationID}, {"$set": updateFields}
      )
@@ -81,6 +98,8 @@ def updateSimulation(simulationID: str, updateFields: Dict[str, Any]) -> bool:
 
 #----DELETE----
 def deleteSimulation(simulationID: str) -> bool:
+    if db is None:
+        raise RuntimeError("Database connection not available")
     result = db[collectionName].delete_one({"simulationID": simulationID})
     return result.deleted_count > 0 
 
