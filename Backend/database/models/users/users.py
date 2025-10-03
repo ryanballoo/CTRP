@@ -33,10 +33,11 @@ def init_users_collection() -> None:
         validator = {
             "$jsonSchema":{
                 "bsonType": "object",
-                "required": ["userID", "email", "passwordHash", "role", "status", "individualRisk"],
+                "required": ["userID", "email", "username", "passwordHash", "role", "status", "individualRisk"],
                 "properties":{
                     "userID":  {"bsonType": "string", "description": "App-level unique user ID"},
                     "email": {"bsonType": "string", "pattern": r"^[^@\s]+@[^@\s]+\.[^@\s]+$"},
+                    "username": {"bsonType": "string", "description": "Unique username for login"},
                     "passwordHash": {"bsonType": "string", "description": "Hashed password (e.g, PBKDF2/BCrypt/Argon2)"},
                     "role": {"enum": validRoles},
                     "department": {"bsonType": "string"},
@@ -58,6 +59,30 @@ def init_users_collection() -> None:
 users = db[collectionName]
 users.create_index("userID", unique=True, name="ux_userID")
 users.create_index("email", unique=True, name="ux_email")
+
+# Create username index with special handling for existing null values
+try:
+    users.create_index("username", unique=True, name="ux_username")
+except Exception as e:
+    if "E11000" in str(e) and "username: null" in str(e):
+        # Handle existing users with null usernames
+        print("Found existing users with null usernames, updating them...")
+        
+        # Update existing users with null usernames to have unique temporary usernames
+        existing_users = list(users.find({"username": {"$in": [None, ""]}}))
+        for i, user in enumerate(existing_users):
+            temp_username = f"temp_user_{user.get('userID', i)}"
+            users.update_one(
+                {"_id": user["_id"]}, 
+                {"$set": {"username": temp_username.lower()}}
+            )
+        
+        # Now create the index
+        users.create_index("username", unique=True, name="ux_username")
+        print(f"Updated {len(existing_users)} users and created username index")
+    else:
+        raise e
+
 users.create_index("department", name="ix_department")
 users.create_index("role", name="ix_role")
 users.create_index("status", name="ix_status")
@@ -73,7 +98,8 @@ def create_user(
     department: str,
     individualRisk: float,
     firstName: str = "",
-    lastName: str = "", 
+    lastName: str = "",
+    username: str = "", 
     status: str = "ACTIVE"
   ) -> str:
     """
@@ -93,6 +119,7 @@ def create_user(
     userDoc = {
         "userID": userID,
         "email": email.lower().strip(),
+        "username": username.lower().strip(),
         "passwordHash": passwordHash,
         "role": role,
         "department": department,
@@ -113,6 +140,10 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
 #retrieve a single user by their userID
 def get_user_by_userID(userID: str) -> Optional[Dict[str, Any]]:
     return db[collectionName].find_one({"userID": userID})
+
+#retrieve a single user by their username
+def get_user_by_username(username: str) -> Optional[Dict[str, Any]]:
+    return db[collectionName].find_one({"username": username.lower().strip()})
 
 #function to retrieve all users in the collection 
 def get_all_users() -> List[dict]:
