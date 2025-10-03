@@ -15,6 +15,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
         open_paths = [
             "/api/users/login/",
             "/api/users/register/", 
+            "/api/users/admin-signup/",  # Allow admin signup without authentication
             "/health/",
         ]
 

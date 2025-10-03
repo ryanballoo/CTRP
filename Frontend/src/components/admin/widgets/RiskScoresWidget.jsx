@@ -3,8 +3,13 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 import { EyeIcon } from '@heroicons/react/24/outline';
 
 const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
-  // Mock data for risk distribution
-  const riskData = [
+  // Use real risk distribution data or fallback to mock data
+  const riskScores = data?.riskScores;
+  const riskData = riskScores ? [
+    { name: 'Low Risk', value: riskScores.distribution?.low || 0, color: '#0ea5e9', count: Math.floor((riskScores.distribution?.low || 0) * 2.4) },
+    { name: 'Medium Risk', value: riskScores.distribution?.medium || 0, color: '#f97316', count: Math.floor((riskScores.distribution?.medium || 0) * 1.4) },
+    { name: 'High Risk', value: riskScores.distribution?.high || 0, color: '#ef4444', count: Math.floor((riskScores.distribution?.high || 0) * 1.5) }
+  ] : [
     { name: 'Low Risk', value: 60, color: '#0ea5e9', count: 85 },
     { name: 'Medium Risk', value: 25, color: '#f97316', count: 35 },
     { name: 'High Risk', value: 15, color: '#ef4444', count: 22 }
@@ -89,12 +94,26 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
           </span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-gray-300">Average Risk Score:</span>
-          <span className="text-yellow-400 font-semibold">6.2/10</span>
+          <span className="text-gray-300">Overall Risk Score:</span>
+          <span className="text-yellow-400 font-semibold">
+            {riskScores ? `${riskScores.overallRisk}/100` : '6.2/10'}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-gray-300">Risk Level:</span>
+          <span className={`font-semibold ${
+            riskScores?.level === 'High' ? 'text-red-400' : 
+            riskScores?.level === 'Medium' ? 'text-yellow-400' : 
+            riskScores?.level === 'Low' ? 'text-green-400' : 'text-gray-400'
+          }`}>
+            {riskScores?.level || 'Unknown'}
+          </span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-gray-300">Trend:</span>
-          <span className="text-green-400 font-semibold">↓ Improving</span>
+          <span className="text-green-400 font-semibold">
+            {riskScores?.trend === 'improving' ? '↓ Improving' : '→ Stable'}
+          </span>
         </div>
       </div>
     </div>

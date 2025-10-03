@@ -83,7 +83,7 @@ function Step4Review({ formData, onSubmit }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
           <div>
             <span className="text-gray-400">Admin Name:</span>
-            <p className="text-white">{formData.adminFullName || 'Not provided'}</p>
+            <p className="text-white">{formData.adminFirstName && formData.adminLastName ? `${formData.adminFirstName} ${formData.adminLastName}` : 'Not provided'}</p>
           </div>
           <div>
             <span className="text-gray-400">Admin Email:</span>
