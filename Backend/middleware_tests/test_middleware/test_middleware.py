@@ -4,6 +4,7 @@
 #Purpose: Testing units for middleware using Django Test Client
 
 from django.test import TestCase, Client
+from utils.jwt_service import create_token
 import json
 import logging
 
@@ -18,6 +19,9 @@ class MiddlewareTests(TestCase):
         #dummy jwt token for testing protected routes 
         self.valid_token = "Bearer dummy.jwt.token"
         self.invalid_token = "Bearer invalid.token"
+
+        #create a valid token for the wrong role
+        self.user_token = f"Bearer {create_token(user_id='U123', role='USER', expires_hours=1)}"
 
     #AUTHENTICATION MIDDLEWARE 
     def test_open_route_skips_auth(self):
@@ -36,12 +40,14 @@ class MiddlewareTests(TestCase):
 
     #RBAC MIDDLEWARE
     def test_rbac_blocks_wrong_role(self):
+
+        #should return 403 if role is not allowed for this endpoint
         response = self.client.get(
             "/api/admin-dashboard/",
-            HTTP_AUTHORIZATION=self.invalid_token
+            HTTP_AUTHORIZATION=self.user_token
             )
         self.assertEqual(response.status_code, 403) # Forbidden
-        logger.debug(f"[RBAC] GET /api/admin-dashboard/ with invalid token -> Status {response.status_code}")
+        logger.debug(f"[RBAC] GET /api/admin-dashboard/ with prohibited role -> Status {response.status_code}")
 
     #LOGGING MIDDLEWARE
     def test_logging_middleware_creates_log(self):
