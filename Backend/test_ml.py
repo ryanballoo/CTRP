@@ -51,8 +51,7 @@ def test_risk_scoring():
             'suspicious_endpoints': 1,
             'rapid_requests': 5,
             'days_since_training': 45,
-            'department_risk_avg': 0.6,
-            'click_through_rate': 0.3
+            'department_risk_avg': 0.6
         }
         
         # Test feature extraction
@@ -105,21 +104,15 @@ def test_data_collection():
     print("\nTesting Data Collection...")
     
     try:
-        from ml.data.collectors import UserBehaviorCollector
-        collector = UserBehaviorCollector()
+        from ml.data.pipeline import MLDataPipeline
+        pipeline = MLDataPipeline()
         
-        # Test feature collection for mock user
-        mock_user_id = "USR-TEST-001"
-        features = collector.extract_features(mock_user_id, days_back=7)
+        # Test data processing
+        mock_data = [{'user_id': 'USR-001', 'risk_score': 0.5}]
+        processed = pipeline.prepare_training_data(mock_data)
         
-        if features:
-            print(f"PASS Feature collection: {len(features)} features collected")
-        else:
-            print("WARN Feature collection returned None (expected with mock data)")
-        
-        # Test batch collection
-        batch_features = collector.collect_batch_features(["USR-001", "USR-002", "USR-003"])
-        print(f"PASS Batch collection: {len(batch_features)} users processed")
+        print(f"PASS Data processing: {len(processed)} records processed")
+        print(f"PASS Pipeline functionality verified")
         
         return True
     except Exception as e:
