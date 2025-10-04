@@ -120,24 +120,22 @@ class MLDataCollector:
             # This would use the activity logs model
             # For now, return mock data structure
             return {
-                'total_logins': np.random.randint(5, 50),
-                'login_frequency': np.random.uniform(0.1, 2.0),
-                'off_hours_access': np.random.randint(0, 10),
-                'suspicious_endpoints': np.random.randint(0, 5),
-                'rapid_requests': np.random.randint(0, 15),
+                'total_sessions': np.random.randint(5, 50),
+                'avg_sessions_per_week': np.random.uniform(0.5, 10.0),
                 'avg_session_duration': np.random.uniform(10, 120),  # minutes
-                'unique_ip_addresses': np.random.randint(1, 5)
+                'login_consistency': np.random.uniform(0.1, 2.0),
+                'missed_trainings': np.random.randint(0, 10),
+                'feedback_participation_rate': np.random.uniform(0, 1)
             }
         except Exception as e:
             print(f"Error getting activity data: {e}")
             return {
-                'total_logins': 0,
-                'login_frequency': 0,
-                'off_hours_access': 0,
-                'suspicious_endpoints': 0,
-                'rapid_requests': 0,
+                'total_sessions': 0,
+                'avg_sessions_per_week': 0,
                 'avg_session_duration': 0,
-                'unique_ip_addresses': 1
+                'login_consistency': 0,
+                'missed_trainings': 0,
+                'feedback_participation_rate': 0
             }
     
     def _get_simulation_data(self, user_id: str) -> Dict:
@@ -175,8 +173,8 @@ class MLDataCollector:
             'days_since_training': np.random.randint(1, 365),
             'training_completion_rate': np.random.uniform(0, 1),
             'security_awareness_score': np.random.uniform(0, 1),
-            'help_desk_tickets': np.random.randint(0, 10),
-            'policy_violations': np.random.randint(0, 3)
+            'no_of_failed_quizzes': np.random.randint(0, 10),
+            'no_of_quizzes_passed': np.random.randint(0, 15)
         }
     
     def _calculate_account_age(self, created_at) -> int:
@@ -211,6 +209,108 @@ class MLDataCollector:
             features = self.collect_user_features(user_id, days_back)
             if features:
                 # Add labels for supervised learning
+                features.update(self._generate_labels(features))
+                training_data.append(features)
+            else:
+                failed_users.append(user_id)
+        
+        # Convert to DataFrame
+        df = pd.DataFrame(training_data)
+        
+        print(f"✅ Collected {len(training_data)} user records")
+        if failed_users:
+            print(f"⚠️ Failed to collect data for {len(failed_users)} users")
+        
+        return df, failed_users
+    
+    def _generate_labels(self, features: Dict) -> Dict:
+        """Generate training labels based on features"""
+        
+        # Risk scoring label (binary classification)
+        risk_factors = [
+            features.get('failed_simulations', 0) / max(features.get('total_simulations', 1), 1),
+            features.get('missed_trainings', 0) / 10,  # Normalize
+            features.get('no_of_failed_quizzes', 0) / 10,  # Normalize
+            1 - features.get('report_phishing_rate', 0.5)  # Lower reporting = higher risk
+        ]
+        
+        avg_risk = np.mean(risk_factors)
+        is_high_risk = avg_risk > 0.6
+        
+        # Anomaly label (for anomaly detection)
+        anomaly_score = (
+            features.get('missed_trainings', 0) / 10 +  # Normalize
+            features.get('no_of_failed_quizzes', 0) / 10 +  # Normalize
+            (1 - features.get('feedback_participation_rate', 0.5))  # Low participation = higher anomaly
+        ) / 3
+        
+        is_anomaly = anomaly_score > 0.7
+        
+        return {
+            'is_high_risk': is_high_risk,
+            'risk_score': avg_risk,
+            'is_anomaly': is_anomaly,
+            'anomaly_score': anomaly_score,
+            'needs_training': features.get('days_since_training', 0) > 90
+        }
+    
+    def prepare_feature_matrix(self, df: pd.DataFrame) -> Tuple[pd.DataFrame, List[str]]:
+        """Prepare clean feature matrix for ML training"""
+        
+        # Define feature columns (exclude metadata and labels)
+        feature_columns = [
+            'individual_risk', 'account_age_days', 'total_sessions', 'avg_sessions_per_week',
+            'avg_session_duration', 'login_consistency', 'missed_trainings',
+            'feedback_participation_rate', 'total_simulations', 'failed_simulations',
+            'success_rate', 'avg_response_time', 'click_through_rate', 'report_phishing_rate',
+            'days_since_training', 'training_completion_rate', 'security_awareness_score',
+            'no_of_failed_quizzes', 'no_of_quizzes_passed'
+        ]
+        
+        # Select only feature columns that exist in the dataframe
+        available_features = [col for col in feature_columns if col in df.columns]
+        
+        # Create feature matrix
+        X = df[available_features].copy()
+        
+        # Handle missing values
+        X = X.fillna(X.median())
+        
+        # Handle categorical variables if any
+        categorical_columns = ['department', 'role', 'status']
+        for col in categorical_columns:
+            if col in df.columns:
+                # One-hot encode categorical variables
+                dummies = pd.get_dummies(df[col], prefix=col)
+                X = pd.concat([X, dummies], axis=1)
+                available_features.extend(dummies.columns.tolist())
+        
+        return X, available_features
+
+class UserBehaviorCollector(MLDataCollector):
+    """Alias for MLDataCollector for backward compatibility"""
+    
+    def extract_features(self, user_id: str, days_back: int = 7) -> Optional[Dict]:
+        """Extract features for a user (alias for collect_user_features)"""
+        return self.collect_user_features(user_id, days_back)
+    
+    def collect_batch_features(self, user_ids: List[str]) -> List[Dict]:
+        """Collect features for multiple users"""
+        features = []
+        for user_id in user_ids:
+            user_features = self.collect_user_features(user_id)
+            if user_features:
+                features.append(user_features)
+        return features
+
+class DataCollector(MLDataCollector):
+    """Another alias for MLDataCollector"""
+    pass
+
+# Global data collector instances
+ml_data_collector = MLDataCollector()
+user_behavior_collector = UserBehaviorCollector()
+data_collector = DataCollector()d learning
                 features.update(self._generate_labels(features))
                 training_data.append(features)
             else:
