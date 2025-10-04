@@ -32,11 +32,14 @@ class BehavioralClustering:
             'avg_response_time': user_data.get('avg_response_time', 0),
             'click_through_rate': user_data.get('click_through_rate', 0),
             'report_phishing_rate': user_data.get('report_phishing_rate', 0),
-            'login_frequency': user_data.get('login_frequency', 0),
-            'off_hours_access_rate': user_data.get('off_hours_access', 0) / max(user_data.get('total_access', 1), 1),
+            'avg_sessions_per_week': user_data.get('avg_sessions_per_week', 0),
+            'avg_session_duration': user_data.get('avg_session_duration', 0),
+            'missed_trainings_rate': user_data.get('missed_trainings', 0) / max(user_data.get('total_sessions', 1), 1),
             'simulation_success_rate': self._calculate_success_rate(user_data),
             'training_engagement': user_data.get('training_completion_rate', 0),
-            'security_awareness_score': user_data.get('security_awareness_score', 0.5)
+            'security_awareness_score': user_data.get('security_awareness_score', 0.5),
+            'feedback_participation_rate': user_data.get('feedback_participation_rate', 0),
+            'quiz_success_rate': user_data.get('no_of_quizzes_passed', 0) / max(user_data.get('no_of_quizzes_passed', 0) + user_data.get('no_of_failed_quizzes', 0), 1)
         }
         
         self.feature_names = list(features.keys())
@@ -202,10 +205,12 @@ class BehavioralClustering:
         # Simple rule-based description
         if feature_dict['simulation_success_rate'] > 0.8 and feature_dict['report_phishing_rate'] > 0.7:
             return "Highly security-aware users with excellent phishing detection skills"
-        elif feature_dict['simulation_success_rate'] < 0.3:
-            return "High-risk users who frequently fall for phishing attempts"
-        elif feature_dict['training_engagement'] > 0.8:
+        elif feature_dict['simulation_success_rate'] < 0.3 or feature_dict.get('quiz_success_rate', 0) < 0.4:
+            return "High-risk users who frequently fail simulations and quizzes"
+        elif feature_dict['training_engagement'] > 0.8 and feature_dict.get('feedback_participation_rate', 0) > 0.7:
             return "Engaged learners who actively participate in security training"
+        elif feature_dict.get('missed_trainings_rate', 0) > 0.5:
+            return "Users with poor training attendance requiring intervention"
         else:
             return "Average security awareness with room for improvement"
     

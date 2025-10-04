@@ -42,13 +42,19 @@ class RiskScoringEnsemble:
         features = {
             'failed_simulations': user_data.get('failed_simulations', 0),
             'total_simulations': user_data.get('total_simulations', 0),
+            'success_rate': self._calculate_success_rate(user_data),
             'avg_response_time': user_data.get('avg_response_time', 0),
-            'login_frequency': user_data.get('login_frequency', 0),
-            'off_hours_access': user_data.get('off_hours_access', 0),
-            'suspicious_endpoints': user_data.get('suspicious_endpoints', 0),
-            'rapid_requests': user_data.get('rapid_requests', 0),
+            'total_sessions': user_data.get('total_sessions', 0),
+            'avg_sessions_per_week': user_data.get('avg_sessions_per_week', 0),
+            'avg_session_duration': user_data.get('avg_session_duration', 0),
+            'login_consistency': user_data.get('login_consistency', 0),
+            'missed_trainings': user_data.get('missed_trainings', 0),
+            'feedback_participation_rate': user_data.get('feedback_participation_rate', 0),
             'days_since_training': user_data.get('days_since_training', 999),
-            'department_risk_avg': user_data.get('department_risk_avg', 0.5)
+            'department_risk_avg': user_data.get('department_risk_avg', 0.5),
+            'click_through_rate': user_data.get('click_through_rate', 0),
+            'no_of_failed_quizzes': user_data.get('no_of_failed_quizzes', 0),
+            'no_of_quizzes_passed': user_data.get('no_of_quizzes_passed', 0)
         }
         
         if not self.feature_names:
