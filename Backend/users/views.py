@@ -18,6 +18,7 @@ import uuid
 import logging
 import csv
 import io
+import json
 import secrets
 import string
 
@@ -47,28 +48,61 @@ logger = logging.getLogger(__name__)
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
-    serializer = UserLoginSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        # Check for JSON parsing errors by accessing request.data
+        try:
+            request_data = request.data
+        except Exception as e:
+            if "JSON parse error" in str(e) or "Expecting value" in str(e):
+                logger.warning(f"JSON parse error in login: {str(e)}")
+                return Response({
+                    "error": "Invalid JSON format",
+                    "message": "Request body contains malformed JSON"
+                }, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                raise  # Re-raise other exceptions
+        
+        serializer = UserLoginSerializer(data=request_data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    data = serializer.validated_data
-    email = data["email"].lower().strip()
+        data = serializer.validated_data
+        email = data["email"].lower().strip()
 
-    user = user_repo.get_user_by_email(email)
-    if not user or not verify_password(user["passwordHash"], data["password"]):
-        return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+        user = user_repo.get_user_by_email(email)
+        
+        # Check if user exists and has password hash
+        if not user:
+            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+        
+        if "passwordHash" not in user:
+            logger.error(f"User {email} missing password hash - corrupted data")
+            return Response({
+                "error": "Authentication error",
+                "message": "User account data is corrupted"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        if not verify_password(user["passwordHash"], data["password"]):
+            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
-    user_id = user.get("userID") or str(user.get("_id"))
-    user_repo.update_lastLogin(user_id)
+        user_id = user.get("userID") or str(user.get("_id"))
+        user_repo.update_lastLogin(user_id)
 
-    # ✅ Create JWT token
-    token = create_token(user_id=user_id, role=user.get("role"))
+        # ✅ Create JWT token
+        token = create_token(user_id=user_id, role=user.get("role"), email=email)
 
-    return Response({
-        "token": token,
-        "userID": user_id,
-        "role": user.get("role")
-    }, status=status.HTTP_200_OK)
+        return Response({
+            "token": token,
+            "userID": user_id,
+            "role": user.get("role")
+        }, status=status.HTTP_200_OK)
+    
+    except Exception as e:
+        logger.error(f"Unexpected error during login: {e}")
+        return Response({
+            "error": "Internal server error",
+            "message": "An unexpected error occurred during login"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # ----------------- CURRENT USER -----------------
 @api_view(["GET"])
@@ -108,8 +142,21 @@ def admin_signup(request):
     - User account data, risk assessment, authentication token, and next steps
     """
     try:
+        # Check for JSON parsing errors by accessing request.data
+        try:
+            request_data = request.data
+        except Exception as e:
+            if "JSON parse error" in str(e) or "Expecting value" in str(e):
+                logger.warning(f"JSON parse error in admin signup: {str(e)}")
+                return Response({
+                    "error": "Invalid JSON format",
+                    "message": "Request body contains malformed JSON"
+                }, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                raise  # Re-raise other exceptions
+        
         # Validate request data
-        serializer = AdminSignupSerializer(data=request.data)
+        serializer = AdminSignupSerializer(data=request_data)
         if not serializer.is_valid():
             logger.warning(f"Admin signup validation failed: {serializer.errors}")
             return Response({
