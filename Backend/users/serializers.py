@@ -47,7 +47,7 @@ class AdminSignupSerializer(serializers.Serializer):
         required=True
     )
     securityTools = serializers.ListField(
-        child=serializers.CharField(max_length=100),
+        child=serializers.CharField(max_length=100, allow_blank=True),
         required=False,
         default=list,
         allow_empty=True
@@ -71,9 +71,12 @@ class AdminSignupSerializer(serializers.Serializer):
         
         # Check if username already exists in users collection only
         try:
-            existing_user = user_repo.find_one({"username": value.lower()})
+            existing_user = user_repo.get_user_by_username(value.lower())
             if existing_user:
                 raise serializers.ValidationError("This username is already taken")
+        except serializers.ValidationError:
+            # Re-raise validation errors to fail validation
+            raise
         except Exception as e:
             # Log database connection issues for monitoring
             logger.warning(f"Database error during username uniqueness check: {str(e)}")
@@ -90,6 +93,9 @@ class AdminSignupSerializer(serializers.Serializer):
             existing_user = user_repo.get_user_by_email(email)
             if existing_user:
                 raise serializers.ValidationError("This email is already registered")
+        except serializers.ValidationError:
+            # Re-raise validation errors to fail validation
+            raise
         except Exception as e:
             # Log database connection issues for monitoring
             logger.warning(f"Database error during email uniqueness check: {str(e)}")
