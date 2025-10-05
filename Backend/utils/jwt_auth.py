@@ -23,7 +23,7 @@ class CustomJWTAuthentication(authentication.BaseAuthentication):
             return None
 
         parts = auth_header.split()
-        if len(parts) != 2 or parts[0].lower() != "bearer":
+        if len(parts) != 2 or parts[0] != "Bearer":
             raise exceptions.AuthenticationFailed("Invalid Authorization header")
 
         token = parts[1]
