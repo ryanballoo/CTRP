@@ -1,19 +1,18 @@
 """
-NLP Module for Email Generation
-===============================
+NLP Module for CyberNest
+========================
 
-Natural Language Processing components for phishing simulation emails:
-- Email Generator: BERT/GPT-based email generation
-- Content Analyzer: NLP analysis of phishing content
-- Templates: Pre-built email templates and patterns
+Natural Language Processing capabilities for simulation generation
 """
 
-from .email_generator import PhishingEmailGenerator
-from .content_analyzer import ContentAnalyzer
-from .templates import EmailTemplateManager
+from .generator import SimulationEmailGenerator
+from .difficulty_scaler import DifficultyScaler
+from .feedback_loop import FeedbackRecorder
+from .utils import EmailCleaner
 
 __all__ = [
-    'PhishingEmailGenerator',
-    'ContentAnalyzer',
-    'EmailTemplateManager'
+    'SimulationEmailGenerator',
+    'DifficultyScaler', 
+    'FeedbackRecorder',
+    'EmailCleaner'
 ]
