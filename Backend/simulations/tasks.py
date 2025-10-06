@@ -1,9 +1,15 @@
 from celery import shared_task
 import time
-from ml.nlp.generator import email_generator
-from ml.nlp.difficulty_scaler import difficulty_scaler
-from ml.nlp.utils import email_cleaner
-from database.models.users.users import getUserByID
+from database.models.users.users import get_user_by_userID
+
+# Optional NLP imports
+try:
+    from ml.nlp.generator import email_generator
+    from ml.nlp.difficulty_scaler import difficulty_scaler
+    from ml.nlp.utils import email_cleaner
+    NLP_AVAILABLE = True
+except ImportError:
+    NLP_AVAILABLE = False
 
 @shared_task
 def run_simulation_task(simulationID, targetUsers):
@@ -12,10 +18,22 @@ def run_simulation_task(simulationID, targetUsers):
     """
     results = []
     
+    if not NLP_AVAILABLE:
+        # Fallback to basic simulation
+        for user_id in targetUsers:
+            time.sleep(2)
+            print(f"Simulation {simulationID} completed for {user_id} (basic mode)")
+            results.append({
+                'user_id': user_id,
+                'status': 'sent_basic',
+                'email_subject': 'Basic Simulation Email'
+            })
+        return f"Simulation {simulationID} processed for {len(targetUsers)} users (basic mode)"
+    
     for user_id in targetUsers:
         try:
             # Get user data for personalization
-            user_data = getUserByID(user_id) or {
+            user_data = get_user_by_userID(user_id) or {
                 'department': 'General',
                 'individual_risk': 0.5
             }
@@ -77,9 +95,19 @@ def generate_simulation_email_task(user_id, simulation_type="phishing"):
     """
     Generate a single simulation email for a user.
     """
+    if not NLP_AVAILABLE:
+        return {
+            'user_id': user_id,
+            'email': {
+                'subject': 'Basic Simulation Email',
+                'body': 'This is a basic simulation email for training purposes.'
+            },
+            'status': 'basic_mode'
+        }
+    
     try:
         # Get user data
-        user_data = getUserByID(user_id) or {
+        user_data = get_user_by_userID(user_id) or {
             'department': 'General',
             'individual_risk': 0.5
         }
