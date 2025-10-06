@@ -31,7 +31,7 @@ Each imported employee now includes these additional fields:
   "accountCreation": "2025-10-06T14:30:00Z",
   "lastLogin": null,
   // 🔗 New organization linking fields
-  "organizationID": "670332ad67a3a6e35d5b77ae",  // MongoDB ObjectId as string
+  "organizationID": "ORG-A1B2C3D4E5",             // Unique organization identifier
   "createdByAdmin": "USR-7D377A2E370C"           // Admin's userID
 }
 ```
