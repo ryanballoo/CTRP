@@ -52,7 +52,8 @@ def init_survey_responses_collection() -> None:
                         },
                     "incidentLast12Months": {"enum": yesNo},
                     "username": {"bsonType": "string"},
-                    "userID": {"bsonType": "string", "description": "Reference to admin userID users collection"}
+                    "userID": {"bsonType": "string", "description": "Reference to admin userID users collection"},
+                    "organizationID": {"bsonType": ["string", "null"], "description": "Unique organization identifier linking to admin user"}
                 },
                   "additionalProperties": False,
                    
@@ -80,7 +81,8 @@ def create_survey_response(
     securityTools: List[str],
     incidentLast12Months: str,
     username: str,
-    userID: str ) -> str:
+    userID: str,
+    organizationID: str = None ) -> str:
 
     if dedicatedSecurityTeam not in securityTeam:
         raise ValueError("dedicatedSecurityTeam must be Yes, No or Outsourced")
@@ -100,6 +102,7 @@ def create_survey_response(
         "incidentLast12Months": incidentLast12Months,
         "username": username,
         "userID": userID,  #ref to users collection
+        "organizationID": organizationID  #unique organization identifier
         }
     result = db[collectionName].insert_one(surveyDoc)
     return str(result.inserted_id)

@@ -47,8 +47,8 @@ def init_users_collection() -> None:
                     "lastLogin": {"bsonType": ["date", "null"]},
                     "accountCreation": {"bsonType": "date"},
                     "individualRisk": {"bsonType": "double"},
-
-
+                    "organizationID": {"bsonType": ["string", "null"], "description": "Organization ID linking admin users to their organization"},
+                    "createdByAdmin": {"bsonType": ["string", "null"], "description": "Admin userID who created this employee account"}
                     },
                     "additionalProperties": False,
                 }
@@ -100,7 +100,9 @@ def create_user(
     firstName: str = "",
     lastName: str = "",
     username: str = "", 
-    status: str = "ACTIVE"
+    status: str = "ACTIVE",
+    organizationID: str = None,
+    createdByAdmin: str = None
   ) -> str:
     """
     Insert a new user - The user ID is returned 
@@ -128,7 +130,9 @@ def create_user(
         "status": status,
         "lastLogin": None,
         "accountCreation": now,
-        "individualRisk": individualRisk
+        "individualRisk": individualRisk,
+        "organizationID": organizationID,
+        "createdByAdmin": createdByAdmin
         }
     result = db[collectionName].insert_one(userDoc)
     return str(result.inserted_id)

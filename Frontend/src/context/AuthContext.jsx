@@ -55,7 +55,10 @@ export const AuthProvider = ({ children }) => {
     if (token) {
       const decoded = decodeToken(token);
       if (decoded) {
-        setUser({ user_id: decoded.user_id, role: decoded.role });
+        // Use userID field to match the login function and backend expectations
+        const userID = decoded.userID || decoded.user_id;
+        const role = decoded.role;
+        setUser({ userID, role });
       } else {
         // Token is invalid, clear it
         localStorage.removeItem("token");
@@ -66,7 +69,7 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, login, logout, setToken, setUser }}>
       {children}
     </AuthContext.Provider>
   );
