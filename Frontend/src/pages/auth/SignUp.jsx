@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import logo from "../../assets/logo.png";
@@ -8,8 +8,10 @@ import Step2Survey from "../../components/auth/Step2Survey";
 import Step3AdminSetup from "../../components/auth/Step3AdminSetup";
 import Step4Review from "../../components/auth/Step4Review";
 import { adminSignup } from "../../services/authService";
+import { AuthContext } from "../../context/AuthContext";
 
 function SignUp() {
+  const { setToken, setUser } = useContext(AuthContext);
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
   const [formData, setFormData] = useState({});
@@ -69,9 +71,18 @@ function SignUp() {
       if (response.data.success) {
         // Store authentication token and user data
         if (response.data.authentication?.token) {
-          localStorage.setItem("token", response.data.authentication.token);
-          localStorage.setItem("userID", response.data.user.userID);
-          localStorage.setItem("role", response.data.user.role);
+          const token = response.data.authentication.token;
+          const userID = response.data.user.userID;
+          const role = response.data.user.role;
+          
+          // Store in localStorage
+          localStorage.setItem("token", token);
+          localStorage.setItem("userID", userID);
+          localStorage.setItem("role", role);
+          
+          // Update AuthContext state immediately
+          setToken(token);
+          setUser({ userID, role });
         }
         
         // Store risk assessment data for dashboard
