@@ -12,8 +12,11 @@ lightgbm>=4.0.0
 
 # Deep Learning & NLP
 tensorflow>=2.13.0
-transformers>=4.30.0
+transformers>=4.40.0
 torch>=2.0.0
+sentencepiece>=0.1.99
+acceleragte>=0.20.0
+tokenizers>=0.13.0
 
 # MLOps & Experiment Tracking
 mlflow>=2.5.0
