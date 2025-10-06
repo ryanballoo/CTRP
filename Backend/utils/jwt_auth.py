@@ -1,6 +1,6 @@
 # Backend/utils/jwt_auth.py
 from rest_framework import authentication, exceptions
-from database.models.users.users import users as user_repo
+from database.models.users import users as user_repo
 from .jwt_service import decode_token
 
 # URLs that don’t require JWT
