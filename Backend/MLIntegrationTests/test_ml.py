@@ -46,12 +46,17 @@ def test_risk_scoring():
             'failed_simulations': 3,
             'total_simulations': 10,
             'avg_response_time': 45.5,
-            'login_frequency': 2.1,
-            'off_hours_access': 2,
-            'suspicious_endpoints': 1,
-            'rapid_requests': 5,
+            'total_sessions': 25,
+            'avg_sessions_per_week': 3.2,
+            'avg_session_duration': 35.0,
+            'login_consistency': 1.5,
+            'missed_trainings': 2,
+            'feedback_participation_rate': 0.8,
             'days_since_training': 45,
-            'department_risk_avg': 0.6
+            'department_risk_avg': 0.6,
+            'click_through_rate': 0.3,
+            'no_of_failed_quizzes': 1,
+            'no_of_quizzes_passed': 8
         }
         
         # Test feature extraction
@@ -79,11 +84,17 @@ def test_clustering():
             'avg_response_time': 30.0,
             'click_through_rate': 0.2,
             'report_phishing_rate': 0.8,
-            'login_frequency': 1.5,
-            'off_hours_access': 1,
-            'total_access': 50,
+            'avg_sessions_per_week': 4.2,
+            'avg_session_duration': 45.0,
+            'total_sessions': 20,
+            'missed_trainings': 1,
             'total_simulations': 8,
-            'failed_simulations': 1
+            'failed_simulations': 1,
+            'training_completion_rate': 0.9,
+            'security_awareness_score': 0.85,
+            'feedback_participation_rate': 0.75,
+            'no_of_quizzes_passed': 12,
+            'no_of_failed_quizzes': 2
         }
         
         # Test feature extraction
@@ -155,12 +166,17 @@ def test_model_training():
                 'failed_simulations': np.random.randint(0, 5),
                 'total_simulations': np.random.randint(5, 15),
                 'avg_response_time': np.random.uniform(10, 100),
-                'login_frequency': np.random.uniform(0.5, 3.0),
-                'off_hours_access': np.random.randint(0, 10),
-                'suspicious_endpoints': np.random.randint(0, 3),
-                'rapid_requests': np.random.randint(0, 20),
+                'total_sessions': np.random.randint(10, 50),
+                'avg_sessions_per_week': np.random.uniform(1.0, 8.0),
+                'avg_session_duration': np.random.uniform(15, 90),
+                'login_consistency': np.random.uniform(0.5, 2.5),
+                'missed_trainings': np.random.randint(0, 8),
+                'feedback_participation_rate': np.random.uniform(0.3, 1.0),
                 'days_since_training': np.random.randint(1, 200),
                 'department_risk_avg': np.random.uniform(0.2, 0.8),
+                'click_through_rate': np.random.uniform(0.0, 0.8),
+                'no_of_failed_quizzes': np.random.randint(0, 5),
+                'no_of_quizzes_passed': np.random.randint(3, 15),
                 'is_high_risk': np.random.choice([True, False])
             }
             synthetic_data.append(data)

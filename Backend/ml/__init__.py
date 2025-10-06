@@ -21,9 +21,13 @@ __author__ = "CyberNest Team"
 from .config.settings import MLSettings
 from .utils.preprocessing import DataPreprocessor
 from .utils.evaluation import ModelEvaluator
+from .nlp.generator import SimulationEmailGenerator
+from .nlp.difficulty_scaler import DifficultyScaler
 
 __all__ = [
     'MLSettings',
     'DataPreprocessor', 
-    'ModelEvaluator'
+    'ModelEvaluator',
+    'SimulationEmailGenerator',
+    'DifficultyScaler'
 ]

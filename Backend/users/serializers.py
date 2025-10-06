@@ -1,5 +1,6 @@
 import re
 import logging
+import uuid
 from rest_framework import serializers
 from ml.survey_risk import INDUSTRY_RISK_MAPPING
 from database.models.users import users as user_repo
@@ -168,6 +169,10 @@ class AdminSignupSerializer(serializers.Serializer):
         # Validate admin role enforcement (ensure this is always an admin signup)
         data['role'] = 'SECURITYADMIN'
         data['isAdmin'] = True
+        
+        # Generate unique organization ID for linking admin and survey data
+        organization_id = f"ORG-{uuid.uuid4().hex[:10].upper()}"
+        data['organizationID'] = organization_id
         
         # Clean up confirmPassword from data since we don't want to save it
         data.pop('confirmPassword', None)

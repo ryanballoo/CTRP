@@ -9,7 +9,8 @@ from django.conf import settings
 
 #EXAMPLE ROLES 
 ALLOWED_ROLES = {
-    "ADMIN": ["/admin", "/manage-users", "/assign-simulation"],
+    "ADMIN": ["/admin", "/manage-users", "/assign-simulation", "/api/users/import-employees"],
+    "SECURITYADMIN": ["/admin", "/manage-users", "/assign-simulation", "/api/users/import-employees", "/api/users/"],
     "MANAGER": ["/dashboard", "/reports", "/department-progress"],
     "EMPLOYEE": ["/training", "/simulations", "/profile"]
     }

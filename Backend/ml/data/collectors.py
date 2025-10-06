@@ -120,24 +120,22 @@ class MLDataCollector:
             # This would use the activity logs model
             # For now, return mock data structure
             return {
-                'total_logins': np.random.randint(5, 50),
-                'login_frequency': np.random.uniform(0.1, 2.0),
-                'off_hours_access': np.random.randint(0, 10),
-                'suspicious_endpoints': np.random.randint(0, 5),
-                'rapid_requests': np.random.randint(0, 15),
+                'total_sessions': np.random.randint(5, 50),
+                'avg_sessions_per_week': np.random.uniform(0.5, 10.0),
                 'avg_session_duration': np.random.uniform(10, 120),  # minutes
-                'unique_ip_addresses': np.random.randint(1, 5)
+                'login_consistency': np.random.uniform(0.1, 2.0),
+                'missed_trainings': np.random.randint(0, 10),
+                'feedback_participation_rate': np.random.uniform(0, 1)
             }
         except Exception as e:
             print(f"Error getting activity data: {e}")
             return {
-                'total_logins': 0,
-                'login_frequency': 0,
-                'off_hours_access': 0,
-                'suspicious_endpoints': 0,
-                'rapid_requests': 0,
+                'total_sessions': 0,
+                'avg_sessions_per_week': 0,
                 'avg_session_duration': 0,
-                'unique_ip_addresses': 1
+                'login_consistency': 0,
+                'missed_trainings': 0,
+                'feedback_participation_rate': 0
             }
     
     def _get_simulation_data(self, user_id: str) -> Dict:
@@ -175,8 +173,8 @@ class MLDataCollector:
             'days_since_training': np.random.randint(1, 365),
             'training_completion_rate': np.random.uniform(0, 1),
             'security_awareness_score': np.random.uniform(0, 1),
-            'help_desk_tickets': np.random.randint(0, 10),
-            'policy_violations': np.random.randint(0, 3)
+            'no_of_failed_quizzes': np.random.randint(0, 10),
+            'no_of_quizzes_passed': np.random.randint(0, 15)
         }
     
     def _calculate_account_age(self, created_at) -> int:
@@ -231,8 +229,8 @@ class MLDataCollector:
         # Risk scoring label (binary classification)
         risk_factors = [
             features.get('failed_simulations', 0) / max(features.get('total_simulations', 1), 1),
-            features.get('suspicious_endpoints', 0) / 10,  # Normalize
-            features.get('off_hours_access', 0) / 20,  # Normalize
+            features.get('missed_trainings', 0) / 10,  # Normalize
+            features.get('no_of_failed_quizzes', 0) / 10,  # Normalize
             1 - features.get('report_phishing_rate', 0.5)  # Lower reporting = higher risk
         ]
         
@@ -241,9 +239,9 @@ class MLDataCollector:
         
         # Anomaly label (for anomaly detection)
         anomaly_score = (
-            features.get('rapid_requests', 0) / 50 +  # Normalize
-            features.get('unique_ip_addresses', 1) / 10 +  # Normalize
-            features.get('policy_violations', 0) / 5  # Normalize
+            features.get('missed_trainings', 0) / 10 +  # Normalize
+            features.get('no_of_failed_quizzes', 0) / 10 +  # Normalize
+            (1 - features.get('feedback_participation_rate', 0.5))  # Low participation = higher anomaly
         ) / 3
         
         is_anomaly = anomaly_score > 0.7
@@ -261,13 +259,12 @@ class MLDataCollector:
         
         # Define feature columns (exclude metadata and labels)
         feature_columns = [
-            'individual_risk', 'account_age_days', 'total_logins', 'login_frequency',
-            'off_hours_access', 'suspicious_endpoints', 'rapid_requests',
-            'avg_session_duration', 'unique_ip_addresses', 'total_simulations',
-            'failed_simulations', 'success_rate', 'avg_response_time',
-            'click_through_rate', 'report_phishing_rate', 'days_since_training',
-            'training_completion_rate', 'security_awareness_score',
-            'help_desk_tickets', 'policy_violations'
+            'individual_risk', 'account_age_days', 'total_sessions', 'avg_sessions_per_week',
+            'avg_session_duration', 'login_consistency', 'missed_trainings',
+            'feedback_participation_rate', 'total_simulations', 'failed_simulations',
+            'success_rate', 'avg_response_time', 'click_through_rate', 'report_phishing_rate',
+            'days_since_training', 'training_completion_rate', 'security_awareness_score',
+            'no_of_failed_quizzes', 'no_of_quizzes_passed'
         ]
         
         # Select only feature columns that exist in the dataframe
