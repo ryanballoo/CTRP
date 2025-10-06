@@ -361,6 +361,32 @@ def import_employees(request):
             "message": "Only SECURITYADMIN users can import employee accounts"
         }, status=status.HTTP_403_FORBIDDEN)
     
+    # Fetch Admin & Organization Context
+    admin_user = request.user
+    admin_id = admin_user.user_id
+    
+    # Fetch the organization linked to this admin (including _id field)
+    try:
+        from database.models.survey_responses import survey_responses as survey_repo
+        # Get organization with _id field included
+        organization = survey_repo.db[survey_repo.collectionName].find_one({"userID": admin_id})
+        
+        if not organization:
+            return Response({
+                "error": "Organization not found",
+                "message": "The admin uploading this file has no associated organization. Please complete the admin signup process first."
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        organization_id = str(organization["_id"])
+        logger.info(f"Admin {admin_id} importing employees for organization {organization_id}")
+        
+    except Exception as org_e:
+        logger.error(f"Error fetching organization for admin {admin_id}: {org_e}")
+        return Response({
+            "error": "Organization lookup failed",
+            "message": "Unable to verify organization association. Please contact support."
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
     # Check if file was uploaded
     if 'file' not in request.FILES:
         return Response({
@@ -421,7 +447,8 @@ def import_employees(request):
                 last_name = row['lastName'].strip()
                 email = row['email'].strip().lower()
                 department = row['department'].strip()
-                username = (row.get('username', '').strip() or f"emp_{first_name.lower()}.{last_name.lower()}").lower()
+                # Updated username generation: firstname.lastname (without "emp_" prefix)
+                username = (row.get('username', '').strip() or f"{first_name.lower()}.{last_name.lower()}").lower()
                 password = row.get('password', '').strip() or generate_secure_password()
                 
                 # Basic validation
@@ -473,20 +500,35 @@ def import_employees(request):
                 # Hash password
                 password_hash = hash_password(password)
                 
-                # Create employee account
+                # Create employee account with organization linking
                 try:
-                    user_object_id = user_repo.create_user(
-                        userID=user_id,
-                        email=email,
-                        username=username,
-                        passwordHash=password_hash,
-                        role="EMPLOYEE",
-                        department=department,
-                        firstName=first_name,
-                        lastName=last_name,
-                        individualRisk=0.0,  # Baseline risk for employees
-                        status="ACTIVE"
-                    )
+                    logger.info(f"Creating employee: {email} ({username})")
+                    
+                    # Manually construct employee document with organization fields
+                    employee_doc = {
+                        "userID": user_id,
+                        "email": email.lower().strip(),
+                        "username": username.lower().strip(),
+                        "passwordHash": password_hash,
+                        "firstName": first_name.strip(),
+                        "lastName": last_name.strip(),
+                        "department": department.strip(),
+                        "role": "EMPLOYEE",
+                        "status": "ACTIVE",
+                        "individualRisk": 0.0,  # Baseline risk for employees
+                        "accountCreation": datetime.datetime.utcnow(),
+                        "lastLogin": None,
+                        # New organization linking fields
+                        "organizationID": organization_id,
+                        "createdByAdmin": admin_id
+                    }
+                    
+                    # Insert the employee document directly into users collection
+                    from database.models.users.users import db, collectionName
+                    result = db[collectionName].insert_one(employee_doc)
+                    user_object_id = str(result.inserted_id)
+                    
+                    logger.info(f"Employee created successfully: {user_id} -> {user_object_id}")
                     
                     created_employees.append({
                         "userID": user_id,
@@ -502,6 +544,7 @@ def import_employees(request):
                     
                 except Exception as create_e:
                     error_str = str(create_e)
+                    logger.error(f"Employee creation failed for {email}: {error_str}")
                     if "E11000" in error_str or "duplicate key" in error_str.lower():
                         errors.append(f"Row {row_number}: Duplicate account detected for {email}")
                     else:
