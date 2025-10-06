@@ -21,13 +21,22 @@ __author__ = "CyberNest Team"
 from .config.settings import MLSettings
 from .utils.preprocessing import DataPreprocessor
 from .utils.evaluation import ModelEvaluator
-from .nlp.generator import SimulationEmailGenerator
-from .nlp.difficulty_scaler import DifficultyScaler
+
+# Optional NLP imports (may fail if dependencies not installed)
+try:
+    from .nlp.generator import SimulationEmailGenerator
+    from .nlp.difficulty_scaler import DifficultyScaler
+    _nlp_available = True
+except ImportError:
+    SimulationEmailGenerator = None
+    DifficultyScaler = None
+    _nlp_available = False
 
 __all__ = [
     'MLSettings',
     'DataPreprocessor', 
-    'ModelEvaluator',
-    'SimulationEmailGenerator',
-    'DifficultyScaler'
+    'ModelEvaluator'
 ]
+
+if _nlp_available:
+    __all__.extend(['SimulationEmailGenerator', 'DifficultyScaler'])
