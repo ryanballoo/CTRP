@@ -41,28 +41,30 @@ function Alerts() {
 
   return (
     <div className="min-h-screen bg-[#111111] text-white p-6">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Alerts</h1>
-        <button
-          onClick={markAllAsRead}
-          className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition"
-        >
-          Mark All as Read
-        </button>
-      </div>
+      <div className="max-w-7xl mx-auto pb-8">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold">Alerts</h1>
+          <button
+            onClick={markAllAsRead}
+            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition"
+          >
+            Mark All as Read
+          </button>
+        </div>
 
-      {/* Alerts List */}
-      <div className="space-y-4">
-        {notifications.map((notif) => (
-          <NotificationItem
-            key={notif.id}
-            type={notif.type}
-            message={notif.message}
-            time={notif.time}
-            read={notif.read}
-          />
-        ))}
+        {/* Alerts List */}
+        <div className="space-y-4">
+          {notifications.map((notif) => (
+            <NotificationItem
+              key={notif.id}
+              type={notif.type}
+              message={notif.message}
+              time={notif.time}
+              read={notif.read}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
