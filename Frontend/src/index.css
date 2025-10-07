@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Ensure proper body/html height inheritance and remove default margins */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
