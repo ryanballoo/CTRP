@@ -28,8 +28,7 @@ def backup_database(db_name="ctrp_db", uri="mongodb+srv://cybernest82_db_user:Y9
             method="BACKUP",
             ipAddress="127.0.0.1",
             timestamp=datetime.datetime.utcnow(),
-            endpoint="system/backup",
-            description=f"Database backup created at {zip_path}"
+            endpoint="system/backup"
             )
 
         print(f"Backup completed and logged: {zip_path}")
@@ -41,8 +40,7 @@ def backup_database(db_name="ctrp_db", uri="mongodb+srv://cybernest82_db_user:Y9
             method="BACKUP_ERROR",
             ipAddress="127.0.0.1",
             timestamp=datetime.datetime.utcnow(),
-            endpoint="system/backup",
-            description=f"Database backup failed: {str(e)}"
+            endpoint="system/backup"
             )
 
         print(f"Backup failed: {e}")
