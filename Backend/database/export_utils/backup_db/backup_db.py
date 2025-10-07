@@ -1,13 +1,16 @@
 import os 
+import sys
 import datetime 
 import subprocess
 
 from database.models.activity_logs.activity_logs import create_log
-from .utils import ensure_dir, make_timestamp, zip_folder
+from database.export_utils.utils.utils import ensure_dir, make_timestamp, zip_folder
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 def backup_database(db_name="ctrp_db", uri="mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/", backup_root="database/backups"):
     timestamp = make_timestamp()
-    backup_path = ensure_dir(os.path.join(backup_root), f"backup_{timestamp}")
+    backup_path = ensure_dir(os.path.join(backup_root, f"backup_{timestamp}"))
 
     command = [
         "mongodump",
