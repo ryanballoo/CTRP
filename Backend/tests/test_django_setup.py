@@ -2,18 +2,9 @@
 Simple diagnostic test to verify Django test setup
 """
 
-from unittest.mock import patch
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-
-# Mock MongoDB before any imports that might trigger connections
-import sys
-from tests.mock_mongodb import mock_db
-
-# Patch MongoDB at module level
-sys.modules['database.mongoConnection.mongoConnection'] = type(sys)('mock_mongo')
-sys.modules['database.mongoConnection.mongoConnection'].db = mock_db
 
 
 class TestDjangoSetup(TestCase):
