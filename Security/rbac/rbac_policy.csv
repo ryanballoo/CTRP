@@ -1,10 +1,28 @@
-# ---- Policies ----
-# Admin can access the admin dashboard
-p, admin, admin_dashboard, access
+# ---- Admin Access ----
+p, ADMIN, admin, access
+p, ADMIN, manage-users, access
+p, ADMIN, assign-simulation, access
+p, ADMIN, api/users/import-employees, access
 
-# User can access the user dashboard
-p, user, user_dashboard, access
+# ---- Security Admin Access ----
+p, SECURITYADMIN, admin, access
+p, SECURITYADMIN, manage-users, access
+p, SECURITYADMIN, assign-simulation, access
+p, SECURITYADMIN, api/users/import-employees, access
+p, SECURITYADMIN, api/users, access
 
-# ---- Role Assignments ----
-g, alice, admin
-g, bob, user
+# ---- Manager Access ----
+p, MANAGER, dashboard, access
+p, MANAGER, reports, access
+p, MANAGER, department-progress, access
+
+# ---- Employee Access ----
+p, EMPLOYEE, training, access
+p, EMPLOYEE, simulations, access
+p, EMPLOYEE, profile, access
+
+# ---- Example Assignments (You can expand this later) ----
+g, alice, ADMIN
+g, bob, SECURITYADMIN
+g, chris, MANAGER
+g, dave, EMPLOYEE
