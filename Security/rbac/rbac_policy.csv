@@ -1,28 +1,13 @@
-# ---- Admin Access ----
-p, ADMIN, admin, access
-p, ADMIN, manage-users, access
-p, ADMIN, assign-simulation, access
-p, ADMIN, api/users/import-employees, access
-
-# ---- Security Admin Access ----
-p, SECURITYADMIN, admin, access
+# ---- Dashboards ----
+p, SECURITYADMIN, admin_dashboard, access
 p, SECURITYADMIN, manage-users, access
 p, SECURITYADMIN, assign-simulation, access
-p, SECURITYADMIN, api/users/import-employees, access
-p, SECURITYADMIN, api/users, access
-
-# ---- Manager Access ----
-p, MANAGER, dashboard, access
-p, MANAGER, reports, access
-p, MANAGER, department-progress, access
-
-# ---- Employee Access ----
+p, EMPLOYEE, user_dashboard, access
 p, EMPLOYEE, training, access
 p, EMPLOYEE, simulations, access
 p, EMPLOYEE, profile, access
 
-# ---- Example Assignments (You can expand this later) ----
-g, alice, ADMIN
-g, bob, SECURITYADMIN
-g, chris, MANAGER
-g, dave, EMPLOYEE
+# ---- Role Assignments ----
+# Example assignments (replace with real usernames later)
+g, alice, SECURITYADMIN
+g, bob, EMPLOYEE
