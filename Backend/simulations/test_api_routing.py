@@ -23,7 +23,6 @@ if not settings.configured:
             'django.contrib.auth',
             'django.contrib.contenttypes',
             'rest_framework',
-            'simulations',
         ],
         SECRET_KEY='test-secret-key',
         USE_TZ=True,
@@ -65,42 +64,41 @@ class TestSimulationAPIRouting(TestCase):
             "simulationID": "SIM-TEST-123"
         }
         
-    def test_01_trigger_simulation_admin_success(self):
+    @patch('simulations.views.getSimulationByID')
+    @patch('simulations.views.createSimulation')
+    @patch('simulations.views.create_assignment')
+    @patch('simulations.views.run_simulation_task')
+    def test_01_trigger_simulation_admin_success(self, mock_task, mock_create_assign, mock_create_sim, mock_get_sim):
         """Test successful simulation trigger by admin"""
         print("\n🧪 Testing trigger simulation - admin success")
         
-        with patch('simulations.views.getSimulationByID') as mock_get_sim, \
-             patch('simulations.views.createSimulation') as mock_create_sim, \
-             patch('simulations.views.create_assignment') as mock_create_assign, \
-             patch('simulations.views.run_simulation_task') as mock_task:
-            
-            # Setup mocks
-            mock_get_sim.return_value = None  # Simulation doesn't exist
-            mock_create_assign.return_value = "assign_123"
-            mock_task.delay.return_value = MagicMock()
-            
-            # Create request
-            request = self.factory.post('/simulations/trigger/', 
-                                      data=json.dumps(self.sample_simulation_data),
-                                      content_type='application/json')
-            request.user = self.admin_user
-            
-            # Execute
-            response = trigger_simulation(request)
-            
-            # Validate
-            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-            self.assertIn('message', response.data)
-            self.assertIn('assignment_id', response.data)
-            self.assertEqual(response.data['assignment_id'], "assign_123")
-            
-            # Verify calls
-            mock_create_sim.assert_called_once_with("SIM-TEST-123", "PHISHING")
-            mock_create_assign.assert_called_once()
-            mock_task.delay.assert_called_once_with("SIM-TEST-123", ["user1", "user2", "user3"])
-            
-            print("  ✓ Admin successfully triggered simulation")
-            print("  ✓ Assignment created and task queued")
+        # Setup mocks
+        mock_get_sim.return_value = None  # Simulation doesn't exist
+        mock_create_assign.return_value = "assign_123"
+        mock_task.delay.return_value = MagicMock()
+        
+        # Create request
+        request = self.factory.post('/simulations/trigger/', 
+                                  data=json.dumps(self.sample_simulation_data),
+                                  content_type='application/json')
+        request.user = self.admin_user
+        
+        # Execute
+        response = trigger_simulation(request)
+        
+        # Validate
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn('message', response.data)
+        self.assertIn('assignment_id', response.data)
+        self.assertEqual(response.data['assignment_id'], "assign_123")
+        
+        # Verify calls
+        mock_create_sim.assert_called_once_with("SIM-TEST-123", "PHISHING")
+        mock_create_assign.assert_called_once()
+        mock_task.delay.assert_called_once_with("SIM-TEST-123", ["user1", "user2", "user3"])
+        
+        print("  ✓ Admin successfully triggered simulation")
+        print("  ✓ Assignment created and task queued")
             
     def test_02_trigger_simulation_non_admin_forbidden(self):
         """Test simulation trigger forbidden for non-admin users"""
@@ -208,7 +206,7 @@ class TestSimulationAPIRouting(TestCase):
             {"id": "assign_2", "simulationID": "SIM-TEST-123", "status": "completed"}
         ]
         
-        with patch('simulations.views.get_assignments_by_simulation') as mock_get_by_sim:
+        with patch('database.models.simulation_assignments.simulation_assignments.get_assignments_by_simulation') as mock_get_by_sim:
             mock_get_by_sim.return_value = mock_assignments
             
             request = self.factory.get('/simulations/track/?simulationID=SIM-TEST-123')
