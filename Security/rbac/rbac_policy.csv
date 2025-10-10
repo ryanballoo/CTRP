@@ -1,13 +1,15 @@
-# ---- Dashboards ----
-p, SECURITYADMIN, admin_dashboard, access
-p, SECURITYADMIN, manage-users, access
-p, SECURITYADMIN, assign-simulation, access
-p, EMPLOYEE, user_dashboard, access
-p, EMPLOYEE, training, access
-p, EMPLOYEE, simulations, access
-p, EMPLOYEE, profile, access
+# ---- Policies ----
+p, SECURITYADMIN, api/admin/dashboard, access
+p, SECURITYADMIN, api/manage-users, access
+p, SECURITYADMIN, api/assign-simulation, access
+p, SECURITYADMIN, api/users/import-employees, access
+p, SECURITYADMIN, api/users, access
 
-# ---- Role Assignments ----
-# Example assignments (replace with real usernames later)
-g, alice, SECURITYADMIN
-g, bob, EMPLOYEE
+p, EMPLOYEE, api/dashboard, access
+p, EMPLOYEE, api/training, access
+p, EMPLOYEE, api/simulations, access
+p, EMPLOYEE, api/profile, access
+
+# ---- Role Assignments (optional for testing) ----
+# g, alice, SECURITYADMIN
+# g, bob, EMPLOYEE
