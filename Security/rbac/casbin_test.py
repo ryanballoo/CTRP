@@ -16,4 +16,4 @@ tests = [
 
 for role, path, act in tests:
     result = e.enforce(role, path, act)
-    print(f"{role} → {path}: {'✅ ALLOWED' if result else '❌ DENIED'}")
+    print(f"{role} → {path}: {' ALLOWED' if result else ' DENIED'}")
