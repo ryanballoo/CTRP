@@ -26,6 +26,7 @@ class RoleBasedAccessMiddleware:
             "/api/users/login/",
             "/api/users/register/",
             "/api/users/admin-signup/",
+            "/api/users/admin-signup/",
             "/health/",
         ]
 

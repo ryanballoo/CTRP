@@ -1,14 +1,24 @@
+import os
 import casbin
 
-# Load Casbin model & policy
-e = casbin.Enforcer("C:\\Users\\suvin\\Capstone\\dubai-t3-team-1\\Security\\rbac\\rbac_model.conf", "C:\\Users\\suvin\\Capstone\\dubai-t3-team-1\\Security\\rbac\\rbac_policy.csv")
+# ✅ Define absolute paths directly
+MODEL_CONF = r"C:\Users\suvin\Capstone\dubai-t3-team-1\Security\rbac\rbac_model.conf"
+POLICY_CSV = r"C:\Users\suvin\Capstone\dubai-t3-team-1\Security\rbac\rbac_policy.csv"
+
+# ✅ Load Casbin
+e = casbin.Enforcer(MODEL_CONF, POLICY_CSV)
 
 print("---- RBAC Test ----")
 
-# Test Alice (admin)
-print("Alice accessing admin_dashboard:", e.enforce("alice", "admin_dashboard", "access"))  # True
-print("Alice accessing user_dashboard:", e.enforce("alice", "user_dashboard", "access"))    # False
+# ✅ Use subjects and objects that match your policy
+tests = [
+    ("alice", "admin", "access"),              
+    ("bob", "api/users", "access"),            
+    ("chris", "reports", "access"),            
+    ("dave", "training", "access"),            
+    ("dave", "admin", "access"),               
+]
 
-# Test Bob (user)
-print("Bob accessing user_dashboard:", e.enforce("bob", "user_dashboard", "access"))        # True
-print("Bob accessing admin_dashboard:", e.enforce("bob", "admin_dashboard", "access"))      # False
+for sub, obj, act in tests:
+    result = e.enforce(sub, obj, act)
+    print(f"{sub} → {obj}: {'✅ ALLOWED' if result else '❌ DENIED'}")
