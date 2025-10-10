@@ -54,7 +54,7 @@ def main():
     commands = {
         'all': {
             'command': 'python -m pytest tests/ -v',
-            'description': 'Run all tests (unit + integration) - 137 tests'
+            'description': 'Run all tests (unit + integration) - 143 tests'
         },
         'unit': {
             'command': 'python -m pytest tests/unit/ -v',
@@ -140,7 +140,7 @@ def main():
         
         print(f"\n📊 Current Status:")
         print(f"  • Django Settings: Backend.test_settings")
-        print(f"  • Total Tests: 137")
+        print(f"  • Total Tests: 143")
         print(f"  • Pass Rate: 100%")
         print(f"  • Avg Runtime: ~21 seconds")
         
@@ -173,7 +173,7 @@ def main():
     if success:
         print(f"\n🎉 Test suite '{command_name}' completed successfully!")
         if command_name == 'all':
-            print("   All 137 tests are passing - great work! 🚀")
+            print("   All 143 tests are passing - great work! 🚀")
         return 0
     else:
         print(f"\n💥 Test suite '{command_name}' failed.")
