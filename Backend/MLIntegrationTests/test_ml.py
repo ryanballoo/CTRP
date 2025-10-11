@@ -7,17 +7,19 @@ Test the implemented ML models and data pipeline
 
 import sys
 import os
-sys.path.append(os.path.join(os.path.dirname(__file__), 'ml'))
+# Add Backend directory to path
+backend_path = os.path.dirname(os.path.dirname(__file__))
+sys.path.insert(0, backend_path)
 
 def test_imports():
     """Test if all ML modules can be imported"""
     print("Testing ML Module Imports...")
     
     try:
-        from ml.models.risk_scoring import risk_scoring_ensemble
+        from ml.models.risk_scoring import RiskScoringEnsemble
         print("PASS Risk Scoring Ensemble imported")
         
-        from ml.models.clustering import behavioral_clustering
+        from ml.models.clustering import BehavioralClustering
         print("PASS Behavioral Clustering imported")
         
         from ml.data.collectors import UserBehaviorCollector
@@ -26,7 +28,7 @@ def test_imports():
         from ml.config.settings import MLSettings
         print("PASS ML Settings imported")
         
-        from ml.monitoring.mlflow_config import mlflow_manager
+        from ml.monitoring.mlflow_config import MLflowManager
         print("PASS MLflow Manager imported")
         
         return True
@@ -39,7 +41,8 @@ def test_risk_scoring():
     print("\nTesting Risk Scoring...")
     
     try:
-        from ml.models.risk_scoring import risk_scoring_ensemble
+        from ml.models.risk_scoring import RiskScoringEnsemble
+        ensemble = RiskScoringEnsemble()
         
         # Mock user data
         mock_user = {
@@ -60,11 +63,11 @@ def test_risk_scoring():
         }
         
         # Test feature extraction
-        features = risk_scoring_ensemble.extract_features(mock_user)
+        features = ensemble.extract_features(mock_user)
         print(f"PASS Feature extraction: {features.shape}")
         
         # Test prediction (without trained model)
-        prediction = risk_scoring_ensemble.predict_risk(mock_user)
+        prediction = ensemble.predict_risk(mock_user)
         print(f"PASS Risk prediction: {prediction}")
         
         return True
@@ -77,7 +80,8 @@ def test_clustering():
     print("\nTesting Behavioral Clustering...")
     
     try:
-        from ml.models.clustering import behavioral_clustering
+        from ml.models.clustering import BehavioralClustering
+        clustering = BehavioralClustering()
         
         # Mock user data
         mock_user = {
@@ -98,11 +102,11 @@ def test_clustering():
         }
         
         # Test feature extraction
-        features = behavioral_clustering.extract_behavioral_features(mock_user)
+        features = clustering.extract_behavioral_features(mock_user)
         print(f"PASS Behavioral feature extraction: {features.shape}")
         
         # Test prediction (without trained model)
-        cluster_result = behavioral_clustering.predict_cluster(mock_user)
+        cluster_result = clustering.predict_cluster(mock_user)
         print(f"PASS Cluster prediction: {cluster_result}")
         
         return True
@@ -155,8 +159,9 @@ def test_model_training():
     print("\nTesting Model Training...")
     
     try:
-        from ml.models.risk_scoring import risk_scoring_ensemble
+        from ml.models.risk_scoring import RiskScoringEnsemble
         import numpy as np
+        ensemble = RiskScoringEnsemble()
         
         # Generate synthetic training data
         synthetic_data = []
@@ -183,14 +188,24 @@ def test_model_training():
         
         print(f"PASS Generated {len(synthetic_data)} synthetic samples")
         
+        # Show stats of generated data
+        import pandas as pd
+        df = pd.DataFrame(synthetic_data)
+        print("\nSynthetic Data Statistics:")
+        print(f"High Risk Users: {sum(df['is_high_risk'])} ({sum(df['is_high_risk'])/len(df)*100:.1f}%)")
+        print(f"Avg Failed Simulations: {df['failed_simulations'].mean():.1f}")
+        print(f"Avg Response Time: {df['avg_response_time'].mean():.1f}s")
+        print(f"Avg Sessions/Week: {df['avg_sessions_per_week'].mean():.1f}")
+        print(f"Avg Missed Trainings: {df['missed_trainings'].mean():.1f}")
+        
         # Test training (this will actually train the models)
-        print("Training models...")
-        results = risk_scoring_ensemble.train(synthetic_data)
+        print("\nTraining models...")
+        results = ensemble.train(synthetic_data)
         print(f"PASS Training completed: {results}")
         
         # Test prediction with trained model
         mock_user = synthetic_data[0]
-        prediction = risk_scoring_ensemble.predict_risk(mock_user)
+        prediction = ensemble.predict_risk(mock_user)
         print(f"PASS Trained model prediction: {prediction}")
         
         return True
