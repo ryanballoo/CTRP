@@ -1,0 +1,10 @@
+artifact_location: file:///C:/Users/WAIZ/CyberNest/2/dubai-t3-team-1/Backend/mlruns/0/models/m-934577b8beb6419e85ff889d8d6389c3/artifacts
+creation_timestamp: 1759327275324
+experiment_id: '0'
+last_updated_timestamp: 1759327288464
+model_id: m-934577b8beb6419e85ff889d8d6389c3
+model_type: null
+name: logistic_model
+source_run_id: 05320c0f41ba445f824bd58af706b2f9
+status: 2
+status_message: null

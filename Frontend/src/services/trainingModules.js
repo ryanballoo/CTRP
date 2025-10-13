@@ -1,0 +1,322 @@
+// Frontend/src/services/trainingModules.js
+/**
+ * Mock training modules service
+ * Provides CRUD operations for training modules with localStorage persistence
+ * No backend integration - all data is mocked and stored locally
+ */
+
+// Mock data based on the reference image
+const MOCK_MODULES = [
+  {
+    id: 1,
+    title: "Cybersecurity Basics",
+    description: "Learn the fundamental concepts of cybersecurity, including common threats and basic protection measures.",
+    estimatedTime: 10, // minutes
+    difficulty: "Beginner",
+    category: "Security Fundamentals",
+    color: "blue",
+    lessons: [
+      {
+        id: 1,
+        title: "Introduction to Cybersecurity",
+        content: "Welcome to cybersecurity basics. In this lesson, we'll explore what cybersecurity means and why it's important...",
+        type: "text",
+        duration: 3
+      },
+      {
+        id: 2,
+        title: "Common Threats",
+        content: "Learn about malware, viruses, and other common cyber threats that organizations face today...",
+        type: "text",
+        duration: 4
+      },
+      {
+        id: 3,
+        title: "Basic Protection",
+        content: "Discover essential protection measures including strong passwords, software updates, and antivirus solutions...",
+        type: "text",
+        duration: 3
+      }
+    ],
+    quiz: {
+      questions: [
+        {
+          id: 1,
+          question: "What is the first line of defense against cyber threats?",
+          options: ["Antivirus software", "Strong passwords", "Firewall", "All of the above"],
+          correctAnswer: 3,
+          explanation: "All of these are important first lines of defense against cyber threats."
+        },
+        {
+          id: 2,
+          question: "How often should you update your software?",
+          options: ["Never", "Once a year", "When prompted or automatically", "Only when it breaks"],
+          correctAnswer: 2,
+          explanation: "Software should be updated regularly when prompted or set to automatic updates to patch security vulnerabilities."
+        }
+      ]
+    }
+  },
+  {
+    id: 2,
+    title: "Phishing Awareness",
+    description: "Identify and prevent phishing attacks through real-world examples and interactive scenarios.",
+    estimatedTime: 7,
+    difficulty: "Beginner",
+    category: "Email Security",
+    color: "red",
+    lessons: [
+      {
+        id: 1,
+        title: "What is Phishing?",
+        content: "Phishing is a type of social engineering attack where criminals impersonate legitimate organizations...",
+        type: "text",
+        duration: 2
+      },
+      {
+        id: 2,
+        title: "Identifying Phishing Emails",
+        content: "Learn to spot the warning signs of phishing emails including suspicious links, urgency tactics...",
+        type: "text",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "What to Do if Targeted",
+        content: "Step-by-step guide on how to respond if you receive a phishing email or suspect you've been targeted...",
+        type: "text",
+        duration: 2
+      }
+    ],
+    quiz: {
+      questions: [
+        {
+          id: 1,
+          question: "Which of these is a common sign of a phishing email?",
+          options: ["Generic greeting", "Urgent action required", "Suspicious links", "All of the above"],
+          correctAnswer: 3,
+          explanation: "All of these are red flags that may indicate a phishing attempt."
+        }
+      ]
+    }
+  },
+  {
+    id: 3,
+    title: "Incident Response",
+    description: "Learn how to respond effectively to security incidents and minimize damage to your organization.",
+    estimatedTime: 15,
+    difficulty: "Intermediate",
+    category: "Incident Management",
+    color: "green",
+    lessons: [
+      {
+        id: 1,
+        title: "Incident Response Framework",
+        content: "Understanding the basic framework for incident response including preparation, detection, analysis...",
+        type: "text",
+        duration: 5
+      },
+      {
+        id: 2,
+        title: "Initial Response Steps",
+        content: "What to do immediately when a security incident is detected or suspected...",
+        type: "text",
+        duration: 5
+      },
+      {
+        id: 3,
+        title: "Documentation and Recovery",
+        content: "Proper documentation procedures and steps for recovery and lessons learned...",
+        type: "text",
+        duration: 5
+      }
+    ],
+    quiz: {
+      questions: [
+        {
+          id: 1,
+          question: "What is the first step in incident response?",
+          options: ["Containment", "Preparation", "Detection", "Recovery"],
+          correctAnswer: 1,
+          explanation: "Preparation is the first phase of incident response, involving planning and readiness."
+        }
+      ]
+    }
+  }
+];
+
+// Color mapping for module cards (matches reference image)
+const COLOR_THEMES = {
+  blue: {
+    bg: "bg-blue-500",
+    hover: "hover:bg-blue-600",
+    text: "text-blue-100"
+  },
+  red: {
+    bg: "bg-red-500", 
+    hover: "hover:bg-red-600",
+    text: "text-red-100"
+  },
+  green: {
+    bg: "bg-green-500",
+    hover: "hover:bg-green-600", 
+    text: "text-green-100"
+  },
+  orange: {
+    bg: "bg-orange-500",
+    hover: "hover:bg-orange-600",
+    text: "text-orange-100"
+  },
+  purple: {
+    bg: "bg-purple-500",
+    hover: "hover:bg-purple-600",
+    text: "text-purple-100"
+  },
+  yellow: {
+    bg: "bg-yellow-500",
+    hover: "hover:bg-yellow-600",
+    text: "text-yellow-100"
+  }
+};
+
+/**
+ * Get all training modules
+ * @returns {Array} Array of module objects
+ */
+export const getModules = () => {
+  return MOCK_MODULES.map(module => ({
+    ...module,
+    colorTheme: COLOR_THEMES[module.color] || COLOR_THEMES.blue
+  }));
+};
+
+/**
+ * Get a specific module by ID
+ * @param {number|string} id - Module ID
+ * @returns {Object|null} Module object or null if not found
+ */
+export const getModule = (id) => {
+  const module = MOCK_MODULES.find(m => m.id === parseInt(id));
+  if (!module) return null;
+  
+  return {
+    ...module,
+    colorTheme: COLOR_THEMES[module.color] || COLOR_THEMES.blue
+  };
+};
+
+/**
+ * Save user progress for a module
+ * @param {string} userId - User ID
+ * @param {number} moduleId - Module ID
+ * @param {Object} progress - Progress object
+ */
+export const saveProgress = (userId, moduleId, progress) => {
+  try {
+    const key = `training_progress_${userId}`;
+    const existingProgress = JSON.parse(localStorage.getItem(key) || '{}');
+    
+    existingProgress[moduleId] = {
+      ...progress,
+      lastUpdated: new Date().toISOString()
+    };
+    
+    localStorage.setItem(key, JSON.stringify(existingProgress));
+  } catch (error) {
+    console.error('Failed to save training progress:', error);
+  }
+};
+
+/**
+ * Get user progress for all modules or a specific module
+ * @param {string} userId - User ID 
+ * @param {number} [moduleId] - Optional module ID to get specific progress
+ * @returns {Object} Progress object(s)
+ */
+export const getProgress = (userId, moduleId = null) => {
+  try {
+    const key = `training_progress_${userId}`;
+    const progress = JSON.parse(localStorage.getItem(key) || '{}');
+    
+    if (moduleId) {
+      return progress[moduleId] || {
+        completed: false,
+        lessonsCompleted: [],
+        quizScore: null,
+        startedAt: null,
+        completedAt: null
+      };
+    }
+    
+    return progress;
+  } catch (error) {
+    console.error('Failed to get training progress:', error);
+    return moduleId ? {
+      completed: false,
+      lessonsCompleted: [],
+      quizScore: null,
+      startedAt: null,
+      completedAt: null
+    } : {};
+  }
+};
+
+/**
+ * Mark a lesson as completed
+ * @param {string} userId - User ID
+ * @param {number} moduleId - Module ID
+ * @param {number} lessonId - Lesson ID
+ */
+export const markLessonComplete = (userId, moduleId, lessonId) => {
+  const currentProgress = getProgress(userId, moduleId);
+  const lessonsCompleted = [...(currentProgress.lessonsCompleted || [])];
+  
+  if (!lessonsCompleted.includes(lessonId)) {
+    lessonsCompleted.push(lessonId);
+  }
+  
+  const module = getModule(moduleId);
+  const isModuleComplete = module && lessonsCompleted.length === module.lessons.length && currentProgress.quizScore !== null;
+  
+  saveProgress(userId, moduleId, {
+    ...currentProgress,
+    lessonsCompleted,
+    completed: isModuleComplete,
+    startedAt: currentProgress.startedAt || new Date().toISOString(),
+    completedAt: isModuleComplete ? new Date().toISOString() : currentProgress.completedAt
+  });
+};
+
+/**
+ * Save quiz results
+ * @param {string} userId - User ID
+ * @param {number} moduleId - Module ID  
+ * @param {Object} quizResults - Quiz results object
+ */
+export const saveQuizResults = (userId, moduleId, quizResults) => {
+  const currentProgress = getProgress(userId, moduleId);
+  const module = getModule(moduleId);
+  const allLessonsComplete = module && (currentProgress.lessonsCompleted || []).length === module.lessons.length;
+  const isModuleComplete = allLessonsComplete && quizResults.score !== null;
+  
+  saveProgress(userId, moduleId, {
+    ...currentProgress,
+    quizScore: quizResults.score,
+    quizAnswers: quizResults.answers,
+    completed: isModuleComplete,
+    startedAt: currentProgress.startedAt || new Date().toISOString(),
+    completedAt: isModuleComplete ? new Date().toISOString() : currentProgress.completedAt
+  });
+};
+
+export { COLOR_THEMES };
+
+// Export service object for easier imports
+export const trainingModulesService = {
+  getModules,
+  getModule,
+  saveProgress,
+  getProgress,
+  markLessonComplete,
+  saveQuizResults
+};

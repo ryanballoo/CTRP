@@ -26,16 +26,31 @@ function Step3AdminSetup({ formData, setFormData }) {
     <div className="space-y-6">
       <h3 className="text-white text-xl font-medium mb-6">Admin Account Setup</h3>
       
-      {/* Admin Full Name */}
+      {/* Admin First Name */}
       <div>
         <label className="block text-gray-300 text-sm font-medium mb-2">
-          Admin Full Name *
+          First Name *
         </label>
         <input
           type="text"
-          value={formData.adminFullName || ''}
-          onChange={(e) => handleInputChange('adminFullName', e.target.value)}
-          placeholder="Enter admin full name"
+          value={formData.adminFirstName || ''}
+          onChange={(e) => handleInputChange('adminFirstName', e.target.value)}
+          placeholder="Enter first name"
+          className="w-full bg-[#2a2a2a] text-white px-4 py-3 rounded-md border border-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          required
+        />
+      </div>
+
+      {/* Admin Last Name */}
+      <div>
+        <label className="block text-gray-300 text-sm font-medium mb-2">
+          Last Name *
+        </label>
+        <input
+          type="text"
+          value={formData.adminLastName || ''}
+          onChange={(e) => handleInputChange('adminLastName', e.target.value)}
+          placeholder="Enter last name"
           className="w-full bg-[#2a2a2a] text-white px-4 py-3 rounded-md border border-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           required
         />

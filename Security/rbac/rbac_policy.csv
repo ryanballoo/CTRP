@@ -1,0 +1,15 @@
+# ---- Policies ----
+p, SECURITYADMIN, api/admin/dashboard, access
+p, SECURITYADMIN, api/manage-users, access
+p, SECURITYADMIN, api/assign-simulation, access
+p, SECURITYADMIN, api/users/import-employees, access
+p, SECURITYADMIN, api/users, access
+
+p, EMPLOYEE, api/dashboard, access
+p, EMPLOYEE, api/training, access
+p, EMPLOYEE, api/simulations, access
+p, EMPLOYEE, api/profile, access
+
+# ---- Role Assignments (optional for testing) ----
+# g, alice, SECURITYADMIN
+# g, bob, EMPLOYEE

@@ -22,7 +22,7 @@ spec.loader.exec_module(mongoModule)
 db = mongoModule.db 
 
 #collection name constant 
-collectionName = "risks_scores"
+collectionName = "risk_scores"
 
 #enumerations 
 validRiskLevels = ["LOW", "MEDIUM", "HIGH"]
@@ -33,10 +33,11 @@ def init_risk_scores_collection() -> None:
         validator = {
             "$jsonSchema":{
                 "bsonType": "object",
-                "required": ["riskID", "userID", "department", "score", "riskLevel", "flagged", "updateTime"],
+                "required": ["riskID", "userID", "simulationID", "department", "score", "riskLevel", "flagged", "updateTime"],
                 "properties":{
                     "riskID":  {"bsonType": "string", "description": "Unique risk ID"},
                     "userID": {"bsonType": "string"},
+                    "simulationID": {"bsonType": "string"},
                     "department": {"bsonType": "string"},
                     "score": {
                         "bsonType": "double", 
@@ -56,10 +57,19 @@ def init_risk_scores_collection() -> None:
     
 
 #meaningful indexes 
-risks = db[collectionName]
-risks.create_index("riskID", unique=True, name="ix_riskID")
-risks.create_index("userID", name="ix_userID")
-risks.create_index("department", name="ix_department")
+try:
+    if db is not None:
+        risks = db[collectionName]
+        risks.create_index("riskID", unique=True, name="ix_riskID")
+        risks.create_index("userID", name="ix_userID")
+        risks.create_index("simulationID", name="ix_simulationID")
+        risks.create_index("department", name="ix_department")
+        risks.create_index("updateTime", name="ix_updateTime")  # Added for performance on time-based queries
+    else:
+        risks = None
+except Exception as e:
+    print(f"Warning: Could not create indexes for risk_scores collection: {e}")
+    risks = None
 
 #-----CRUD OPERATIONS-----
 
@@ -67,6 +77,7 @@ risks.create_index("department", name="ix_department")
 def create_riskScore(
     riskID: str, 
     userID: str, 
+    simulationID: str,
     department: str,
     score: float, 
     riskLevel: str,
@@ -80,41 +91,82 @@ def create_riskScore(
     riskDoc = {
         "riskID": riskID,
         "userID": userID,
+        "simulationID": simulationID,
         "department": department,
         "score": score,
         "riskLevel": riskLevel,
         "flagged": flagged,
         "updateTime": datetime.utcnow(),
         }
-    result = db[collectionName].insert_one(riskDoc)
-    return str(result.inserted_id)
+    if db is None:
+        print("Database connection is None, cannot create risk")
+        return None
+    try:
+        result = db[collectionName].insert_one(riskDoc)
+        return str(result.inserted_id)
+    except Exception as e:
+        print(f"Error creating risk score: {e}")
+        return None
 
 #----READ Functions----
 
 #retrieve risk by riskID
 def get_risk_by_ID(riskID: str) -> Optional[Dict[str, Any]]:
-    return db[collectionName].find_one({"riskID": riskID}, {"_id": 0})
+    if db is None:
+        print("Database connection is None, cannot retrieve risk")
+        return None
+    try:
+        return db[collectionName].find_one({"riskID": riskID}, {"_id": 0})
+    except Exception as e:
+        print(f"Error retrieving risk by ID: {e}")
+        return None
 
 #retrieve risks for a user
 def get_risks_by_user(userID: str) -> List[Dict[str, Any]]:
-    return list(db[collectionName].find({"userID": userID}, {"_id": 0}))
+    if db is None:
+        print("Database connection is None, cannot retrieve risks")
+        return []
+    try:
+        return list(db[collectionName].find({"userID": userID}, {"_id": 0}))
+    except Exception as e:
+        print(f"Error retrieving risks by user: {e}")
+        return []
 
 #-----UPDATE-----
 #update risk score 
-def update_risk_score(riskID: str, score: float, riskLevel: str, flagged: bool) -> bool:
+def update_risk_score(riskID: str, score: float, simulationID: str, riskLevel: str, flagged: bool) -> bool:
     if riskLevel not in validRiskLevels:
         raise ValueError(f"Invalid risk level. Must be one of {validRiskLevels}")
-    res = db[collectionName].update_one(
-        {"riskID": riskID},
-        {"$set": {"score": score, "riskLevel": riskLevel, "flagged": flagged, "updateTime": datetime.utcnow()}},
-        )
-    return res.modified_count == 1
+    if db is None:
+        print("Database connection is None, cannot update risk")
+        return False
+    try:
+        res = db[collectionName].update_one(
+            {"riskID": riskID},
+            {"$set": {"score": score, "simulationID": simulationID, "riskLevel": riskLevel, "flagged": flagged, "updateTime": datetime.utcnow()}},
+            )
+        return res.modified_count == 1
+    except Exception as e:
+        print(f"Error updating risk: {e}")
+        return False
 
 
 #----Delete A Risk record-----
 def delete_risk(riskID: str) -> bool:
-    res = db[collectionName].delete_one({"riskID": riskID})
-    return res.deleted_count == 1
+    if db is None:
+        print("Database connection is None, cannot delete risk")
+        return False
+    try:
+        res = db[collectionName].delete_one({"riskID": riskID})
+        return res.deleted_count == 1
+    except Exception as e:
+        print(f"Error deleting risk: {e}")
+        return False
+
+# Helper function for consistent naming with API usage
+def create_risk_score(riskID: str, userID: str, simulationID: str, department: str, score: float, riskLevel: str, flagged: bool) -> str:
+    """Alias for create_riskScore with consistent snake_case naming"""
+    return create_riskScore(riskID, userID, simulationID, department, score, riskLevel, flagged)
 
 #run for demo:
 if __name__ == "__main__":
@@ -129,6 +181,7 @@ if __name__ == "__main__":
         demoID = create_riskScore(
             riskID="RISK-001", 
             userID="USR-001",
+            simulationID="SIM-001",
             department="Finance",
             score=78.5,
             riskLevel="HIGH",

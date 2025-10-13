@@ -1,12 +1,13 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/logo.png";
+import { Bell } from "lucide-react";
 
 function Sidebar() {
   const location = useLocation();
   
   return (
-    <div className="h-screen w-64 bg-[#1a1a1a] text-white flex flex-col p-4 shadow-lg">
+    <div className="fixed left-0 top-0 h-screen w-64 bg-[#1a1a1a] text-white flex flex-col p-4 shadow-lg z-40">
       {/* Logo */}
       <div className="flex items-center space-x-3 mb-8">
         <img src={logo} alt="CyberNest Logo" className="h-10 w-10" />
@@ -47,13 +48,14 @@ function Sidebar() {
         </Link>
         <Link 
           to="/alerts" 
-          className={`block py-2 px-3 rounded transition ${
+          className={`flex items-center space-x-2 py-2 px-3 rounded transition ${
             location.pathname === '/alerts' 
               ? 'bg-blue-600' 
               : 'hover:bg-blue-600'
           }`}
         >
-          Alerts
+          <Bell size={18} />
+          <span>Alerts</span>
         </Link>
         <Link 
           to="/settings" 
@@ -65,6 +67,7 @@ function Sidebar() {
         >
           Settings
         </Link>
+        
       </nav>
     </div>
   );

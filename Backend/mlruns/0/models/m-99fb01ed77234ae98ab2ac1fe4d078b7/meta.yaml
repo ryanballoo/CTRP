@@ -1,0 +1,10 @@
+artifact_location: file:///C:/Users/WAIZ/CyberNest/2/dubai-t3-team-1/Backend/mlruns/0/models/m-99fb01ed77234ae98ab2ac1fe4d078b7/artifacts
+creation_timestamp: 1759327302845
+experiment_id: '0'
+last_updated_timestamp: 1759327311159
+model_id: m-99fb01ed77234ae98ab2ac1fe4d078b7
+model_type: null
+name: lightgbm_model
+source_run_id: 83a1a6c85fb4435690f4eecd60e49978
+status: 2
+status_message: null
