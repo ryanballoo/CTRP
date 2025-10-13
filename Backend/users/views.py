@@ -594,3 +594,176 @@ def import_employees(request):
             "error": "CSV processing failed",
             "message": f"An error occurred while processing the CSV file: {str(e)}"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ----------------- EMPLOYEE MANAGEMENT -----------------
+@api_view(["GET"])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def employee_list(request):
+    """
+    Employee List API for Admin Dashboard
+    
+    Returns a list of all employees under the authenticated admin's organization.
+    Supports filtering by department and search functionality.
+    
+    Query Parameters:
+    - department: Filter by specific department
+    - search: Search in name or email fields
+    - status: Filter by account status (ACTIVE, INACTIVE, DISABLED)
+    
+    Returns:
+    - List of employees with display-optimized data
+    - Total count and filtering information
+    - Pagination support (future enhancement)
+    """
+    
+    # Verify admin permissions
+    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
+        return Response({
+            "error": "Insufficient permissions",
+            "message": "Only SECURITYADMIN users can access employee data"
+        }, status=status.HTTP_403_FORBIDDEN)
+    
+    try:
+        # Get admin's organizationID for filtering
+        admin_user = request.user
+        admin_id = admin_user.user_id
+        
+        # First, get admin's organizationID from user record
+        admin_data = user_repo.get_user_by_userID(admin_id)
+        if not admin_data:
+            return Response({
+                "error": "Admin user not found",
+                "message": "Could not locate admin user data"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        organization_id = admin_data.get('organizationID')
+        
+        # Fallback to survey-based organization lookup for backward compatibility
+        if not organization_id:
+            try:
+                admin_survey = survey_repo.get_survey_response_by_user_id(admin_id)
+                if admin_survey:
+                    organization_id = admin_survey.get('organizationID')
+                    if not organization_id:
+                        # Legacy fallback using MongoDB _id
+                        organization_id = str(admin_survey.get('_id'))
+                        logger.warning(f"Using legacy organization ID for admin {admin_id}")
+                else:
+                    logger.error(f"No organization found for admin {admin_id}")
+                    return Response({
+                        "error": "Organization not found",
+                        "message": "No organization associated with this admin account"
+                    }, status=status.HTTP_404_NOT_FOUND)
+            except Exception as e:
+                logger.error(f"Error fetching admin organization: {e}")
+                return Response({
+                    "error": "Organization lookup failed",
+                    "message": "Could not determine admin's organization"
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        # Build query filters
+        query = {
+            "organizationID": organization_id,
+            "role": "EMPLOYEE"
+        }
+        
+        # Apply query parameters
+        department_filter = request.GET.get('department')
+        if department_filter:
+            query['department'] = department_filter
+        
+        status_filter = request.GET.get('status')
+        if status_filter:
+            query['status'] = status_filter.upper()
+        
+        search_term = request.GET.get('search')
+        if search_term:
+            # MongoDB text search on name and email fields
+            search_regex = {"$regex": search_term, "$options": "i"}
+            query["$or"] = [
+                {"firstName": search_regex},
+                {"lastName": search_regex},
+                {"email": search_regex}
+            ]
+        
+        # Get employees from database
+        try:
+            employees_collection = user_repo.get_users_collection()
+            employees = list(employees_collection.find(query, {
+                "_id": 1,
+                "userID": 1,
+                "firstName": 1,
+                "lastName": 1,
+                "email": 1,
+                "department": 1,
+                "role": 1,
+                "status": 1,
+                "accountCreation": 1,
+                "lastLogin": 1,
+                "individualRisk": 1,
+                "organizationID": 1,
+                "createdByAdmin": 1
+            }).sort("accountCreation", -1))  # Most recent first
+            
+            # Convert MongoDB ObjectId to string for JSON serialization
+            for employee in employees:
+                if '_id' in employee:
+                    employee['_id'] = str(employee['_id'])
+            
+        except Exception as e:
+            logger.error(f"Database query failed for admin {admin_id}: {e}")
+            return Response({
+                "error": "Database query failed",
+                "message": "Could not retrieve employee data"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        # Serialize employee data
+        from users.employee_serializers import EmployeeListSerializer
+        serializer = EmployeeListSerializer(employees, many=True)
+        
+        # Get ALL unique departments for filter options (not just from filtered results)
+        # This ensures dropdown always shows all available departments
+        try:
+            all_departments_query = {
+                "organizationID": organization_id,
+                "role": "EMPLOYEE",
+                "department": {"$exists": True, "$ne": None, "$ne": ""}
+            }
+            all_employees_cursor = employees_collection.find(all_departments_query, {"department": 1})
+            all_departments = list(set([emp.get('department') for emp in all_employees_cursor if emp.get('department')]))
+            all_departments.sort()
+        except Exception as e:
+            logger.warning(f"Could not fetch all departments for admin {admin_id}: {e}")
+            # Fallback to departments from current results
+            all_departments = list(set([emp.get('department') for emp in employees if emp.get('department')]))
+            all_departments.sort()
+        
+        # Response with metadata
+        response_data = {
+            "success": True,
+            "data": {
+                "employees": serializer.data,
+                "total_count": len(employees),
+                "organization_id": organization_id,
+                "filters": {
+                    "departments": all_departments,
+                    "applied_filters": {
+                        "department": department_filter,
+                        "status": status_filter,
+                        "search": search_term
+                    }
+                }
+            }
+        }
+        
+        logger.info(f"Employee list retrieved successfully for admin {admin_id}: {len(employees)} employees")
+        return Response(response_data, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in employee_list for admin {admin_id}: {e}")
+        return Response({
+            "error": "Employee list retrieval failed",
+            "message": "An unexpected error occurred while retrieving employee data"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
