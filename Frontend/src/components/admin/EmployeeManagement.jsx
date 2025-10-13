@@ -1,0 +1,393 @@
+// Frontend/src/components/admin/EmployeeManagement.jsx
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  MagnifyingGlassIcon, 
+  UserIcon,
+  ExclamationTriangleIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  EllipsisVerticalIcon,
+  ArrowDownTrayIcon,
+  PlusIcon
+} from '@heroicons/react/24/outline';
+import { getEmployeeList } from '../../services/employeeService';
+
+const EmployeeManagement = () => {
+  // State management
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [departments, setDepartments] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+
+  // Debounced search to avoid excessive API calls
+  const [searchDebounce, setSearchDebounce] = useState('');
+  
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchDebounce(searchTerm);
+    }, 300);
+    
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch employees with current filters
+  const fetchEmployees = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const params = {
+        search: searchDebounce,
+        department: selectedDepartment,
+        status: selectedStatus
+      };
+      
+      const response = await getEmployeeList(params);
+      
+      if (response.data.success) {
+        setEmployees(response.data.data.employees);
+        setTotalCount(response.data.data.total_count);
+        setDepartments(response.data.data.filters.departments);
+      } else {
+        throw new Error('Failed to fetch employee data');
+      }
+    } catch (err) {
+      console.error('Error fetching employees:', err);
+      setError(err.response?.data?.message || 'Failed to load employee data');
+    } finally {
+      setLoading(false);
+    }
+  }, [searchDebounce, selectedDepartment, selectedStatus]);
+
+  // Load employees on component mount and filter changes
+  useEffect(() => {
+    fetchEmployees();
+  }, [fetchEmployees]);
+
+  // Status display helpers
+  const getStatusBadge = (status) => {
+    const statusConfig = {
+      'ACTIVE': { 
+        icon: CheckCircleIcon, 
+        className: 'bg-green-100 text-green-800 border-green-200',
+        text: 'Active'
+      },
+      'INACTIVE': { 
+        icon: ExclamationTriangleIcon, 
+        className: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+        text: 'Inactive'
+      },
+      'DISABLED': { 
+        icon: XCircleIcon, 
+        className: 'bg-red-100 text-red-800 border-red-200',
+        text: 'Disabled'
+      }
+    };
+    
+    const config = statusConfig[status] || statusConfig['INACTIVE'];
+    const Icon = config.icon;
+    
+    return (
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${config.className}`}>
+        <Icon className="w-3 h-3 mr-1" />
+        {config.text}
+      </span>
+    );
+  };
+
+  // Risk level display
+  const getRiskBadge = (riskScore) => {
+    if (riskScore === null || riskScore === undefined) {
+      return <span className="text-gray-400 text-sm">Not assessed</span>;
+    }
+    
+    const risk = parseFloat(riskScore);
+    let config;
+    
+    if (risk >= 0.7) {
+      config = { className: 'bg-red-100 text-red-800', text: 'High' };
+    } else if (risk >= 0.4) {
+      config = { className: 'bg-yellow-100 text-yellow-800', text: 'Medium' };
+    } else {
+      config = { className: 'bg-green-100 text-green-800', text: 'Low' };
+    }
+    
+    return (
+      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.className}`}>
+        {config.text} ({(risk * 100).toFixed(1)}%)
+      </span>
+    );
+  };
+
+  // Format date helper
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return 'Invalid Date';
+    }
+  };
+
+  // Filter reset
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedDepartment('all');
+    setSelectedStatus('all');
+  };
+
+  // Placeholder action handlers (for future implementation)
+  const handleEmployeeAction = (employeeId, action) => {
+    alert(`Action "${action}" for employee ${employeeId} - Feature coming soon!`);
+  };
+
+  if (loading && employees.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="text-gray-400 mt-4">Loading employees...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-semibold text-white">Employee Directory</h3>
+          <p className="text-gray-400 mt-1">
+            Manage and monitor all employees in your organization
+          </p>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          <button
+            onClick={() => alert('Export functionality coming soon!')}
+            className="inline-flex items-center px-4 py-2 border border-gray-600 rounded-md text-sm font-medium text-gray-300 bg-transparent hover:bg-gray-700 transition-colors"
+          >
+            <ArrowDownTrayIcon className="w-4 h-4 mr-2" />
+            Export
+          </button>
+          
+          <button
+            onClick={() => alert('Add employee functionality coming soon!')}
+            className="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+          >
+            <PlusIcon className="w-4 h-4 mr-2" />
+            Add Employee
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-[#2a2a2a] rounded-lg p-6">
+        <div className="flex flex-col sm:flex-row gap-4">
+          {/* Search */}
+          <div className="flex-1">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search by name or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-[#1a1a1a] border border-gray-600 rounded-md text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              />
+            </div>
+          </div>
+          
+          {/* Department Filter */}
+          <div className="sm:w-48">
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="w-full px-3 py-2 bg-[#1a1a1a] border border-gray-600 rounded-md text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            >
+              <option value="all">All Departments</option>
+              {departments.map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+          
+          {/* Status Filter */}
+          <div className="sm:w-32">
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="w-full px-3 py-2 bg-[#1a1a1a] border border-gray-600 rounded-md text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            >
+              <option value="all">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="DISABLED">Disabled</option>
+            </select>
+          </div>
+          
+          {/* Clear Filters */}
+          {(searchTerm || selectedDepartment !== 'all' || selectedStatus !== 'all') && (
+            <button
+              onClick={resetFilters}
+              className="px-4 py-2 text-sm text-gray-400 hover:text-white border border-gray-600 rounded-md hover:border-gray-500 transition-colors"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        
+        {/* Results Count */}
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-sm text-gray-400">
+            Showing {employees.length} of {totalCount} employees
+          </p>
+          {loading && (
+            <div className="flex items-center">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>
+              <span className="text-sm text-gray-400">Updating...</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-900/20 border border-red-500 rounded-lg p-4">
+          <div className="flex items-center">
+            <ExclamationTriangleIcon className="w-5 h-5 text-red-400 mr-2" />
+            <span className="text-red-400">{error}</span>
+            <button
+              onClick={fetchEmployees}
+              className="ml-auto text-sm text-red-400 hover:text-red-300 underline"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Employee Table */}
+      <div className="bg-[#2a2a2a] rounded-lg overflow-hidden">
+        {employees.length === 0 ? (
+          <div className="text-center py-12">
+            <UserIcon className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-400 mb-2">No employees found</h3>
+            <p className="text-gray-500">
+              {searchTerm || selectedDepartment !== 'all' || selectedStatus !== 'all' 
+                ? 'Try adjusting your filters or search criteria'
+                : 'No employees have been added to your organization yet'
+              }
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-700">
+              <thead className="bg-[#1a1a1a]">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Employee
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Department
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Risk Level
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Date Added
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                    Last Login
+                  </th>
+                  <th className="relative px-6 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-[#2a2a2a] divide-y divide-gray-700">
+                {employees.map((employee) => (
+                  <tr key={employee.userID} className="hover:bg-[#3a3a3a] transition-colors">
+                    {/* Employee Info */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10">
+                          <div className="h-10 w-10 rounded-full bg-gray-600 flex items-center justify-center">
+                            <UserIcon className="w-5 h-5 text-gray-400" />
+                          </div>
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-white">
+                            {employee.fullName}
+                          </div>
+                          <div className="text-sm text-gray-400">
+                            {employee.email}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    {/* Department */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm text-gray-300">
+                        {employee.department || 'Not specified'}
+                      </span>
+                    </td>
+                    
+                    {/* Status */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getStatusBadge(employee.status)}
+                    </td>
+                    
+                    {/* Risk Level */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getRiskBadge(employee.individualRisk)}
+                    </td>
+                    
+                    {/* Date Added */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                      {formatDate(employee.dateCreated)}
+                    </td>
+                    
+                    {/* Last Login */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                      {formatDate(employee.lastLogin)}
+                    </td>
+                    
+                    {/* Actions */}
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <div className="relative">
+                        <button
+                          onClick={() => handleEmployeeAction(employee.userID, 'menu')}
+                          className="text-gray-400 hover:text-white p-1 rounded-full hover:bg-gray-600 transition-colors"
+                          title="Employee actions"
+                        >
+                          <EllipsisVerticalIcon className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default EmployeeManagement;
