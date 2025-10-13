@@ -29,3 +29,14 @@ class ExportUtilityTests(SimpleTestCase):
         found_export = any(
             file.endswith(".json") for root, dirs, files in os.walk(export_dir) for file in files)
         self.assertTrue(found_export, "No JSON export file was created")
+
+#ensure the database is restored successfully
+class RestoreUtilityTests(SimpleTestCase):
+        def test_restore_runs_without_error(self):
+            try:
+                restore_database(db_name="testdb")
+                success = True
+            except Exception as e:
+                print("Restore failed:", e)
+                success = False
+            self.assertTrue(success, "Restore utility raised as an exception")
