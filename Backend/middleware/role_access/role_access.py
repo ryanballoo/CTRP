@@ -48,8 +48,19 @@ class RoleBasedAccessMiddleware:
 
             # --- CASBIN POLICY CHECK ---
             obj = request.path.strip("/")          # Resource
-            act = request.method.lower()           # Action
-            allowed = enforcer.enforce(user_role.lower(), obj, "access")
+            act = "access"                         # Use consistent action
+            
+            # Reload policy to ensure latest changes are picked up
+            enforcer.load_policy()
+            
+            # Check permission with original case first (SECURITYADMIN), then lowercase fallback
+            allowed = enforcer.enforce(user_role, obj, act)
+            if not allowed:
+                allowed = enforcer.enforce(user_role.lower(), obj, act)
+            
+            # Fallback: if specific endpoint fails and it's under api/users/, try parent permission
+            if not allowed and obj.startswith("api/users/"):
+                allowed = enforcer.enforce(user_role, "api/users", act) or enforcer.enforce(user_role.lower(), "api/users", act)
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)

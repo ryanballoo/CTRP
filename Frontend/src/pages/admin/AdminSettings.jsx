@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import AdminLayout from "../../components/layout/AdminLayout";
 import CsvEmployeeUploadCard from "../../components/admin/cards/CsvEmployeeUploadCard";
+import EmployeeManagement from "../../components/admin/EmployeeManagement";
 import { 
   UsersIcon,
   CogIcon,
@@ -42,33 +43,39 @@ function AdminSettings() {
     switch (activeTab) {
       case 'employee-management':
         return (
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-xl font-semibold text-white mb-2">Bulk Employee Import</h3>
-              <p className="text-gray-400 mb-4">
-                Upload a CSV file to create multiple employee accounts at once. 
-                The system will generate secure credentials and provide them for download.
-              </p>
-              <CsvEmployeeUploadCard />
-            </div>
+          <div className="space-y-8">
+            {/* Employee Directory Table */}
+            <EmployeeManagement />
             
-            <div className="mt-8 p-6 bg-[#2a2a2a] rounded-lg">
-              <h4 className="text-lg font-semibold text-white mb-3">CSV Format Requirements</h4>
-              <div className="text-gray-300 space-y-2">
-                <p><strong>Required columns:</strong> firstName, lastName, email, department</p>
-                <p><strong>Optional columns:</strong> username, password</p>
-                <p><strong>Notes:</strong></p>
-                <ul className="list-disc list-inside ml-4 space-y-1">
-                  <li>If username is not provided, it will be auto-generated as firstname.lastname</li>
-                  <li>If password is not provided, a secure password will be generated</li>
-                  <li>Generated credentials will be available for download after import</li>
-                  <li>All employees are automatically linked to your organization</li>
-                </ul>
-                <p><strong>Example:</strong></p>
-                <div className="mt-3 p-4 bg-[#1a1a1a] rounded border font-mono text-sm">
-                  firstName,lastName,email,department<br/>
-                  John,Doe,john.doe@company.com,IT<br/>
-                  Jane,Smith,jane.smith@company.com,HR
+            {/* CSV Import Section */}
+            <div className="border-t border-gray-700 pt-8">
+              <div>
+                <h3 className="text-xl font-semibold text-white mb-2">Bulk Employee Import</h3>
+                <p className="text-gray-400 mb-4">
+                  Upload a CSV file to create multiple employee accounts at once. 
+                  The system will generate secure credentials and provide them for download.
+                </p>
+                <CsvEmployeeUploadCard />
+              </div>
+              
+              <div className="mt-8 p-6 bg-[#2a2a2a] rounded-lg">
+                <h4 className="text-lg font-semibold text-white mb-3">CSV Format Requirements</h4>
+                <div className="text-gray-300 space-y-2">
+                  <p><strong>Required columns:</strong> firstName, lastName, email, department</p>
+                  <p><strong>Optional columns:</strong> username, password</p>
+                  <p><strong>Notes:</strong></p>
+                  <ul className="list-disc list-inside ml-4 space-y-1">
+                    <li>If username is not provided, it will be auto-generated as firstname.lastname</li>
+                    <li>If password is not provided, a secure password will be generated</li>
+                    <li>Generated credentials will be available for download after import</li>
+                    <li>All employees are automatically linked to your organization</li>
+                  </ul>
+                  <p><strong>Example:</strong></p>
+                  <div className="mt-3 p-4 bg-[#1a1a1a] rounded border font-mono text-sm">
+                    firstName,lastName,email,department<br/>
+                    John,Doe,john.doe@company.com,IT<br/>
+                    Jane,Smith,jane.smith@company.com,HR
+                  </div>
                 </div>
               </div>
             </div>
