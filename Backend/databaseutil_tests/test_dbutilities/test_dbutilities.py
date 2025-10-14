@@ -4,9 +4,9 @@
 #Purpose: Unit Test File for the database utility unit tests: backup, export and restore
 
 from django.test import SimpleTestCase
-from database.export_utils.backup_db import backup_database 
-from database.export_utils.export_db import export_database
-from database.export_utils.restore_db import restore_database 
+from database.export_utils.backup_db.backup_db import backup_database 
+from database.export_utils.export_db.export_db import export_database
+from database.export_utils.restore_db.restore_db import restore_database 
 
 import os 
 
