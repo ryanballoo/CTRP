@@ -17,7 +17,8 @@ class BackupUtilityTests(SimpleTestCase):
         backup_path = "database/backups"
         found_zip = any(
             file.endswith(".zip") or file.endswith(".bson")
-            for file in os.listdir(backup_path)
+            for root, dirs, files in os.walk(backup_path)
+            for file in files
         )
         self.assertTrue(found_zip, "Backup file was not created in backup folder")
 
