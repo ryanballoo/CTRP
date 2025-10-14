@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"simulationID":{"$numberInt":"1"}},"name":"ux_simulationID","unique":true},{"v":{"$numberInt":"2"},"key":{"type":{"$numberInt":"1"}},"name":"ix_type"}],"uuid":"76bc6d583aab401d89905a08d23a28b4","collectionName":"simulations","type":"collection"}
