@@ -15,16 +15,17 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [sortOrder, setSortOrder] = useState('desc');
   const [filterDepartment, setFilterDepartment] = useState('all');
 
-  // Sample detailed user data
+  // TODO: Replace with API call to /api/performance/users endpoint
+  // Sample detailed user data - Performance tracking only (no administrative fields)
   const detailedUserData = useMemo(() => [
-    { id: 1, name: 'Alice Johnson', department: 'IT', role: 'Admin', progress: 95, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.1 },
-    { id: 2, name: 'Bob Smith', department: 'HR', role: 'Manager', progress: 87, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 3.2 },
-    { id: 3, name: 'Carol Davis', department: 'Finance', role: 'Employee', progress: 92, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.8 },
-    { id: 4, name: 'David Wilson', department: 'Sales', role: 'Employee', progress: 76, completedModules: 15, totalModules: 20, lastActivity: '2024-09-13', riskScore: 4.5 },
-    { id: 5, name: 'Eva Brown', department: 'Marketing', role: 'Manager', progress: 89, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.9 },
-    { id: 6, name: 'Frank Miller', department: 'Operations', role: 'Employee', progress: 82, completedModules: 16, totalModules: 20, lastActivity: '2024-09-12', riskScore: 3.7 },
-    { id: 7, name: 'Grace Lee', department: 'IT', role: 'Employee', progress: 94, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.3 },
-    { id: 8, name: 'Henry Kim', department: 'Legal', role: 'Manager', progress: 88, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 3.1 }
+    { id: 1, name: 'Alice Johnson', department: 'IT', progress: 95, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.1 },
+    { id: 2, name: 'Bob Smith', department: 'HR', progress: 87, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 3.2 },
+    { id: 3, name: 'Carol Davis', department: 'Finance', progress: 92, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.8 },
+    { id: 4, name: 'David Wilson', department: 'Sales', progress: 76, completedModules: 15, totalModules: 20, lastActivity: '2024-09-13', riskScore: 4.5 },
+    { id: 5, name: 'Eva Brown', department: 'Marketing', progress: 89, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.9 },
+    { id: 6, name: 'Frank Miller', department: 'Operations', progress: 82, completedModules: 16, totalModules: 20, lastActivity: '2024-09-12', riskScore: 3.7 },
+    { id: 7, name: 'Grace Lee', department: 'IT', progress: 94, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 2.3 },
+    { id: 8, name: 'Henry Kim', department: 'Legal', progress: 88, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 3.1 }
   ], []);
 
   // Department summary data
@@ -292,7 +293,6 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                   <td className="px-4 py-3">
                     <div>
                       <p className="text-white font-medium">{user.name}</p>
-                      <p className="text-gray-400 text-sm">{user.role}</p>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-300">{user.department}</td>
@@ -423,7 +423,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="User Progress Details"
+      title="Training Performance Analytics"
       size="xl"
     >
       <div className="space-y-6">
