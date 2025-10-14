@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import os 
 import json 
 import csv
@@ -54,6 +53,4 @@ def export_database(db_name="ctrp_db", export_format="json"):
 
     client.close()
     print("Database export completed successfully!: Files saved in: {export_dir}")
-=======
->>>>>>> b6d451a (fix(databaseutil_tests): removed test_dbutilities and export_logs.py due to accidental deletion of the .py file and proj. file in order to recreate it)
 

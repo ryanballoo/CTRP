@@ -4,10 +4,14 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.14.36414.22 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 <<<<<<< HEAD
+<<<<<<< HEAD
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "export_db", "export_db.pyproj", "{1DCF5203-0A74-4795-96FC-8D75E377CB0C}"
 =======
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "export_db", "export_db.pyproj", "{47228725-A70B-400F-AC3E-3E11802054E9}"
 >>>>>>> b6d451a (fix(databaseutil_tests): removed test_dbutilities and export_logs.py due to accidental deletion of the .py file and proj. file in order to recreate it)
+=======
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "export_db", "export_db.pyproj", "{1DCF5203-0A74-4795-96FC-8D75E377CB0C}"
+>>>>>>> 3f2673f (Pulled export_db directory into the testing sandbox from gamu-3 branch)
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -16,21 +20,30 @@ Global
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 <<<<<<< HEAD
+<<<<<<< HEAD
 		{1DCF5203-0A74-4795-96FC-8D75E377CB0C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{1DCF5203-0A74-4795-96FC-8D75E377CB0C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 =======
 		{47228725-A70B-400F-AC3E-3E11802054E9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{47228725-A70B-400F-AC3E-3E11802054E9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 >>>>>>> b6d451a (fix(databaseutil_tests): removed test_dbutilities and export_logs.py due to accidental deletion of the .py file and proj. file in order to recreate it)
+=======
+		{1DCF5203-0A74-4795-96FC-8D75E377CB0C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1DCF5203-0A74-4795-96FC-8D75E377CB0C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+>>>>>>> 3f2673f (Pulled export_db directory into the testing sandbox from gamu-3 branch)
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 <<<<<<< HEAD
+<<<<<<< HEAD
 		SolutionGuid = {735904A2-73E9-4D18-B003-8F4C68572F6F}
 =======
 		SolutionGuid = {212127FD-E0A9-47B9-8E01-28C73809C1F6}
 >>>>>>> b6d451a (fix(databaseutil_tests): removed test_dbutilities and export_logs.py due to accidental deletion of the .py file and proj. file in order to recreate it)
+=======
+		SolutionGuid = {735904A2-73E9-4D18-B003-8F4C68572F6F}
+>>>>>>> 3f2673f (Pulled export_db directory into the testing sandbox from gamu-3 branch)
 	EndGlobalSection
 EndGlobal
