@@ -6,9 +6,7 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   XCircleIcon,
-  EllipsisVerticalIcon,
-  ArrowDownTrayIcon,
-  PlusIcon
+  EllipsisVerticalIcon
 } from '@heroicons/react/24/outline';
 import { getEmployeeList } from '../../services/employeeService';
 
@@ -172,23 +170,7 @@ const EmployeeManagement = () => {
           </p>
         </div>
         
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => alert('Export functionality coming soon!')}
-            className="inline-flex items-center px-4 py-2 border border-gray-600 rounded-md text-sm font-medium text-gray-300 bg-transparent hover:bg-gray-700 transition-colors"
-          >
-            <ArrowDownTrayIcon className="w-4 h-4 mr-2" />
-            Export
-          </button>
-          
-          <button
-            onClick={() => alert('Add employee functionality coming soon!')}
-            className="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-          >
-            <PlusIcon className="w-4 h-4 mr-2" />
-            Add Employee
-          </button>
-        </div>
+        {/* Employee actions removed - focusing on display and CSV import only */}
       </div>
 
       {/* Filters */}
