@@ -98,39 +98,7 @@ export const importEmployeesCSV = async (csvFile) => {
   }
 };
 
-/**
- * Export employee data (future enhancement - placeholder)
- * @param {Object} filters - Same filters as getEmployeeList
- * @returns {Promise} API response with CSV data
- */
-export const exportEmployeeData = async (filters = {}) => {
-  try {
-    const queryParams = new URLSearchParams();
-    
-    if (filters.department && filters.department !== 'all') {
-      queryParams.append('department', filters.department);
-    }
-    
-    if (filters.search && filters.search.trim()) {
-      queryParams.append('search', filters.search.trim());
-    }
-    
-    if (filters.status && filters.status !== 'all') {
-      queryParams.append('status', filters.status);
-    }
-    
-    const queryString = queryParams.toString();
-    const endpoint = queryString ? `/api/users/employees/export/?${queryString}` : '/api/users/employees/export/';
-    
-    const response = await api.get(endpoint, {
-      responseType: 'blob', // For file download
-    });
-    return response;
-  } catch (error) {
-    console.error('Error exporting employee data:', error);
-    throw error;
-  }
-};
+// Export functionality removed - Employee Management focuses on display and CSV import only
 
 /**
  * Get employee statistics (future enhancement - placeholder)
@@ -152,7 +120,6 @@ const employeeService = {
   getEmployeeDetails,
   updateEmployeeStatus,
   importEmployeesCSV,
-  exportEmployeeData,
   getEmployeeStats
 };
 
