@@ -2,15 +2,15 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>5522a807-d6fa-43a3-9dae-e7f69d90cf32</ProjectGuid>
+    <ProjectGuid>1dcf5203-0a74-4795-96fc-8d75e377cb0c</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>export_logs.py</StartupFile>
+    <StartupFile>export_db.py</StartupFile>
     <SearchPath>
     </SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
-    <Name>export_logs</Name>
-    <RootNamespace>export_logs</RootNamespace>
+    <Name>export_db</Name>
+    <RootNamespace>export_db</RootNamespace>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -21,7 +21,7 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="export_logs.py" />
+    <Compile Include="export_db.py" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in

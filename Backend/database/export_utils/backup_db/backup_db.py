@@ -12,9 +12,10 @@ def backup_database(db_name="ctrp_db", uri="mongodb+srv://cybernest82_db_user:Y9
     timestamp = make_timestamp()
     backup_path = ensure_dir(os.path.join(backup_root, f"backup_{timestamp}"))
 
+    clean_uri = uri.rstrip("/")
     command = [
         "mongodump",
-        f"--uri={uri}/{db_name}",
+        f"--uri={clean_uri}/{db_name}",
         f"--out={backup_path}"
         ]
 
