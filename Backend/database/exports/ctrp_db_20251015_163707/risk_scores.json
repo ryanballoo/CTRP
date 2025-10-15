@@ -1,0 +1,57 @@
+[
+    {
+        "_id": "68dfb0c351abbb9298193a02",
+        "riskID": "RISK-3334AD409902",
+        "userID": "USR-EDB3C356C094",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "Mauritius Commercial Banl - Security",
+        "score": 77.0,
+        "riskLevel": "HIGH",
+        "flagged": true,
+        "updateTime": "2025-10-03T11:17:23.414000"
+    },
+    {
+        "_id": "68dfb2d151abbb9298193a06",
+        "riskID": "RISK-CD5397935F04",
+        "userID": "USR-BBB9D0316893",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "DEWA - Security",
+        "score": 65.0,
+        "riskLevel": "MEDIUM",
+        "flagged": false,
+        "updateTime": "2025-10-03T11:26:09.367000"
+    },
+    {
+        "_id": "68e12128a30829ff65150166",
+        "riskID": "RISK-93BBCD96FA6C",
+        "userID": "USR-7D377A2E370C",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "E& - Security",
+        "score": 74.0,
+        "riskLevel": "HIGH",
+        "flagged": true,
+        "updateTime": "2025-10-04T13:29:12.100000"
+    },
+    {
+        "_id": "68e3b8650735d8ecd780cade",
+        "riskID": "RISK-A6D51FCA87D4",
+        "userID": "USR-054ED61B4F93",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "Curtin University Dubai - Security",
+        "score": 55.0,
+        "riskLevel": "MEDIUM",
+        "flagged": false,
+        "updateTime": "2025-10-06T12:39:01.687000"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc83",
+        "riskID": "RISK-3C79B0232704",
+        "userID": "USR-A4E75A26BA8B",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "Test Corp - Security",
+        "score": 23.0,
+        "riskLevel": "LOW",
+        "flagged": false,
+        "updateTime": "2025-10-08T13:54:05.496000"
+    }
+]

@@ -1,0 +1,57 @@
+[
+    {
+        "_id": "68bc1c6fa45540bb28f13d19",
+        "simulationID": "SIM-001",
+        "targetUsers": [
+            "alicesmith@gmail.com",
+            "janedoe@gmail.com"
+        ],
+        "createdBy": "admin@gmail.com",
+        "launchTime": "2025-10-06T11:35:11.847000",
+        "status": "SCHEDULED"
+    },
+    {
+        "_id": "68d40886cc8ddbdc1d79936f",
+        "simulationID": null,
+        "targetUsers": [],
+        "createdBy": "USR-1758275546",
+        "launchTime": "2025-09-24T15:04:38.431000",
+        "status": "SCHEDULED"
+    },
+    {
+        "_id": "68d40932cc8ddbdc1d799370",
+        "simulationID": null,
+        "targetUsers": [
+            "USR-001"
+        ],
+        "createdBy": "USR-1758275546",
+        "launchTime": "2025-09-24T15:07:30.547000",
+        "status": "SCHEDULED"
+    },
+    {
+        "_id": "68d40964cc8ddbdc1d799371",
+        "simulationID": "SIM-001",
+        "targetUsers": [
+            "USR-001"
+        ],
+        "createdBy": "USR-1758275546",
+        "launchTime": "2025-09-24T15:08:20.728000",
+        "status": "SCHEDULED"
+    },
+    {
+        "_id": "68d41dad69beac9c6d4dee12",
+        "simulationID": null,
+        "targetUsers": [],
+        "createdBy": "USR-1758275546",
+        "launchTime": "2025-09-24T16:34:53.251000",
+        "status": "SCHEDULED"
+    },
+    {
+        "_id": "68d41ee935e1fb072f79c8ed",
+        "simulationID": null,
+        "targetUsers": [],
+        "createdBy": "USR-1758275546",
+        "launchTime": "2025-09-24T16:40:09.293000",
+        "status": "SCHEDULED"
+    }
+]
