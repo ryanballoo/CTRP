@@ -13,6 +13,9 @@ def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernes
         print(f"Backup path not found: {backup_path}")
         return
     
+    if backup_path.endswith(db_name):
+        backup_path = os.path.dirname(backup_path)
+
     timestamp = datetime.datetime.utcnow()
     command = [
         "mongorestore",
@@ -28,8 +31,7 @@ def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernes
             method="RESTORE",
             ipAddress="127.0.0.1",
             timestamp=timestamp,
-            endpoint="system/restore",
-            description=f"Database restored from {backup_path}"
+            endpoint="system/restore"
             )
         print(f"Restore completed successfully.")
 
@@ -40,8 +42,7 @@ def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernes
             method="RESTORE_ERROR",
             ipAddress="127.0.0.1",
             timestamp=timestamp,
-            endpoint="system/restore",
-            description=f"Restore failed: str{(e)}"
+            endpoint="system/restore"
             )
         print(f"Restore failed: {e}")
 
