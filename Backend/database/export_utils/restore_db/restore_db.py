@@ -5,9 +5,14 @@
 
 import subprocess 
 import datetime
+import os
 from database.models.activity_logs.activity_logs import create_log
 
 def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/"):
+    if not os.path.exists(backup_path):
+        print(f"Backup path not found: {backup_path}")
+        return
+    
     timestamp = datetime.datetime.utcnow()
     command = [
         "mongorestore",
@@ -36,7 +41,7 @@ def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernes
             ipAddress="127.0.0.1",
             timestamp=timestamp,
             endpoint="system/restore",
-            description=f"Restore fialed: str{(e)}"
+            description=f"Restore failed: str{(e)}"
             )
         print(f"Restore failed: {e}")
 
