@@ -98,7 +98,41 @@ export const importEmployeesCSV = async (csvFile) => {
   }
 };
 
-// Export functionality removed - Employee Management focuses on display and CSV import only
+/**
+ * Delete multiple employees by their IDs
+ * @param {Array} employeeIDs - Array of employee IDs to delete
+ * @returns {Promise} API response confirming deletion
+ */
+export const deleteEmployees = async (employeeIDs) => {
+  try {
+    if (!employeeIDs || !Array.isArray(employeeIDs) || employeeIDs.length === 0) {
+      throw new Error('Employee IDs array is required and cannot be empty');
+    }
+
+    const response = await api.delete('/api/employees/delete/', {
+      data: { employeeIDs }
+    });
+    return response;
+  } catch (error) {
+    console.error('Error deleting employees:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete admin account (critical operation)
+ * This will delete the admin and all associated organizational data
+ * @returns {Promise} API response confirming deletion
+ */
+export const deleteAdminAccount = async () => {
+  try {
+    const response = await api.delete('/api/admin/delete/');
+    return response;
+  } catch (error) {
+    console.error('Error deleting admin account:', error);
+    throw error;
+  }
+};
 
 /**
  * Get employee statistics (future enhancement - placeholder)
@@ -120,6 +154,8 @@ const employeeService = {
   getEmployeeDetails,
   updateEmployeeStatus,
   importEmployeesCSV,
+  deleteEmployees,
+  deleteAdminAccount,
   getEmployeeStats
 };
 
