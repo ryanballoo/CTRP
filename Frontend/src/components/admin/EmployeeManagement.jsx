@@ -6,9 +6,12 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   XCircleIcon,
-  EllipsisVerticalIcon
+  EllipsisVerticalIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
-import { getEmployeeList } from '../../services/employeeService';
+import { getEmployeeList, deleteEmployees } from '../../services/employeeService';
+import ConfirmDeleteModal from './modals/ConfirmDeleteModal';
+import { toast } from 'react-hot-toast';
 
 const EmployeeManagement = () => {
   // State management
@@ -20,6 +23,15 @@ const EmployeeManagement = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [departments, setDepartments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Multi-select and deletion state
+  const [selectedEmployees, setSelectedEmployees] = useState(new Set());
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Individual employee action menu state
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [employeeToDelete, setEmployeeToDelete] = useState(null);
 
   // Debounced search to avoid excessive API calls
   const [searchDebounce, setSearchDebounce] = useState('');
@@ -143,10 +155,130 @@ const EmployeeManagement = () => {
     setSelectedStatus('all');
   };
 
-  // Placeholder action handlers (for future implementation)
-  const handleEmployeeAction = (employeeId, action) => {
-    alert(`Action "${action}" for employee ${employeeId} - Feature coming soon!`);
+  // Employee selection handlers
+  const handleSelectEmployee = (employeeId) => {
+    const newSelected = new Set(selectedEmployees);
+    if (newSelected.has(employeeId)) {
+      newSelected.delete(employeeId);
+    } else {
+      newSelected.add(employeeId);
+    }
+    setSelectedEmployees(newSelected);
   };
+
+  const handleSelectAll = () => {
+    if (selectedEmployees.size === employees.length) {
+      setSelectedEmployees(new Set());
+    } else {
+      setSelectedEmployees(new Set(employees.map(emp => emp.userID)));
+    }
+  };
+
+  // Deletion handlers
+  const handleDeleteSelected = () => {
+    if (selectedEmployees.size === 0) {
+      toast.error('Please select employees to delete');
+      return;
+    }
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteAll = () => {
+    if (employees.length === 0) {
+      toast.error('No employees to delete');
+      return;
+    }
+    setSelectedEmployees(new Set(employees.map(emp => emp.userID)));
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeletion = async () => {
+    if (selectedEmployees.size === 0) return;
+
+    try {
+      setIsDeleting(true);
+      const employeeIDs = Array.from(selectedEmployees);
+      
+      await deleteEmployees(employeeIDs);
+      
+      // Success - show toast and refresh data
+      const isIndividualDelete = employeeToDelete !== null;
+      const successMessage = isIndividualDelete
+        ? `Employee "${employeeToDelete.fullName}" deleted successfully`
+        : selectedEmployees.size === 1 
+          ? 'Employee deleted successfully' 
+          : `${selectedEmployees.size} employees deleted successfully`;
+      
+      toast.success(successMessage);
+      
+      // Clear selection and refresh employee list
+      setSelectedEmployees(new Set());
+      setEmployeeToDelete(null);
+      setShowDeleteModal(false);
+      await fetchEmployees();
+      
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error(
+        error.response?.data?.message || 
+        'Failed to delete employees. Please try again.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const cancelDeletion = () => {
+    setShowDeleteModal(false);
+    setEmployeeToDelete(null);
+    // Keep selectedEmployees as is for bulk operations, only reset if individual delete
+    if (employeeToDelete) {
+      setSelectedEmployees(new Set());
+    }
+  };
+
+  // Helper functions for delete modal
+  const getSelectedEmployeeNames = () => {
+    if (employeeToDelete) {
+      return [employeeToDelete.fullName];
+    }
+    return employees
+      .filter(emp => selectedEmployees.has(emp.userID))
+      .map(emp => emp.fullName);
+  };
+
+  // Individual employee action handlers
+  const toggleDropdown = (employeeId) => {
+    setOpenDropdownId(openDropdownId === employeeId ? null : employeeId);
+  };
+
+  const handleDeleteSingleEmployee = (employee) => {
+    setEmployeeToDelete(employee);
+    setSelectedEmployees(new Set([employee.userID]));
+    setOpenDropdownId(null);
+    setShowDeleteModal(true);
+  };
+
+  const handleEmployeeAction = (employeeId, action) => {
+    if (action === 'menu') {
+      toggleDropdown(employeeId);
+    } else {
+      // Future actions can be added here
+      alert(`Action "${action}" for employee ${employeeId} - Feature coming soon!`);
+    }
+  };
+
+  // Close dropdown when clicking outside
+  const handleClickOutside = (event) => {
+    if (!event.target.closest('.employee-dropdown')) {
+      setOpenDropdownId(null);
+    }
+  };
+
+  React.useEffect(() => {
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
   if (loading && employees.length === 0) {
     return (
@@ -170,7 +302,28 @@ const EmployeeManagement = () => {
           </p>
         </div>
         
-        {/* Employee actions removed - focusing on display and CSV import only */}
+        {/* Employee Deletion Actions */}
+        <div className="flex items-center space-x-3">
+          {selectedEmployees.size > 0 && (
+            <button
+              onClick={handleDeleteSelected}
+              className="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-red-700 transition-colors"
+            >
+              <TrashIcon className="w-4 h-4 mr-2" />
+              Delete Selected ({selectedEmployees.size})
+            </button>
+          )}
+          
+          {employees.length > 0 && (
+            <button
+              onClick={handleDeleteAll}
+              className="inline-flex items-center px-4 py-2 border border-red-600 rounded-md text-sm font-medium text-red-400 bg-transparent hover:bg-red-600 hover:text-white transition-colors"
+            >
+              <TrashIcon className="w-4 h-4 mr-2" />
+              Delete All
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filters */}
@@ -277,6 +430,14 @@ const EmployeeManagement = () => {
             <table className="min-w-full divide-y divide-gray-700">
               <thead className="bg-[#1a1a1a]">
                 <tr>
+                  <th className="px-6 py-3 text-left">
+                    <input
+                      type="checkbox"
+                      checked={employees.length > 0 && selectedEmployees.size === employees.length}
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 bg-gray-700 rounded"
+                    />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
                     Employee
                   </th>
@@ -303,6 +464,15 @@ const EmployeeManagement = () => {
               <tbody className="bg-[#2a2a2a] divide-y divide-gray-700">
                 {employees.map((employee) => (
                   <tr key={employee.userID} className="hover:bg-[#3a3a3a] transition-colors">
+                    {/* Checkbox */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <input
+                        type="checkbox"
+                        checked={selectedEmployees.has(employee.userID)}
+                        onChange={() => handleSelectEmployee(employee.userID)}
+                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 bg-gray-700 rounded"
+                      />
+                    </td>
                     {/* Employee Info */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
@@ -351,7 +521,7 @@ const EmployeeManagement = () => {
                     
                     {/* Actions */}
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="relative">
+                      <div className="relative employee-dropdown">
                         <button
                           onClick={() => handleEmployeeAction(employee.userID, 'menu')}
                           className="text-gray-400 hover:text-white p-1 rounded-full hover:bg-gray-600 transition-colors"
@@ -359,6 +529,34 @@ const EmployeeManagement = () => {
                         >
                           <EllipsisVerticalIcon className="w-5 h-5" />
                         </button>
+
+                        {/* Dropdown Menu */}
+                        {openDropdownId === employee.userID && (
+                          <div className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] rounded-md shadow-lg border border-gray-600 z-10">
+                            <div className="py-1">
+                              <button
+                                onClick={() => handleDeleteSingleEmployee(employee)}
+                                className="flex items-center w-full px-4 py-2 text-sm text-red-400 hover:bg-red-600/20 hover:text-red-300 transition-colors"
+                              >
+                                <TrashIcon className="w-4 h-4 mr-3" />
+                                Delete Employee
+                              </button>
+                              
+                              {/* Future actions can be added here */}
+                              <div className="border-t border-gray-600 my-1"></div>
+                              <button
+                                onClick={() => {
+                                  setOpenDropdownId(null);
+                                  alert(`View ${employee.fullName} details - Feature coming soon!`);
+                                }}
+                                className="flex items-center w-full px-4 py-2 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-300 transition-colors"
+                              >
+                                <UserIcon className="w-4 h-4 mr-3" />
+                                View Details
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -368,6 +566,16 @@ const EmployeeManagement = () => {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={cancelDeletion}
+        onConfirm={confirmDeletion}
+        employeeCount={selectedEmployees.size}
+        employeeNames={getSelectedEmployeeNames()}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };
