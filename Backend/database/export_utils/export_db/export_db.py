@@ -7,7 +7,7 @@ from pymongo import MongoClient
 
 #export mongodb collections to JSON or CSV files
 def export_database(db_name="ctrp_db", export_format="json"):
-    client = MongoClient("mongodb://127.0.0.1:8000/")
+    client = MongoClient("mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/")
     db = client[db_name]
 
     #create export directory
