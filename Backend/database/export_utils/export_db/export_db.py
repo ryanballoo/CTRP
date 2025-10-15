@@ -5,6 +5,12 @@ import csv
 from datetime import datetime
 from pymongo import MongoClient 
 
+#small JSON converter function 
+def json_converter(obj):
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    raise TypeError(f"Type {type(obj)} not seralizable")
+
 #export mongodb collections to JSON or CSV files
 def export_database(db_name="ctrp_db", export_format="json"):
     client = MongoClient("mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/")
@@ -30,7 +36,7 @@ def export_database(db_name="ctrp_db", export_format="json"):
             for d in data:
                 d["_id"] = str(d["_id"]) #convert object ID to string 
             with open(file_path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=4)
+                json.dump(data, f, indent=4, default=json_converter)
             print(f"Exported {collection_name} to {file_path}")
 
         #export to CSV
