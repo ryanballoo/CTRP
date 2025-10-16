@@ -25,30 +25,62 @@ function AdminSettings() {
     setShowDeleteModal(true);
   };
 
-  const confirmDeleteAccount = async () => {
+  const confirmDeleteAccount = async (confirmationText) => {
     try {
       setIsDeletingAccount(true);
       
-      await deleteAdminAccount();
+      const response = await deleteAdminAccount(confirmationText);
       
-      // Success - show toast and redirect
-      toast.success('Admin account deleted successfully. Redirecting...');
+      // Handle detailed backend response
+      if (response.data) {
+        const { cleanup_summary } = response.data;
+        
+        // Success message with details
+        let successMessage = 'Admin account deleted successfully. Redirecting...';
+        if (cleanup_summary) {
+          const employeeCount = cleanup_summary.organization_employees_deleted || 0;
+          if (employeeCount > 0) {
+            successMessage = `Admin account and ${employeeCount} employee accounts deleted successfully. Redirecting...`;
+          }
+        }
+        
+        toast.success(successMessage);
+      } else {
+        // Fallback success message
+        toast.success('Admin account deleted successfully. Redirecting...');
+      }
       
       // Clear any stored authentication data
       localStorage.clear();
       sessionStorage.clear();
       
-      // Redirect to goodbye page after a brief delay
+      // Redirect to login/landing page after a brief delay
       setTimeout(() => {
-        navigate('/signup', { replace: true });
+        navigate('/', { replace: true });
       }, 2000);
       
     } catch (error) {
       console.error('Delete admin account error:', error);
-      toast.error(
-        error.response?.data?.message || 
-        'Failed to delete admin account. Please try again.'
-      );
+      
+      // Enhanced error handling for backend validation errors
+      let errorMessage = 'Failed to delete admin account. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.details) {
+          // Handle validation errors from backend
+          if (errorData.details.confirmation) {
+            errorMessage = 'Invalid confirmation text. Please type "DELETE_MY_ACCOUNT" exactly.';
+          }
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (errorData.error) {
+          errorMessage = errorData.error;
+        }
+      }
+      
+      toast.error(errorMessage);
       setIsDeletingAccount(false);
     }
   };
