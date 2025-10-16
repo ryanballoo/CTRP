@@ -1,0 +1,11 @@
+[
+    {
+        "_id": "68bed230293623ff2a77cde8",
+        "responseID": "UR-001",
+        "userID": "USR-002",
+        "simulationID": "SIM-001",
+        "response": "CLICKED",
+        "time": "2025-09-08T12:57:12.452000",
+        "ipAddress": "192.168.1.10"
+    }
+]

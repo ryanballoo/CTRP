@@ -1,0 +1,9 @@
+[
+    {
+        "_id": "68c18b2f8ce97481cdb7d3b3",
+        "contentID": "CNT-001",
+        "type": "VIDEO",
+        "filePath": "https://storage.example.com/training/video1.mp4",
+        "uploadedBy": "ADMIN-001"
+    }
+]

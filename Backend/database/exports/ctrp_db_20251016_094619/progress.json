@@ -1,0 +1,16 @@
+[
+    {
+        "_id": "68c010ddb0f7c3df41237c77",
+        "progressID": "PR-001",
+        "userID": "USR-001",
+        "completeModules": [
+            "MOD-101",
+            "MOD-102"
+        ],
+        "incompleteModules": [
+            "MOD-103"
+        ],
+        "status": false,
+        "feedback": "Good progress, needs improvement on phishing awareness"
+    }
+]

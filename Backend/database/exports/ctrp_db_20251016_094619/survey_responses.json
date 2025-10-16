@@ -1,0 +1,55 @@
+[
+    {
+        "_id": "68dab30d67a3a6e35d5b77ae",
+        "organizationName": "CyberNest",
+        "industryType": "Technology",
+        "numEmployees": 180,
+        "location": "Dubai, UAE",
+        "trainingFrequency": "Quarterly",
+        "dedicatedSecurityTeam": "Yes",
+        "securityTools": [
+            "Firewalls",
+            "Antivirus",
+            "SIEM"
+        ],
+        "incidentLast12Months": "No",
+        "username": "admin@123.com",
+        "userID": "USR-001"
+    },
+    {
+        "_id": "68e3b8650735d8ecd780cadd",
+        "organizationName": "Curtin University Dubai",
+        "industryType": "Education",
+        "numEmployees": 200,
+        "location": "United Arab Emirates",
+        "trainingFrequency": "never",
+        "dedicatedSecurityTeam": "Yes",
+        "securityTools": [
+            "firewalls",
+            "antivirus",
+            "endpoint security"
+        ],
+        "incidentLast12Months": "No",
+        "username": "ryanballoo",
+        "userID": "USR-054ED61B4F93",
+        "organizationID": "ORG-4C6DCBD105"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc82",
+        "organizationName": "Test Corp",
+        "industryType": "Technology",
+        "numEmployees": 100,
+        "location": "New York",
+        "trainingFrequency": "quarterly",
+        "dedicatedSecurityTeam": "Yes",
+        "securityTools": [
+            "antivirus",
+            "firewall",
+            "backup"
+        ],
+        "incidentLast12Months": "No",
+        "username": "admintestuser",
+        "userID": "USR-A4E75A26BA8B",
+        "organizationID": "ORG-C3CC08B9A2"
+    }
+]
