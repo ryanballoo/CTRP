@@ -13,7 +13,7 @@ const AdminAccountDeleteModal = ({
   isDeleting = false 
 }) => {
   const [confirmationText, setConfirmationText] = useState('');
-  const requiredText = 'Delete Account';
+  const requiredText = 'DELETE_MY_ACCOUNT'; // Must match backend requirement
   const isConfirmationValid = confirmationText === requiredText;
 
   const handleTextChange = (e) => {
@@ -22,7 +22,7 @@ const AdminAccountDeleteModal = ({
 
   const handleConfirm = () => {
     if (isConfirmationValid) {
-      onConfirm();
+      onConfirm(confirmationText); // Pass confirmation text to parent
     }
   };
 
