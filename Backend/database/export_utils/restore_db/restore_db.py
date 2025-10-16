@@ -16,6 +16,7 @@ def restore_database(backup_path, db_name="ctrp_db", uri="mongodb+srv://cybernes
     if backup_path.endswith(db_name):
         backup_path = os.path.dirname(backup_path)
 
+    uri = uri.rstrip('/')
     timestamp = datetime.datetime.utcnow()
     command = [
         "mongorestore",
