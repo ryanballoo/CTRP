@@ -103,6 +103,31 @@ def deleteSimulation(simulationID: str) -> bool:
     result = db[collectionName].delete_one({"simulationID": simulationID})
     return result.deleted_count > 0 
 
+#----Bulk Delete Functions for User/Organization Cleanup-----
+def delete_simulations_by_user(userID: str) -> int:
+    """Delete all simulations for a specific user"""
+    if db is None:
+        print("Database connection is None, cannot delete simulations by user")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"userID": userID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting simulations for user {userID}: {e}")
+        return 0
+
+def delete_simulations_by_organization(organizationID: str) -> int:
+    """Delete all simulations for a specific organization"""
+    if db is None:
+        print("Database connection is None, cannot delete simulations by organization")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"organizationID": organizationID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting simulations for organization {organizationID}: {e}")
+        return 0 
+
 #run for testing 
 if __name__ == "__main__":
     if db is None:

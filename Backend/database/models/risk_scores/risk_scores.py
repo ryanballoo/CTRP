@@ -163,6 +163,31 @@ def delete_risk(riskID: str) -> bool:
         print(f"Error deleting risk: {e}")
         return False
 
+#----Bulk Delete Functions for User/Organization Cleanup-----
+def delete_risks_by_user(userID: str) -> int:
+    """Delete all risk scores for a specific user"""
+    if db is None:
+        print("Database connection is None, cannot delete risks by user")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"userID": userID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting risks for user {userID}: {e}")
+        return 0
+
+def delete_risks_by_organization(organizationID: str) -> int:
+    """Delete all risk scores for a specific organization"""
+    if db is None:
+        print("Database connection is None, cannot delete risks by organization")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"organizationID": organizationID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting risks for organization {organizationID}: {e}")
+        return 0
+
 # Helper function for consistent naming with API usage
 def create_risk_score(riskID: str, userID: str, simulationID: str, department: str, score: float, riskLevel: str, flagged: bool) -> str:
     """Alias for create_riskScore with consistent snake_case naming"""
