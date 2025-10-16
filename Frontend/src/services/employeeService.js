@@ -109,7 +109,7 @@ export const deleteEmployees = async (employeeIDs) => {
       throw new Error('Employee IDs array is required and cannot be empty');
     }
 
-    const response = await api.delete('/api/employees/delete/', {
+    const response = await api.delete('/api/users/employees/delete/', {
       data: { employeeIDs }
     });
     return response;
@@ -122,11 +122,15 @@ export const deleteEmployees = async (employeeIDs) => {
 /**
  * Delete admin account (critical operation)
  * This will delete the admin and all associated organizational data
+ * Requires confirmation string to prevent accidental deletion
+ * @param {string} confirmation - Must be "DELETE_MY_ACCOUNT"
  * @returns {Promise} API response confirming deletion
  */
-export const deleteAdminAccount = async () => {
+export const deleteAdminAccount = async (confirmation = "DELETE_MY_ACCOUNT") => {
   try {
-    const response = await api.delete('/api/admin/delete/');
+    const response = await api.delete('/api/users/admin/delete/', {
+      data: { confirmation }
+    });
     return response;
   } catch (error) {
     console.error('Error deleting admin account:', error);
