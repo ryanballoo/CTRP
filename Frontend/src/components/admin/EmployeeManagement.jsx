@@ -199,17 +199,34 @@ const EmployeeManagement = () => {
       setIsDeleting(true);
       const employeeIDs = Array.from(selectedEmployees);
       
-      await deleteEmployees(employeeIDs);
+      const response = await deleteEmployees(employeeIDs);
       
-      // Success - show toast and refresh data
-      const isIndividualDelete = employeeToDelete !== null;
-      const successMessage = isIndividualDelete
-        ? `Employee "${employeeToDelete.fullName}" deleted successfully`
-        : selectedEmployees.size === 1 
-          ? 'Employee deleted successfully' 
-          : `${selectedEmployees.size} employees deleted successfully`;
-      
-      toast.success(successMessage);
+      // Handle detailed backend response
+      if (response.data) {
+        const { summary, failed_deletions } = response.data;
+        
+        if (summary) {
+          // Success message based on backend summary
+          const isIndividualDelete = employeeToDelete !== null;
+          const successMessage = isIndividualDelete
+            ? `Employee "${employeeToDelete.firstName} ${employeeToDelete.lastName}" deleted successfully`
+            : summary.successful_deletions === 1 
+              ? 'Employee deleted successfully' 
+              : `${summary.successful_deletions} employees deleted successfully`;
+          
+          toast.success(successMessage);
+          
+          // Show warnings for failed deletions if any
+          if (failed_deletions && failed_deletions.length > 0) {
+            failed_deletions.forEach(failed => {
+              toast.error(`Failed to delete ${failed.name}: ${failed.error}`);
+            });
+          }
+        } else {
+          // Fallback success message
+          toast.success('Deletion completed successfully');
+        }
+      }
       
       // Clear selection and refresh employee list
       setSelectedEmployees(new Set());
@@ -219,10 +236,27 @@ const EmployeeManagement = () => {
       
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error(
-        error.response?.data?.message || 
-        'Failed to delete employees. Please try again.'
-      );
+      
+      // Enhanced error handling for backend validation errors
+      let errorMessage = 'Failed to delete employees. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.validation_errors) {
+          // Handle validation errors from backend
+          const validationMessages = errorData.validation_errors
+            .map(err => `${err.employeeID}: ${err.error}`)
+            .join(', ');
+          errorMessage = `Validation failed: ${validationMessages}`;
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (errorData.error) {
+          errorMessage = errorData.error;
+        }
+      }
+      
+      toast.error(errorMessage);
     } finally {
       setIsDeleting(false);
     }
