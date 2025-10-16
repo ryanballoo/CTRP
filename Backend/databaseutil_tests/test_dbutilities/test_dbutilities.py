@@ -35,7 +35,7 @@ class ExportUtilityTests(SimpleTestCase):
 class RestoreUtilityTests(SimpleTestCase):
         def test_restore_runs_without_error(self):
             try:
-                restore_database("database/backups/backup_20251014_150940", db_name="ctrp_db")
+                restore_database("database/backups/backup_20251016_134617/ctrp_db", db_name="ctrp_db")
                 success = True
             except Exception as e:
                 print("Restore failed:", e)
