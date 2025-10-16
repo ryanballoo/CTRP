@@ -1,0 +1,14 @@
+[
+    {
+        "_id": "68c7b34078c08728c33a0de6",
+        "user_id": "user-123",
+        "encrypted_field": "4vzQpADyyd6kk4O+dpwrrmknOxOr93SXAYn7jw9t8XMthHViip3qkGxv4Zy5wEkC3s8=",
+        "enc_nonce": "itwo5pbr5RiAAaH8"
+    },
+    {
+        "_id": "68c7b5bb037f276aecb52a8f",
+        "user_id": "user-123",
+        "encrypted_field": "ZLTU1EJr6Nr7bXSa0POXTiwwPjfP0LA1Y04Zdmr38V6NEBvf380FIz/tUiLG0/HTjBI=",
+        "enc_nonce": "R8JlgG9P+4Wb6Lzv"
+    }
+]

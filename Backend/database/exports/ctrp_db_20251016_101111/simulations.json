@@ -1,0 +1,12 @@
+[
+    {
+        "_id": "68ba98c57c6579f29e76ddb5",
+        "simulationID": "SIM-001",
+        "type": "Phishing"
+    },
+    {
+        "_id": "68d40886cc8ddbdc1d79936e",
+        "simulationID": null,
+        "type": null
+    }
+]

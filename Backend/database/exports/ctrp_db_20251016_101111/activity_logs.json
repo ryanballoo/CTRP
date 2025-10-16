@@ -1,0 +1,2747 @@
+[
+    {
+        "_id": "68c037092a91ab0b77f089fd",
+        "logID": "LOG-001",
+        "userID": "USR-001",
+        "method": "POST",
+        "ipAddress": "192.168.1.15",
+        "timestamp": "2025-09-09T14:17:45.243000",
+        "endpoint": "/api/simulations/assign"
+    },
+    {
+        "_id": "68d7f73579428678bda2a475",
+        "logID": "LOG-1758969589.666937",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T14:39:49.666000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d7f73e79428678bda2a476",
+        "logID": "LOG-1758969598.092254",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T14:39:58.092000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d7fe9979428678bda2a477",
+        "logID": "LOG-1758971481.247353",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T15:11:21.247000",
+        "endpoint": "/api/users/register/"
+    },
+    {
+        "_id": "68d7fee779428678bda2a478",
+        "logID": "LOG-1758971559.608626",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T15:12:39.608000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d7ff5479428678bda2a479",
+        "logID": "LOG-1758971668.108862",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T15:14:28.108000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d830fe2bec122b5cb61a30",
+        "logID": "LOG-1758984382.236259",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:46:22.236000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d831342bec122b5cb61a31",
+        "logID": "LOG-1758984436.832459",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:47:16.832000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d831372bec122b5cb61a32",
+        "logID": "LOG-1758984439.972096",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:47:19.972000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d832776f70c55c5879854c",
+        "logID": "LOG-1758984759.803043",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:52:39.803000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833766f70c55c5879854d",
+        "logID": "LOG-1758985014.005982",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:56:54.005000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833b779428678bda2a47a",
+        "logID": "LOG-1758985079.896795",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:57:59.896000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833cf6f70c55c5879854e",
+        "logID": "LOG-1758985103.408112",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:58:23.408000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833dd79428678bda2a47b",
+        "logID": "LOG-1758985117.702789",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:58:37.702000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833e86f70c55c5879854f",
+        "logID": "LOG-1758985128.250132",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:58:48.250000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d833f76f70c55c58798550",
+        "logID": "LOG-1758985143.255711",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:59:03.255000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d8342e6f70c55c58798551",
+        "logID": "LOG-1758985198.678542",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-27T18:59:58.678000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d9408544f3200683522146",
+        "logID": "LOG-1759053893.353205",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-28T14:04:53.353000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d940aa44f3200683522147",
+        "logID": "LOG-1759053930.854209",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-28T14:05:30.854000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68d942de5b2d3fae6a5d5526",
+        "logID": "LOG-1759054494.747913",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-28T14:14:54.747000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68da74591407dda2f6fea17b",
+        "logID": "LOG-1759132697.243359",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-09-29T11:58:17.243000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68de239afb9a4a19f45a9675",
+        "logID": "LOG-1759374170.752941",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:02:50.752000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68de23b7fb9a4a19f45a9676",
+        "logID": "LOG-1759374199.724185",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:03:19.724000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68de25f283591c827f4a2f22",
+        "logID": "LOG-1759374770.784534",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:12:50.784000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68de25f283591c827f4a2f23",
+        "logID": "LOG-1759374770.863248",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:12:50.863000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68de25f283591c827f4a2f24",
+        "logID": "LOG-1759374770.93023",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:12:50.930000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68de2683b4d5d86cff589570",
+        "logID": "LOG-1759374915.408929",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:15:15.408000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68de2989408ee3eeb71d63ac",
+        "logID": "LOG-1759375689.388235",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-02T07:28:09.388000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dfad3c012ba9c809476f3b",
+        "logID": "LOG-1759474940.202992",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:02:20.202000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dfad73012ba9c809476f3c",
+        "logID": "LOG-1759474995.077188",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:03:15.077000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dfb0c351abbb92981939ff",
+        "logID": "LOG-1759475843.215311",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:17:23.215000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dfb2d151abbb9298193a03",
+        "logID": "LOG-1759476369.201129",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:26:09.201000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dfb2f751abbb9298193a07",
+        "logID": "LOG-1759476407.362004",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:26:47.362000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb499d98f80930218edbe",
+        "logID": "LOG-1759476825.915713",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:33:45.915000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb499d98f80930218edbf",
+        "logID": "LOG-1759476825.998856",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:33:45.998000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb49ad98f80930218edc0",
+        "logID": "LOG-1759476826.062761",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:33:46.062000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb7f99304ec6a062d51c7",
+        "logID": "LOG-1759477689.993494",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:48:09.993000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb7fa9304ec6a062d51c8",
+        "logID": "LOG-1759477690.080914",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:48:10.080000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb7fa9304ec6a062d51c9",
+        "logID": "LOG-1759477690.133754",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:48:10.133000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb8bbfb38dc9185a02f73",
+        "logID": "LOG-1759477883.074548",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:51:23.074000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb8bbfb38dc9185a02f74",
+        "logID": "LOG-1759477883.217307",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:51:23.217000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfb8bbfb38dc9185a02f75",
+        "logID": "LOG-1759477883.264872",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T11:51:23.264000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc400cf1b39eb9b4a68e1",
+        "logID": "LOG-1759480768.651711",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:39:28.651000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc400cf1b39eb9b4a68e2",
+        "logID": "LOG-1759480768.8051",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:39:28.805000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc400cf1b39eb9b4a68e3",
+        "logID": "LOG-1759480768.84199",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:39:28.841000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc68193a92cc482ac5319",
+        "logID": "LOG-1759481409.274924",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:50:09.274000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc68193a92cc482ac531a",
+        "logID": "LOG-1759481409.433508",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:50:09.433000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc68193a92cc482ac531b",
+        "logID": "LOG-1759481409.481728",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:50:09.481000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc6fa5fa82e7216f5d468",
+        "logID": "LOG-1759481530.609789",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:52:10.609000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc6fa5fa82e7216f5d469",
+        "logID": "LOG-1759481530.773218",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:52:10.773000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfc6fa5fa82e7216f5d46a",
+        "logID": "LOG-1759481530.824568",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T12:52:10.824000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfce00521d1c7612977c7b",
+        "logID": "LOG-1759483328.515383",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:22:08.515000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfce00521d1c7612977c7c",
+        "logID": "LOG-1759483328.666667",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:22:08.666000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfce00521d1c7612977c7d",
+        "logID": "LOG-1759483328.729753",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:22:08.729000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfcedd34e7e4ae2c61d835",
+        "logID": "LOG-1759483549.492139",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:25:49.492000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfcedd34e7e4ae2c61d836",
+        "logID": "LOG-1759483549.645176",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:25:49.645000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfcedd34e7e4ae2c61d837",
+        "logID": "LOG-1759483549.692347",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:25:49.692000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd08412b54f5d41ce9143",
+        "logID": "LOG-1759483972.935899",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:32:52.935000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd08512b54f5d41ce9144",
+        "logID": "LOG-1759483973.094451",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:32:53.094000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd08512b54f5d41ce9145",
+        "logID": "LOG-1759483973.141862",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:32:53.141000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd159fcf87bbd1c5a44fb",
+        "logID": "LOG-1759484185.613077",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:36:25.613000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd159fcf87bbd1c5a44fc",
+        "logID": "LOG-1759484185.788991",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:36:25.788000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd159fcf87bbd1c5a44fd",
+        "logID": "LOG-1759484185.834776",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:36:25.834000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd3e387b5feb5a2873826",
+        "logID": "LOG-1759484835.560489",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:47:15.560000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd3e387b5feb5a2873827",
+        "logID": "LOG-1759484835.703208",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:47:15.703000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd3e387b5feb5a2873828",
+        "logID": "LOG-1759484835.766581",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:47:15.766000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd41503cadbc6d6069340",
+        "logID": "LOG-1759484885.541867",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:48:05.541000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd41503cadbc6d6069341",
+        "logID": "LOG-1759484885.68415",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:48:05.684000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd41503cadbc6d6069342",
+        "logID": "LOG-1759484885.747911",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:48:05.747000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd464ae466084b10791ec",
+        "logID": "LOG-1759484964.33557",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:49:24.335000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd464ae466084b10791ed",
+        "logID": "LOG-1759484964.498279",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:49:24.498000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dfd464ae466084b10791ee",
+        "logID": "LOG-1759484964.544244",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T13:49:24.544000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68dff9fbf90c9b4a6e27171c",
+        "logID": "LOG-1759494587.827537",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T16:29:47.827000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68dffa09f90c9b4a6e27171d",
+        "logID": "LOG-1759494601.390679",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T16:30:01.390000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e03eb0546a7fd9f9ef79ad",
+        "logID": "LOG-1759512176.942522",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T21:22:56.942000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e03f4e79a762b3f302e894",
+        "logID": "LOG-1759512334.013998",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T21:25:34.013000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e0404f97a00e7a7abad33a",
+        "logID": "LOG-1759512591.467582",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-03T21:29:51.467000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e1203aa30829ff65150162",
+        "logID": "LOG-1759569914.473064",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-04T13:25:14.473000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e12127a30829ff65150163",
+        "logID": "LOG-1759570151.762218",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-04T13:29:11.762000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e130785342a8e38f0996f9",
+        "logID": "LOG-1759574072.121697",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-04T14:34:32.121000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e23684a56db0345986f6cb",
+        "logID": "LOG-1759641156.729722",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-05T09:12:36.729000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e238c5a56db0345986f6cc",
+        "logID": "LOG-1759641733.863077",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-05T09:22:13.863000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e39c9a43d893dae184449b",
+        "logID": "LOG-1759732826.228437",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T10:40:26.228000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e39ee943d893dae184449c",
+        "logID": "LOG-1759733417.507873",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T10:50:17.507000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3a124fc4e8c6e2cf05f3d",
+        "logID": "LOG-1759733988.64212",
+        "userID": "USR-EDB3C356C094",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T10:59:48.642000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3a1d8273a3d2e7c19f3b3",
+        "logID": "LOG-1759734168.893581",
+        "userID": "USR-EDB3C356C094",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:02:48.893000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3a79e1f262ff79568a85b",
+        "logID": "LOG-1759735646.970473",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:27:26.970000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3a7ba1f262ff79568a85c",
+        "logID": "LOG-1759735674.234536",
+        "userID": "USR-EDB3C356C094",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:27:54.234000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3a8a59e5327bc867cce13",
+        "logID": "LOG-1759735909.360048",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:31:49.360000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3a8b49e5327bc867cce14",
+        "logID": "LOG-1759735924.845626",
+        "userID": "USR-EDB3C356C094",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:32:04.845000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3a9224966abd8ae5c2042",
+        "logID": "LOG-1759736034.180423",
+        "userID": "USR-EDB3C356C094",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:33:54.180000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3a9c54966abd8ae5c2047",
+        "logID": "LOG-1759736197.116373",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T11:36:37.116000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3b80d0735d8ecd780cada",
+        "logID": "LOG-1759739853.075632",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:37:33.075000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3b8650735d8ecd780cadb",
+        "logID": "LOG-1759739941.480844",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:39:01.480000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e3ba1d95541122b1bffc99",
+        "logID": "LOG-1759740381.555203",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:46:21.555000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3ba3195541122b1bffc9a",
+        "logID": "LOG-1759740401.674876",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:46:41.674000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e3baa595541122b1bffc9f",
+        "logID": "LOG-1759740517.620693",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:48:37.620000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3babd95541122b1bffca0",
+        "logID": "LOG-1759740541.293611",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T12:49:01.293000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e3fb6ce9f645047450e9da",
+        "logID": "LOG-1759757100.774346",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T17:25:00.774000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e407149619d3845adbe973",
+        "logID": "LOG-1759760084.521365",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T18:14:44.521000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e407409619d3845adbe974",
+        "logID": "LOG-1759760128.968449",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T18:15:28.968000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e4079d9619d3845adbe979",
+        "logID": "LOG-1759760221.671175",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T18:17:01.671000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e41addd2c714693e5b54c6",
+        "logID": "LOG-1759765149.603819",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T19:39:09.603000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e433a1328c1b4d31a8cec1",
+        "logID": "LOG-1759771489.113072",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T21:24:49.113000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e433a3328c1b4d31a8cec2",
+        "logID": "LOG-1759771491.285848",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T21:24:51.285000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e433a3328c1b4d31a8cec3",
+        "logID": "LOG-1759771491.627299",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T21:24:51.627000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e43403328c1b4d31a8cec4",
+        "logID": "LOG-1759771587.993217",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-06T21:26:27.993000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e4db51e33e223935d4190c",
+        "logID": "LOG-1759814417.967531",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T09:20:17.967000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e4db93e33e223935d4190d",
+        "logID": "LOG-1759814483.461777",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T09:21:23.461000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e4dd09e33e223935d4190e",
+        "logID": "LOG-1759814857.426734",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T09:27:37.426000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e4ddf90823563a35a7431b",
+        "logID": "SYSLOG-20251007_133136",
+        "userID": null,
+        "method": "BACKUP_ERROR",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T09:31:37.119000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68e535d61880ce40ec0d29af",
+        "logID": "LOG-1759837590.793635",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T15:46:30.793000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e53720e311026db5d5fc7f",
+        "logID": "LOG-1759837920.244215",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-07T15:52:00.244000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd92",
+        "logID": "LOG-1759916918.080435",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.080000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd93",
+        "logID": "LOG-1759916918.175496",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.175000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd94",
+        "logID": "LOG-1759916918.204381",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.204000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd95",
+        "logID": "LOG-1759916918.274206",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.274000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd96",
+        "logID": "LOG-1759916918.303642",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.303000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd97",
+        "logID": "LOG-1759916918.374732",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.374000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd98",
+        "logID": "LOG-1759916918.404387",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.404000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd99",
+        "logID": "LOG-1759916918.432901",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.432000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9a",
+        "logID": "LOG-1759916918.503514",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.503000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9b",
+        "logID": "LOG-1759916918.56802",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.568000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9c",
+        "logID": "LOG-1759916918.595494",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.595000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9d",
+        "logID": "LOG-1759916918.668037",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.668000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9e",
+        "logID": "LOG-1759916918.733586",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.733000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcd9f",
+        "logID": "LOG-1759916918.802641",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.802000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcda0",
+        "logID": "LOG-1759916918.872437",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.872000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb674f29b0fdc9bcda1",
+        "logID": "LOG-1759916918.938708",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:38.938000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66bb874f29b0fdc9bcda2",
+        "logID": "LOG-1759916920.984219",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:40.984000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bb974f29b0fdc9bcda3",
+        "logID": "LOG-1759916921.197392",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:41.197000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bb974f29b0fdc9bcda4",
+        "logID": "LOG-1759916921.409261",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:41.409000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bba74f29b0fdc9bcda5",
+        "logID": "LOG-1759916922.61523",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:42.615000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbb74f29b0fdc9bcda6",
+        "logID": "LOG-1759916923.845281",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:43.845000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcda7",
+        "logID": "LOG-1759916924.095069",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.095000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcda8",
+        "logID": "LOG-1759916924.223413",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.223000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcda9",
+        "logID": "LOG-1759916924.350256",
+        "userID": null,
+        "method": "DELETE",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.350000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcdaa",
+        "logID": "LOG-1759916924.485303",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.485000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcdab",
+        "logID": "LOG-1759916924.698347",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.698000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcdac",
+        "logID": "LOG-1759916924.822797",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.822000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbc74f29b0fdc9bcdad",
+        "logID": "LOG-1759916924.952623",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:44.952000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdae",
+        "logID": "LOG-1759916925.129376",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.129000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdaf",
+        "logID": "LOG-1759916925.231617",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.231000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdb0",
+        "logID": "LOG-1759916925.406585",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.406000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdb1",
+        "logID": "LOG-1759916925.503784",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.503000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdb2",
+        "logID": "LOG-1759916925.609955",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.609000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdb3",
+        "logID": "LOG-1759916925.76939",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.769000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbd74f29b0fdc9bcdb4",
+        "logID": "LOG-1759916925.871687",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:45.871000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdb5",
+        "logID": "LOG-1759916926.038371",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.038000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdb6",
+        "logID": "LOG-1759916926.156365",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.156000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdb7",
+        "logID": "LOG-1759916926.385083",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.385000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdb8",
+        "logID": "LOG-1759916926.547206",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.547000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdb9",
+        "logID": "LOG-1759916926.64274",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.642000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdba",
+        "logID": "LOG-1759916926.745273",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.745000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bbe74f29b0fdc9bcdbb",
+        "logID": "LOG-1759916926.84992",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:46.849000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc074f29b0fdc9bcdbc",
+        "logID": "LOG-1759916928.057994",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:48.057000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc074f29b0fdc9bcdbd",
+        "logID": "LOG-1759916928.281669",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:48.281000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc074f29b0fdc9bcdbe",
+        "logID": "LOG-1759916928.500088",
+        "userID": null,
+        "method": "PUT",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:48.500000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc074f29b0fdc9bcdbf",
+        "logID": "LOG-1759916928.626836",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:48.626000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc074f29b0fdc9bcdc0",
+        "logID": "LOG-1759916928.841639",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:48.841000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc1",
+        "logID": "LOG-1759916929.063779",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.063000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc2",
+        "logID": "LOG-1759916929.244263",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.244000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc3",
+        "logID": "LOG-1759916929.35522",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.355000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc4",
+        "logID": "LOG-1759916929.451479",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.451000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc5",
+        "logID": "LOG-1759916929.680627",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.680000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66bc174f29b0fdc9bcdc6",
+        "logID": "LOG-1759916929.861376",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:48:49.861000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc80",
+        "logID": "LOG-1759917245.197704",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.197000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc84",
+        "logID": "LOG-1759917245.545668",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.545000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc85",
+        "logID": "LOG-1759917245.581168",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.581000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc86",
+        "logID": "LOG-1759917245.661302",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.661000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc87",
+        "logID": "LOG-1759917245.694947",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.694000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc88",
+        "logID": "LOG-1759917245.782534",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.782000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc89",
+        "logID": "LOG-1759917245.815186",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.815000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc8a",
+        "logID": "LOG-1759917245.848664",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.848000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc8b",
+        "logID": "LOG-1759917245.920501",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.920000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfdd6676d4c2fb6fc8c",
+        "logID": "LOG-1759917245.995008",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:05.995000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc8d",
+        "logID": "LOG-1759917246.02529",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.025000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc8e",
+        "logID": "LOG-1759917246.10248",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.102000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc8f",
+        "logID": "LOG-1759917246.181071",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.181000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc90",
+        "logID": "LOG-1759917246.272205",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.272000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc91",
+        "logID": "LOG-1759917246.358378",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.358000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e66cfed6676d4c2fb6fc92",
+        "logID": "LOG-1759917246.438288",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T13:54:06.438000",
+        "endpoint": "/api/users/admin-signup/"
+    },
+    {
+        "_id": "68e67dde336210fc73c4c49c",
+        "logID": "LOG-1759921566.836778",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T15:06:06.836000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e6ca1bc9d5e9bd7126c2c7",
+        "logID": "LOG-1759941083.803905",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T20:31:23.803000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e6ca2bc9d5e9bd7126c2c8",
+        "logID": "LOG-1759941099.849169",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-08T20:31:39.849000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e7840b1b98f85a3db4d022",
+        "logID": "LOG-1759988683.332686",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T09:44:43.332000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7872af7a0d3512aae61eb",
+        "logID": "LOG-1759989482.60209",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T09:58:02.602000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7874cf7a0d3512aae61ec",
+        "logID": "LOG-1759989516.137949",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T09:58:36.137000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e78786f7a0d3512aae61ed",
+        "logID": "LOG-1759989574.02095",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T09:59:34.020000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e787c6f7a0d3512aae61ee",
+        "logID": "LOG-1759989638.469381",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T10:00:38.469000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e79569f9cf9347829cb8c7",
+        "logID": "LOG-1759993129.89292",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T10:58:49.892000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e79592f9cf9347829cb8c8",
+        "logID": "LOG-1759993170.200361",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T10:59:30.200000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68e7cd297ef9df8a56b3c523",
+        "logID": "LOG-1760007401.821067",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T14:56:41.821000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7d749006246905a847e3a",
+        "logID": "LOG-1760009993.12636",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T15:39:53.126000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7d88b006246905a847e3b",
+        "logID": "LOG-1760010315.983961",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T15:45:15.983000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7dbc2006246905a847e3c",
+        "logID": "LOG-1760011138.183039",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T15:58:58.183000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7dbf0006246905a847e3d",
+        "logID": "LOG-1760011184.047561",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T15:59:44.047000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e7dc0a006246905a847e3e",
+        "logID": "LOG-1760011210.084363",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-09T16:00:10.084000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f52640746a6a57b76707",
+        "logID": "LOG-1760083174.681356",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T11:59:34.681000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f53440746a6a57b76708",
+        "logID": "LOG-1760083188.679971",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T11:59:48.679000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f57d40746a6a57b76709",
+        "logID": "LOG-1760083261.35865",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:01:01.358000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f5ad40746a6a57b7670a",
+        "logID": "LOG-1760083309.74192",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:01:49.741000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f61640746a6a57b7670b",
+        "logID": "LOG-1760083414.287201",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:03:34.287000",
+        "endpoint": "/admin/dashboard/"
+    },
+    {
+        "_id": "68e8f61640746a6a57b7670c",
+        "logID": "LOG-1760083414.360506",
+        "userID": null,
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:03:34.360000",
+        "endpoint": "/admin/login/"
+    },
+    {
+        "_id": "68e8f6be40746a6a57b7670d",
+        "logID": "LOG-1760083582.8061",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:06:22.806000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f7dcf9ee708641370a62",
+        "logID": "LOG-1760083868.213761",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:11:08.213000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f7e9f9ee708641370a63",
+        "logID": "LOG-1760083881.470319",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:11:21.470000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8f7faf9ee708641370a64",
+        "logID": "LOG-1760083898.275207",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:11:38.275000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8fedbe2cdb6db453c30bf",
+        "logID": "LOG-1760085659.247932",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:40:59.247000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e8ff00e2cdb6db453c30c0",
+        "logID": "LOG-1760085696.447432",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T12:41:36.447000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e9063552267b5b514cde34",
+        "logID": "LOG-1760087541.420084",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T13:12:21.420000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e9064252267b5b514cde35",
+        "logID": "LOG-1760087554.963603",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T13:12:34.963000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e92a5af4ae712eae06bb8f",
+        "logID": "LOG-1760096794.555767",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T15:46:34.555000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68e92a65f4ae712eae06bb90",
+        "logID": "LOG-1760096805.492941",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-10T15:46:45.492000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68ed1e24a74194aec628be8f",
+        "logID": "LOG-1760355812.239806",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T15:43:32.239000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3402bc3189bdaf19c544",
+        "logID": "LOG-1760361410.88126",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:16:50.881000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3407bc3189bdaf19c545",
+        "logID": "LOG-1760361415.951983",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:16:55.951000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed340bbc3189bdaf19c546",
+        "logID": "LOG-1760361419.603344",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:16:59.603000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed34f5d3f71d150ee18341",
+        "logID": "LOG-1760361653.976396",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:20:53.976000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed37dfc2ad7ebd963f940a",
+        "logID": "LOG-1760362399.583808",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:33:19.583000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed37e4c2ad7ebd963f940b",
+        "logID": "LOG-1760362404.840613",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:33:24.840000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed39eb62dabe80078564ea",
+        "logID": "LOG-1760362923.085733",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:42:03.085000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3b18a0582d5678c5f876",
+        "logID": "LOG-1760363224.263931",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:47:04.263000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3b3ba0582d5678c5f877",
+        "logID": "LOG-1760363259.680627",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:47:39.680000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3b41a0582d5678c5f878",
+        "logID": "LOG-1760363265.133064",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:47:45.133000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3b50a0582d5678c5f879",
+        "logID": "LOG-1760363280.937703",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:48:00.937000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3b54a0582d5678c5f87a",
+        "logID": "LOG-1760363284.60199",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:48:04.601000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3b58a0582d5678c5f87b",
+        "logID": "LOG-1760363288.357807",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:48:08.357000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3b59a0582d5678c5f87c",
+        "logID": "LOG-1760363289.651613",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:48:09.651000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3b5aa0582d5678c5f87d",
+        "logID": "LOG-1760363290.743635",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:48:10.743000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3c71252ffaf5246ae83b",
+        "logID": "LOG-1760363569.269126",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:52:49.269000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3c89252ffaf5246ae83c",
+        "logID": "LOG-1760363593.379142",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:53:13.379000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3d8f558480bd9d2d4104",
+        "logID": "LOG-1760363855.405324",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:35.405000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3d94558480bd9d2d4105",
+        "logID": "LOG-1760363860.610494",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:40.610000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3d98558480bd9d2d4106",
+        "logID": "LOG-1760363864.834185",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:44.834000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3d9c558480bd9d2d4107",
+        "logID": "LOG-1760363868.044873",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:48.044000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3d9d558480bd9d2d4108",
+        "logID": "LOG-1760363869.351847",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:49.351000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3d9e558480bd9d2d4109",
+        "logID": "LOG-1760363870.660266",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:50.660000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3da0558480bd9d2d410a",
+        "logID": "LOG-1760363872.140561",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:52.140000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3da1558480bd9d2d410b",
+        "logID": "LOG-1760363873.03761",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:53.037000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3da2558480bd9d2d410c",
+        "logID": "LOG-1760363874.578009",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:54.578000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3da3558480bd9d2d410d",
+        "logID": "LOG-1760363875.625984",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T17:57:55.625000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3f6bd84d9b59fc5ce1ab",
+        "logID": "LOG-1760364331.599447",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:05:31.599000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3f72d84d9b59fc5ce1ac",
+        "logID": "LOG-1760364338.166972",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:05:38.166000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3fe14fe033d3bd8281b7",
+        "logID": "LOG-1760364449.86831",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:29.868000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed3ff34fe033d3bd8281b8",
+        "logID": "LOG-1760364467.562433",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:47.562000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3ff54fe033d3bd8281b9",
+        "logID": "LOG-1760364469.604904",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:49.604000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3ff74fe033d3bd8281ba",
+        "logID": "LOG-1760364471.540726",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:51.540000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3ff94fe033d3bd8281bb",
+        "logID": "LOG-1760364473.314149",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:53.314000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed3ffa4fe033d3bd8281bc",
+        "logID": "LOG-1760364474.61245",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:07:54.612000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40044fe033d3bd8281bd",
+        "logID": "LOG-1760364484.171151",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:04.171000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40134fe033d3bd8281be",
+        "logID": "LOG-1760364499.736898",
+        "userID": "USR-054ED61B4F93",
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:19.736000",
+        "endpoint": "/api/users/import-employees/"
+    },
+    {
+        "_id": "68ed40234fe033d3bd8281bf",
+        "logID": "LOG-1760364515.923314",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:35.923000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40244fe033d3bd8281c0",
+        "logID": "LOG-1760364516.954377",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:36.954000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40264fe033d3bd8281c1",
+        "logID": "LOG-1760364518.910239",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:38.910000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40294fe033d3bd8281c2",
+        "logID": "LOG-1760364521.496624",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:41.496000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed402c4fe033d3bd8281c3",
+        "logID": "LOG-1760364524.147985",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:44.147000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed402e4fe033d3bd8281c4",
+        "logID": "LOG-1760364526.561141",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:46.561000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed40394fe033d3bd8281c5",
+        "logID": "LOG-1760364537.847162",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T18:08:57.847000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57c0ca04dceea031e25c",
+        "logID": "LOG-1760370560.200463",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:20.200000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ed57c7ca04dceea031e25d",
+        "logID": "LOG-1760370567.85386",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:27.853000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57cbca04dceea031e25e",
+        "logID": "LOG-1760370571.065654",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:31.065000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57cdca04dceea031e25f",
+        "logID": "LOG-1760370573.809881",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:33.809000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57cfca04dceea031e260",
+        "logID": "LOG-1760370575.258675",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:35.258000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57d0ca04dceea031e261",
+        "logID": "LOG-1760370576.288608",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:36.288000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57d3ca04dceea031e262",
+        "logID": "LOG-1760370579.66159",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:49:39.661000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57f1ca04dceea031e263",
+        "logID": "LOG-1760370609.507941",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:50:09.507000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ed57f3ca04dceea031e264",
+        "logID": "LOG-1760370611.087908",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-13T19:50:11.087000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edebd779c5e974f090bfcd",
+        "logID": "LOG-1760408471.441409",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:21:11.441000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68edebdd79c5e974f090bfce",
+        "logID": "LOG-1760408477.175201",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:21:17.175000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edebe379c5e974f090bfcf",
+        "logID": "LOG-1760408483.346821",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:21:23.346000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edecbd79c5e974f090bfd0",
+        "logID": "LOG-1760408701.867584",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:25:01.867000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edeccb79c5e974f090bfd1",
+        "logID": "LOG-1760408715.986754",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:25:15.986000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68eded0679c5e974f090bfd2",
+        "logID": "LOG-1760408774.096854",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:26:14.096000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68eded3779c5e974f090bfd3",
+        "logID": "LOG-1760408823.997345",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:27:03.997000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edf109e2b9257f888c914d",
+        "logID": "LOG-1760409801.286037",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:43:21.286000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68edf114e2b9257f888c914e",
+        "logID": "LOG-1760409812.898939",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T06:43:32.898000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68edfa3bea187a3414bde9ba",
+        "logID": "LOG-1760412155.33975",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T07:22:35.339000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ee273ac91b8cc9e9c6933d",
+        "logID": "SYSLOG-20251014_143433",
+        "userID": null,
+        "method": "BACKUP_ERROR",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T10:34:34.049000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68ee2f76aa71fdee849bfcc8",
+        "logID": "SYSLOG-20251014_150940",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T11:09:42.488000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68eea46df036493dac566454",
+        "logID": "SYSLOG-20251014_232843",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-14T19:28:45.580000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68ef724169890053e555eacf",
+        "logID": "LOG-1760508417.356785",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:06:57.356000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ef733869890053e555ead0",
+        "logID": "LOG-1760508664.787416",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:11:04.787000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ef734169890053e555ead1",
+        "logID": "LOG-1760508673.231412",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:11:13.231000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ef73c269890053e555ead2",
+        "logID": "LOG-1760508802.14016",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:13:22.140000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68ef750369890053e555ead3",
+        "logID": "LOG-1760509123.482199",
+        "userID": "USR-1758275546",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:18:43.482000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ef750769890053e555ead4",
+        "logID": "LOG-1760509127.7208",
+        "userID": "USR-1758275546",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:18:47.720000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ef756269890053e555ead5",
+        "logID": "LOG-1760509218.855424",
+        "userID": "USR-1758275546",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T10:20:18.855000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68ef82578d636e32f36b14ca",
+        "logID": "LOG-1760512535.868284",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T11:15:35.868000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68efc929a9014ca28c6c83c6",
+        "logID": "SYSLOG-20251015_201743",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T16:17:45.929000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68efcdb306f74ed4e4790be0",
+        "logID": "SYSLOG-20251015_203705",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T16:37:07.006000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68efcdb406f74ed4e4790be2",
+        "logID": "SYSLOG-1760531827.803226",
+        "userID": null,
+        "method": "RESTORE_ERROR",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T16:37:07.803000",
+        "endpoint": "system/restore"
+    },
+    {
+        "_id": "68efe95b8d636e32f36b14cb",
+        "logID": "LOG-1760538907.858681",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:35:07.858000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68efee0ebec253fd00e326c0",
+        "logID": "LOG-1760540110.986857",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:55:10.986000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68efee15bec253fd00e326c1",
+        "logID": "LOG-1760540117.769138",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:55:17.769000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68efee44bec253fd00e326c2",
+        "logID": "LOG-1760540164.3233",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:56:04.323000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68efee46bec253fd00e326c3",
+        "logID": "LOG-1760540166.207789",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:56:06.207000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68efee4cbec253fd00e326c4",
+        "logID": "LOG-1760540172.114054",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T18:56:12.114000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68eff69b1e1dbb0aff8e1716",
+        "logID": "LOG-1760542299.000976",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T19:31:39",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68eff6a11e1dbb0aff8e1717",
+        "logID": "LOG-1760542305.221389",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T19:31:45.221000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68effa0a311efd890b99cd07",
+        "logID": "LOG-1760543178.432683",
+        "userID": null,
+        "method": "POST",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T19:46:18.432000",
+        "endpoint": "/api/users/login/"
+    },
+    {
+        "_id": "68effa10311efd890b99cd08",
+        "logID": "LOG-1760543184.051036",
+        "userID": "USR-054ED61B4F93",
+        "method": "GET",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-15T19:46:24.051000",
+        "endpoint": "/api/users/employees/"
+    },
+    {
+        "_id": "68f0beebddf2dcf128f69ea1",
+        "logID": "SYSLOG-20251016_134617",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-16T09:46:19.626000",
+        "endpoint": "system/backup"
+    },
+    {
+        "_id": "68f0beedddf2dcf128f69ea3",
+        "logID": "SYSLOG-1760593580.563348",
+        "userID": null,
+        "method": "RESTORE",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-16T09:46:20.563000",
+        "endpoint": "system/restore"
+    },
+    {
+        "_id": "68f0c4bfecb8f2412ddb0258",
+        "logID": "SYSLOG-20251016_141110",
+        "userID": null,
+        "method": "BACKUP",
+        "ipAddress": "127.0.0.1",
+        "timestamp": "2025-10-16T10:11:11.768000",
+        "endpoint": "system/backup"
+    }
+]
