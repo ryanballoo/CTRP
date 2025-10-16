@@ -1,0 +1,11 @@
+[
+    {
+        "_id": "68dfb0c351abbb9298193a02",
+        "riskID": "RISK-3334AD409902",
+        "userID": "USR-EDB3C356C094",
+        "simulationID": "SURVEY-INITIAL",
+        "department": "Mauritius Commercial Banl - Security",
+        "score": 77.0,
+        "riskLevel": "HIGH",
+        "flagged": true,
+        "updateTime": 
