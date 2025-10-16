@@ -136,6 +136,16 @@ def delete_survey(userID: str) -> bool:
     res = db[collectionName].delete_one({"userID": userID})
     return res.deleted_count == 1
 
+#----Bulk Delete Functions for Organization Cleanup-----
+def delete_surveys_by_organization(organizationID: str) -> int:
+    """Delete all survey responses for a specific organization"""
+    try:
+        res = db[collectionName].delete_many({"organizationID": organizationID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting surveys for organization {organizationID}: {e}")
+        return 0
+
 #run for demo:
 if __name__ == "__main__":
     if db is None:

@@ -24,6 +24,54 @@ class UserLoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
 
+class EmployeeDeletionSerializer(serializers.Serializer):
+    """Serializer for employee deletion request validation"""
+    
+    employeeIDs = serializers.ListField(
+        child=serializers.CharField(min_length=1, max_length=100),
+        min_length=1,
+        max_length=1000,  # Limit to prevent abuse
+        help_text="List of employee IDs to delete"
+    )
+    
+    def validate_employeeIDs(self, value):
+        """Validate employee ID format and uniqueness"""
+        if not value:
+            raise serializers.ValidationError("At least one employee ID is required")
+        
+        # Remove duplicates while preserving order
+        unique_ids = list(dict.fromkeys(value))
+        
+        # Validate each ID format (basic validation)
+        for emp_id in unique_ids:
+            if not emp_id or not emp_id.strip():
+                raise serializers.ValidationError("Employee IDs cannot be empty")
+            
+            # Optional: Add specific ID format validation if needed
+            # Example: if not re.match(r'^USR-[A-Z0-9]+$', emp_id):
+            #     raise serializers.ValidationError(f"Invalid employee ID format: {emp_id}")
+        
+        return unique_ids
+
+class AdminAccountDeletionSerializer(serializers.Serializer):
+    """Serializer for admin account deletion confirmation"""
+    
+    confirmation = serializers.CharField(
+        max_length=50,
+        help_text="Confirmation text to verify deletion intent"
+    )
+    
+    def validate_confirmation(self, value):
+        """Validate that the confirmation text matches expected value"""
+        expected_confirmation = "DELETE_MY_ACCOUNT"
+        
+        if value.strip().upper() != expected_confirmation:
+            raise serializers.ValidationError(
+                f"Confirmation text must be exactly '{expected_confirmation}'"
+            )
+        
+        return value
+
 class AdminSignupSerializer(serializers.Serializer):
     """Serializer for comprehensive admin signup with survey data"""
     
