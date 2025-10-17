@@ -2,15 +2,92 @@ import React, { useState } from "react";
 import AdminLayout from "../../components/layout/AdminLayout";
 import CsvEmployeeUploadCard from "../../components/admin/cards/CsvEmployeeUploadCard";
 import EmployeeManagement from "../../components/admin/EmployeeManagement";
+import AdminAccountDeleteModal from "../../components/admin/modals/AdminAccountDeleteModal";
+import { deleteAdminAccount } from "../../services/employeeService";
+import { toast } from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import { 
   UsersIcon,
   CogIcon,
   DocumentTextIcon,
-  ShieldCheckIcon 
+  ShieldCheckIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 
 function AdminSettings() {
   const [activeTab, setActiveTab] = useState('employee-management');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const navigate = useNavigate();
+
+  // Admin account deletion handlers
+  const handleDeleteAccount = () => {
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteAccount = async (confirmationText) => {
+    try {
+      setIsDeletingAccount(true);
+      
+      const response = await deleteAdminAccount(confirmationText);
+      
+      // Handle detailed backend response
+      if (response.data) {
+        const { cleanup_summary } = response.data;
+        
+        // Success message with details
+        let successMessage = 'Admin account deleted successfully. Redirecting...';
+        if (cleanup_summary) {
+          const employeeCount = cleanup_summary.organization_employees_deleted || 0;
+          if (employeeCount > 0) {
+            successMessage = `Admin account and ${employeeCount} employee accounts deleted successfully. Redirecting...`;
+          }
+        }
+        
+        toast.success(successMessage);
+      } else {
+        // Fallback success message
+        toast.success('Admin account deleted successfully. Redirecting...');
+      }
+      
+      // Clear any stored authentication data
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Redirect to login/landing page after a brief delay
+      setTimeout(() => {
+        navigate('/', { replace: true });
+      }, 2000);
+      
+    } catch (error) {
+      console.error('Delete admin account error:', error);
+      
+      // Enhanced error handling for backend validation errors
+      let errorMessage = 'Failed to delete admin account. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.details) {
+          // Handle validation errors from backend
+          if (errorData.details.confirmation) {
+            errorMessage = 'Invalid confirmation text. Please type "DELETE_MY_ACCOUNT" exactly.';
+          }
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (errorData.error) {
+          errorMessage = errorData.error;
+        }
+      }
+      
+      toast.error(errorMessage);
+      setIsDeletingAccount(false);
+    }
+  };
+
+  const cancelDeleteAccount = () => {
+    setShowDeleteModal(false);
+  };
 
   const tabs = [
     {
@@ -36,6 +113,12 @@ function AdminSettings() {
       name: 'Reports & Logs',
       icon: DocumentTextIcon,
       description: 'View system reports and audit logs'
+    },
+    {
+      id: 'account-deletion',
+      name: 'Account Deletion',
+      icon: ExclamationTriangleIcon,
+      description: 'Permanently delete admin account and all organizational data'
     }
   ];
 
@@ -111,6 +194,90 @@ function AdminSettings() {
             </div>
           </div>
         );
+
+      case 'account-deletion':
+        return (
+          <div className="space-y-6">
+            {/* Warning Header */}
+            <div className="bg-red-900/20 border-2 border-red-800/50 rounded-lg p-6">
+              <div className="flex items-start space-x-4">
+                <ExclamationTriangleIcon className="w-8 h-8 text-red-400 flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="text-xl font-bold text-red-300 mb-2">Danger Zone</h3>
+                  <p className="text-red-200/90 text-sm leading-relaxed">
+                    This section allows you to permanently delete your admin account and all associated 
+                    organizational data. This action cannot be undone and will result in complete data loss.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Account Deletion Section */}
+            <div className="bg-[#1a1a1a] rounded-lg p-8 border border-gray-700">
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-2xl font-semibold text-white mb-2">Delete Admin Account</h3>
+                  <p className="text-gray-300 mb-4">
+                    Permanently remove your admin account and all organizational data. This includes:
+                  </p>
+                  
+                  <div className="bg-[#2a2a2a] rounded-lg p-4 mb-6">
+                    <ul className="space-y-2 text-gray-300">
+                      <li className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                        <span>All employee accounts and their data</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                        <span>Training progress and simulation history</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                        <span>Risk assessment data and reports</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                        <span>Organizational settings and configurations</span>
+                      </li>
+                      <li className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                        <span>Your admin account and all permissions</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Disclaimer */}
+                <div className="bg-yellow-900/20 border border-yellow-800/50 rounded-lg p-4">
+                  <div className="flex items-start space-x-3">
+                    <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-semibold text-yellow-300 mb-1">
+                        Important Notice
+                      </h4>
+                      <p className="text-sm text-yellow-200/80">
+                        Once deleted, this data cannot be recovered. If you need to continue using the 
+                        CTRP platform, you will need to create a new admin account and rebuild your 
+                        organization from scratch.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Delete Button */}
+                <div className="pt-4 border-t border-gray-600">
+                  <button
+                    onClick={handleDeleteAccount}
+                    className="inline-flex items-center px-6 py-3 bg-red-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-gray-800 transition-colors"
+                  >
+                    <ExclamationTriangleIcon className="w-4 h-4 mr-2" />
+                    Delete My Account Forever
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
       
       default:
         return null;
@@ -163,6 +330,14 @@ function AdminSettings() {
         <div className="min-h-[500px]">
           {renderTabContent()}
         </div>
+
+        {/* Admin Account Delete Modal */}
+        <AdminAccountDeleteModal
+          isOpen={showDeleteModal}
+          onClose={cancelDeleteAccount}
+          onConfirm={confirmDeleteAccount}
+          isDeleting={isDeletingAccount}
+        />
       </div>
     </AdminLayout>
   );
