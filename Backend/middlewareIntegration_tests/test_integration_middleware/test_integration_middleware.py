@@ -86,7 +86,14 @@ class MiddlewareIntegrationTests(TestCase):
         self.assertIsNotNone(logs[0].get("userID"))
         print("Integration Test 5: Authenticated request correctly logged with user ID.")
 
-    #
+    #test flobal security headers applied on all responses
+    def test_security_headers_present_on_response(self):
+        response = self.client.get("/api/users/login")
+        headers = response.headers
+        self.assertIn("X-Content-Type-Options", headers)
+        self.assertIn("X-Frame-Options", headers)
+        self.assertIn("X-XSS-Protection", headers)
+        print("Integration Test 6: Security headers middleware successfuly attached all headers.")
 
 
 
