@@ -7,11 +7,20 @@ p, SECURITYADMIN, api/users/employees, access
 p, SECURITYADMIN, api/users/employees/delete, access
 p, SECURITYADMIN, api/users/admin/delete, access
 p, SECURITYADMIN, api/users, access
+p, SECURITYADMIN, api/ml, access
+p, SECURITYADMIN, api/ml/risk/predict, access
+p, SECURITYADMIN, api/ml/risk/batch, access
+p, SECURITYADMIN, api/ml/risk/train, access
+p, SECURITYADMIN, api/ml/risk/history, access
+p, SECURITYADMIN, api/ml/risk/status, access
+p, SECURITYADMIN, api/ml/risk/comprehensive, access
+p, SECURITYADMIN, api/ml/risk/simulation-impact, access
 
 p, EMPLOYEE, api/dashboard, access
 p, EMPLOYEE, api/training, access
 p, EMPLOYEE, api/simulations, access
 p, EMPLOYEE, api/profile, access
+p, EMPLOYEE, api/ml/risk/history, access
 
 # ---- Role Assignments (optional for testing) ----
 # g, alice, SECURITYADMIN

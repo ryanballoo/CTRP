@@ -56,6 +56,11 @@ class MLDataCollector:
     def __init__(self):
         self.db_models = import_database_models()
     
+    def collect_user_data(self, user_id: str) -> Dict:
+        """Collect user data for ML prediction (alias for collect_user_features)"""
+        features = self.collect_user_features(user_id)
+        return features if features else {}
+    
     def collect_user_features(self, user_id: str, days_back: int = 30) -> Optional[Dict]:
         """Collect comprehensive features for a specific user"""
         try:
@@ -182,6 +187,15 @@ class MLDataCollector:
         if created_at:
             return (datetime.utcnow() - created_at).days
         return 0
+    
+    def prepare_training_data(self) -> List[Dict]:
+        """Prepare training data for ML models"""
+        try:
+            df, _ = self.collect_training_dataset()
+            return df.to_dict('records') if not df.empty else []
+        except Exception as e:
+            print(f"Error preparing training data: {e}")
+            return []
     
     def collect_training_dataset(self, user_ids: List[str] = None, 
                                days_back: int = 30, 
