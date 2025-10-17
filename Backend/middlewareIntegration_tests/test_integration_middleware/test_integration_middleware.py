@@ -49,4 +49,15 @@ class MiddlewareIntegrationTests(TestCase):
         self.assertIn("X-Content-Type-Options", response.headers)
         print("Integration Test 2: Protected route correctly blocked without token.")
 
+    #test RBAC + Auth working together for restricted route 
+    def test_admin_dashboard_denied_for_invalid_token(self):
+        response = self.client.get(
+            "/api/admin-dashboard",
+            HTTP_AUTHORIZATION=self.invalid_token
+            )
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("X-Frame-Options", response.headers)
+        print("Integration Test 3: RBAC middleware correctly denied unauthorized role access.")
+
+
 
