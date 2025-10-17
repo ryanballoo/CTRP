@@ -1,1 +1,45 @@
+#Date: 17/10/25
+#Author: Gamuchirai Sambaza
+#Student ID: 21698787
+#Purpose: Integration testing file for all middleware components (Auth, RBAC, Logging, Risk, SecurityHeaders)
+
+from django.test import TestCase, Client 
+import json
+import time 
+from database.models.activity_logs.activity_logs import (
+    get_logs_by_endpoint,
+    get_logs_by_user
+    )
+
+#integration tests to verify all middleware layers interact correctly through real request flows
+class MiddlewareIntegrationTests(TestCase):
+
+    def setUp(self):
+        self.client = Client()
+        self.valid_token = "Bearer valid.jwt.token"
+        self.invalid_token = "Bearer invalid.token"
+
+    #test full flow for open route (Auht + Logging + Security Headers)
+    def test_open_route_middleware_chain(self):
+        response = self.client.get("/api/users/login")
+
+        #auth middleware shouldn't block open routes
+        self.assertNotEqual(response.status_code, 401)
+
+        #verify security headers middleware applied 
+        self.assertIn("X-Content-Type-Options", response.headers)
+        self.assertIn("X-Frame-Options", response.headers)
+
+        #wait for log insert to occur
+        time.sleep(1)
+
+        #verify log entry success
+        logs = get_logs_by_endpoint("users/login")
+        self.assertTrue(
+            len(logs) > 0,
+            "No log entry found for /api/users/login"
+            )
+
+        print("Integration Test 1: Open route passed through all middleware layers successfully.")
+
 
