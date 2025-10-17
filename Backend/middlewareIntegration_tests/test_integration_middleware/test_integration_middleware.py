@@ -42,4 +42,11 @@ class MiddlewareIntegrationTests(TestCase):
 
         print("Integration Test 1: Open route passed through all middleware layers successfully.")
 
+    #test protected route requires authentication (Auth + Security)
+    def test_protected_route_requires_auth(self):
+        response = self.client.get("/api/protected-endpoint/")
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("X-Content-Type-Options", response.headers)
+        print("Integration Test 2: Protected route correctly blocked without token.")
+
 
