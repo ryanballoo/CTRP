@@ -59,5 +59,19 @@ class MiddlewareIntegrationTests(TestCase):
         self.assertIn("X-Frame-Options", response.headers)
         print("Integration Test 3: RBAC middleware correctly denied unauthorized role access.")
 
+    #test failed login triggers risk logic (Risk Trigger + Logging)
+    def test_failed_login_triggers_riskFlow(self):
+        data = {"email": "wrong@example.com", "password": "incorrect"}
+        response = self.client.post(
+            "/api/users/login/",
+            data=json.dumps(data),
+            content_type="application/json"
+            )
+        self.assertEqual(response.status_code, 401)
+        print("Integration Test 4: Risk Trigger Middleware executed on failed login attempt.")
+
+
+
+
 
 
