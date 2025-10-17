@@ -17,8 +17,8 @@ def login_admin():
     global ADMIN_TOKEN
     
     login_data = {
-        "email": "admin@example.com",  # Replace with actual admin email
-        "password": "admin123"         # Replace with actual admin password
+        "email": "admin@123.com",  # Replace with actual admin email
+        "password": "StrongPass123"         # Replace with actual admin password
     }
     
     response = requests.post(f"{BASE_URL}/api/users/login/", json=login_data)
@@ -54,9 +54,12 @@ def test_individual_risk_prediction():
     """Test individual user risk prediction"""
     print("\n=== Testing Individual Risk Prediction ===")
     
-    # Use a test user ID (replace with actual user ID)
+    # Create a test user first
+    create_test_user()
+    
+    # Use your existing employee user ID
     test_data = {
-        "userID": "USR-001",  # Replace with actual user ID
+        "userID": "USR-1758056940",  # Your employee userID
         "simulationID": "TEST-SIM-001"
     }
     
@@ -79,7 +82,7 @@ def test_comprehensive_assessment():
     print("\n=== Testing Comprehensive Assessment ===")
     
     test_data = {
-        "userID": "USR-001",  # Replace with actual user ID
+        "userID": "USR-1758056940",  # Your employee userID
         "include_recommendations": True
     }
     
@@ -91,7 +94,8 @@ def test_comprehensive_assessment():
         print("✓ Comprehensive assessment successful")
         print(f"  - Overall Risk: {data['overall_risk']['level']} ({data['overall_risk']['score']})")
         print(f"  - Confidence: {data['overall_risk']['confidence']}")
-        print(f"  - Recommendations: {len(data['recommendations'])}")
+        recommendations = data.get('recommendations', [])
+        print(f"  - Recommendations: {len(recommendations)}")
         return data
     else:
         print(f"✗ Comprehensive assessment failed: {response.text}")
@@ -102,7 +106,7 @@ def test_simulation_impact():
     print("\n=== Testing Simulation Impact ===")
     
     test_data = {
-        "userID": "USR-001",  # Replace with actual user ID
+        "userID": "USR-1758056940",  # Your employee userID
         "simulationID": "SIM-TEST-001",
         "simulation_result": {
             "passed": False,
@@ -130,7 +134,7 @@ def test_risk_history():
     """Test risk history retrieval"""
     print("\n=== Testing Risk History ===")
     
-    response = requests.get(f"{BASE_URL}/api/ml/risk/history/?userID=USR-001", 
+    response = requests.get(f"{BASE_URL}/api/ml/risk/history/?userID=USR-1758056940", 
                           headers=get_headers())
     
     if response.status_code == 200:
@@ -147,7 +151,7 @@ def test_batch_assessment():
     print("\n=== Testing Batch Assessment ===")
     
     test_data = {
-        "userIDs": ["USR-001", "USR-002"],  # Replace with actual user IDs
+        "userIDs": ["USR-1758056940"],  # Your employee userID
         "simulationID": "BATCH-TEST-001"
     }
     
@@ -164,6 +168,51 @@ def test_batch_assessment():
         print(f"✗ Batch assessment failed: {response.text}")
         return None
 
+def train_ml_models():
+    """Train the ML risk scoring models"""
+    print("\n=== Training ML Models ===")
+    
+    train_data = {
+        "use_existing_data": True
+    }
+    
+    response = requests.post(f"{BASE_URL}/api/ml/risk/train/", 
+                           json=train_data, headers=get_headers())
+    
+    if response.status_code == 200:
+        data = response.json()
+        print("✓ Model training successful")
+        print(f"  - Training samples: {data.get('training_samples', 0)}")
+        print(f"  - Message: {data.get('message', 'No message')}")
+        return True
+    else:
+        print(f"✗ Model training failed: {response.text}")
+        return False
+
+def create_test_user():
+    """Create a test user for testing"""
+    test_user_data = {
+        "userID": "TEST-USER-001",
+        "email": "testuser@example.com",
+        "username": "testuser001",
+        "password": "TestPass123",
+        "role": "EMPLOYEE",
+        "department": "IT",
+        "firstName": "Test",
+        "lastName": "User"
+    }
+    
+    try:
+        response = requests.post(f"{BASE_URL}/api/users/register/", json=test_user_data)
+        if response.status_code in [200, 201]:
+            print("✓ Test user created successfully")
+        elif "already exists" in response.text.lower():
+            print("✓ Test user already exists")
+        else:
+            print(f"⚠ Test user creation response: {response.status_code}")
+    except Exception as e:
+        print(f"⚠ Test user creation failed: {e}")
+
 def main():
     """Run all tests"""
     print("Starting ML Integration Tests...")
@@ -172,6 +221,9 @@ def main():
     if not login_admin():
         print("Cannot proceed without admin login")
         return
+    
+    # Train ML models first
+    train_ml_models()
     
     # Run tests
     test_model_status()
