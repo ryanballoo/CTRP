@@ -70,7 +70,23 @@ class MiddlewareIntegrationTests(TestCase):
         self.assertEqual(response.status_code, 401)
         print("Integration Test 4: Risk Trigger Middleware executed on failed login attempt.")
 
+    #test authenticated user flow creates log with user ID (Auth + Logging)
+    def test_authenticated_request_logs_userID(self):
+        response = self.client.get(
+            "/api/protected-endpoint/",
+            HTTP_AUTHORIZATION=self.valid_token
+            )
+        self.assertNotEqual(response.status_code, 401)
 
+        #check logs for this endpoint
+        logs = get_logs_by_endpoint("protected-endpoint")
+        self.assertTrue(len(logs) > 0, "No log entry found for /api/protected-endpoint/")
+
+        #verify that the log entry includes a user ID 
+        self.assertIsNotNone(logs[0].get("userID"))
+        print("Integration Test 5: Authenticated request correctly logged with user ID.")
+
+    #
 
 
 
