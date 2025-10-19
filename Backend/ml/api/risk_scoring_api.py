@@ -19,6 +19,7 @@ from ..data.collectors import MLDataCollector
 import uuid
 import logging
 from typing import Dict, List
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -269,6 +270,12 @@ def get_risk_history(request):
                 "error": "Access denied - different organization"
             }, status=status.HTTP_403_FORBIDDEN)
         
+        # Role-based access: employees can only see their own risk scores
+        if request.user.role == "EMPLOYEE" and user_id != request.user.userID:
+            return Response({
+                "error": "Access denied - employees can only view their own risk scores"
+            }, status=status.HTTP_403_FORBIDDEN)
+        
         # Get risk history
         risk_history = risk_repo.get_risks_by_user(user_id)
         
@@ -483,5 +490,240 @@ def assess_simulation_impact(request):
         logger.error(f"Error assessing simulation impact: {e}")
         return Response({
             "error": "Simulation impact assessment failed",
+            "message": str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def get_my_risk_score(request):
+    """
+    Get current user's own risk score (for employees)
+    
+    GET /api/ml/risk/my-score/
+    """
+    try:
+        user_id = request.user.userID
+        
+        # Get risk history for current user
+        risk_history = risk_repo.get_risks_by_user(user_id)
+        
+        # Get latest risk score
+        latest_risk = risk_history[0] if risk_history else None
+        
+        # Format for frontend expectations
+        current_risk_data = None
+        if latest_risk:
+            current_risk_data = {
+                "risk_score": latest_risk.get('score', 0),
+                "risk_level": latest_risk.get('riskLevel', 'Unknown'),
+                "last_assessment": latest_risk.get('updateTime'),
+                "department": latest_risk.get('department')
+            }
+        
+        return Response({
+            "success": True,
+            "userID": user_id,
+            "current_risk": current_risk_data,
+            "risk_history": risk_history,
+            "total_assessments": len(risk_history)
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting user's own risk score: {e}")
+        return Response({
+            "error": "Failed to retrieve risk score",
+            "message": str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def get_organization_risk_overview(request):
+    """
+    Get risk overview for all users in organization (admin only)
+    
+    GET /api/ml/risk/organization-overview/
+    """
+    try:
+        # Only admins can view organization overview
+        if request.user.role != "SECURITYADMIN":
+            return Response({
+                "error": "Insufficient permissions"
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # Get all users in organization
+        org_users = user_repo.get_all_users()
+        org_users = [u for u in org_users if u.get('organizationID') == getattr(request.user, 'organizationID', None)]
+        
+        risk_overview = []
+        total_scores = []
+        low_count = medium_count = high_count = 0
+        
+        for user in org_users:
+            user_risks = risk_repo.get_risks_by_user(user['userID'])
+            latest_risk = user_risks[0] if user_risks else None
+            
+            current_score = latest_risk.get('score') if latest_risk else 0
+            current_level = latest_risk.get('riskLevel') if latest_risk else 'LOW'
+            
+            # Count risk levels for distribution
+            if current_level == 'HIGH':
+                high_count += 1
+            elif current_level == 'MEDIUM':
+                medium_count += 1
+            else:
+                low_count += 1
+            
+            if current_score > 0:
+                total_scores.append(current_score)
+            
+            risk_overview.append({
+                "userID": user['userID'],
+                "department": user.get('department'),
+                "role": user.get('role'),
+                "current_risk_score": current_score,
+                "current_risk_level": current_level,
+                "last_assessment": latest_risk.get('updateTime') if latest_risk else None,
+                "total_assessments": len(user_risks)
+            })
+        
+        # Calculate distribution percentages
+        total_users = len(org_users)
+        distribution = {
+            "low": round((low_count / total_users) * 100, 1) if total_users > 0 else 0,
+            "medium": round((medium_count / total_users) * 100, 1) if total_users > 0 else 0,
+            "high": round((high_count / total_users) * 100, 1) if total_users > 0 else 0
+        }
+        
+        # Calculate overall risk score
+        overall_risk = round(sum(total_scores) / len(total_scores), 1) if total_scores else 0
+        
+        # Determine overall level
+        if overall_risk >= 70:
+            overall_level = "High"
+        elif overall_risk >= 40:
+            overall_level = "Medium"
+        else:
+            overall_level = "Low"
+        
+        # Format response to match frontend RiskScoresWidget expectations
+        return Response({
+            "success": True,
+            "riskScores": {
+                "overallRisk": overall_risk,
+                "level": overall_level,
+                "distribution": distribution,
+                "trend": "stable"  # Could be calculated from historical data
+            },
+            "organization_risk_overview": risk_overview,
+            "total_users": total_users
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting organization risk overview: {e}")
+        return Response({
+            "error": "Failed to retrieve organization risk overview",
+            "message": str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def get_dashboard_data(request):
+    """
+    Get comprehensive dashboard data for frontend
+    
+    GET /api/ml/risk/dashboard-data/
+    """
+    try:
+        # Get organization users
+        org_users = user_repo.get_all_users()
+        if hasattr(request.user, 'organizationID'):
+            org_users = [u for u in org_users if u.get('organizationID') == request.user.organizationID]
+        
+        # Calculate risk distribution
+        low_count = medium_count = high_count = 0
+        total_scores = []
+        
+        for user in org_users:
+            user_risks = risk_repo.get_risks_by_user(user['userID'])
+            if user_risks:
+                latest_risk = user_risks[0]
+                score = latest_risk.get('score', 0)
+                level = latest_risk.get('riskLevel', 'LOW')
+                
+                total_scores.append(score)
+                
+                if level == 'HIGH':
+                    high_count += 1
+                elif level == 'MEDIUM':
+                    medium_count += 1
+                else:
+                    low_count += 1
+        
+        total_users = len(org_users)
+        overall_risk = round(sum(total_scores) / len(total_scores), 1) if total_scores else 0
+        
+        # Calculate distribution percentages
+        distribution = {
+            "low": round((low_count / total_users) * 100, 1) if total_users > 0 else 0,
+            "medium": round((medium_count / total_users) * 100, 1) if total_users > 0 else 0,
+            "high": round((high_count / total_users) * 100, 1) if total_users > 0 else 0
+        }
+        
+        # Determine overall level
+        if overall_risk >= 70:
+            overall_level = "High"
+        elif overall_risk >= 40:
+            overall_level = "Medium"
+        else:
+            overall_level = "Low"
+        
+        # Mock other dashboard data (to be replaced with real data later)
+        dashboard_data = {
+            "userProgress": {
+                "modules": [
+                    {"id": "email-security", "name": "Email Security", "completed": 85, "totalUsers": total_users, "completedUsers": int(total_users * 0.85)},
+                    {"id": "password-mgmt", "name": "Password Mgmt", "completed": 65, "totalUsers": total_users, "completedUsers": int(total_users * 0.65)},
+                    {"id": "phishing-awareness", "name": "Phishing Awareness", "completed": 45, "totalUsers": total_users, "completedUsers": int(total_users * 0.45)},
+                    {"id": "data-protection", "name": "Data Protection", "completed": 30, "totalUsers": total_users, "completedUsers": int(total_users * 0.30)}
+                ],
+                "averageProgress": 56,
+                "totalModules": 4,
+                "activeUsers": total_users
+            },
+            "systemAlerts": {
+                "totalAlerts": 8,
+                "criticalAlerts": 2,
+                "resolvedToday": 5,
+                "alertTypes": {
+                    "phishing": 3,
+                    "malware": 2,
+                    "dataBreach": 1,
+                    "suspicious": 2
+                }
+            },
+            "riskScores": {
+                "overallRisk": overall_risk,
+                "level": overall_level,
+                "distribution": distribution,
+                "trend": "stable"
+            },
+            "metrics": {
+                "activeUsers": total_users,
+                "recentAlerts": 8,
+                "overallRisk": overall_risk,
+                "simulationsToday": 3,
+                "trainingCompleted": 28,
+                "lastUpdated": datetime.utcnow().isoformat()
+            }
+        }
+        
+        return Response(dashboard_data, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting dashboard data: {e}")
+        return Response({
+            "error": "Failed to retrieve dashboard data",
             "message": str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
