@@ -52,6 +52,12 @@ def predict_user_risk(request):
                 "error": "User not found"
             }, status=status.HTTP_404_NOT_FOUND)
         
+        # Check organizationID access
+        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
+            return Response({
+                "error": "Access denied - different organization"
+            }, status=status.HTTP_403_FORBIDDEN)
+        
         # Collect user behavior data
         data_collector = MLDataCollector()
         user_behavior_data = data_collector.collect_user_data(user_id)
@@ -130,6 +136,11 @@ def batch_risk_assessment(request):
                     errors.append(f"User {user_id} not found")
                     continue
                 
+                # Check organizationID access
+                if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
+                    errors.append(f"User {user_id} access denied - different organization")
+                    continue
+                
                 # Collect behavior data and predict
                 user_behavior_data = data_collector.collect_user_data(user_id)
                 prediction = risk_scoring_ensemble.predict_risk(user_behavior_data)
@@ -196,11 +207,10 @@ def train_risk_models(request):
         use_existing_data = data.get('use_existing_data', True)
         custom_training_data = data.get('training_data', [])
         
-        # Prepare training data
+        # Prepare training data - filter by organizationID
         if use_existing_data:
-            # Collect training data from existing risk scores and user behavior
             data_collector = MLDataCollector()
-            training_data = data_collector.prepare_training_data()
+            training_data = data_collector.prepare_training_data(organization_id=getattr(request.user, 'organizationID', None))
         else:
             training_data = custom_training_data
         
@@ -252,6 +262,12 @@ def get_risk_history(request):
             return Response({
                 "error": "User not found"
             }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check organizationID access
+        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
+            return Response({
+                "error": "Access denied - different organization"
+            }, status=status.HTTP_403_FORBIDDEN)
         
         # Get risk history
         risk_history = risk_repo.get_risks_by_user(user_id)
@@ -328,6 +344,18 @@ def comprehensive_risk_assessment(request):
                 "error": "userID is required"
             }, status=status.HTTP_400_BAD_REQUEST)
         
+        # Get user data and check organizationID
+        user = user_repo.get_user_by_userID(user_id)
+        if not user:
+            return Response({
+                "error": "User not found"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
+            return Response({
+                "error": "Access denied - different organization"
+            }, status=status.HTTP_403_FORBIDDEN)
+        
         # Get comprehensive risk assessment
         assessment = risk_integration_service.assess_comprehensive_risk(user_id)
         
@@ -376,6 +404,12 @@ def assess_simulation_impact(request):
             return Response({
                 "error": "User not found"
             }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check organizationID access
+        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
+            return Response({
+                "error": "Access denied - different organization"
+            }, status=status.HTTP_403_FORBIDDEN)
         
         # Calculate risk impact based on simulation performance
         passed = simulation_result.get('passed', False)
