@@ -22,6 +22,8 @@ import mlflow
 import mlflow.sklearn
 from typing import Dict, List, Tuple, Optional
 from ..config.settings import MLSettings
+from database.models.users import users as user_repo
+from database.models.risk_scores import risk_scores as risk_repo
 
 class RiskScoringEnsemble:
     """Ensemble of risk scoring models with MLflow tracking"""
@@ -51,7 +53,7 @@ class RiskScoringEnsemble:
             'missed_trainings': user_data.get('missed_trainings', 0),
             'feedback_participation_rate': user_data.get('feedback_participation_rate', 0),
             'days_since_training': user_data.get('days_since_training', 999),
-            'department_risk_avg': user_data.get('department_risk_avg', 0.5),
+            'department_risk_avg': self._get_department_avg_risk(user_data.get('userID', '')),
             'click_through_rate': user_data.get('click_through_rate', 0),
             'no_of_failed_quizzes': user_data.get('no_of_failed_quizzes', 0),
             'no_of_quizzes_passed': user_data.get('no_of_quizzes_passed', 0)
@@ -66,6 +68,25 @@ class RiskScoringEnsemble:
         total = user_data.get('total_simulations', 0)
         failed = user_data.get('failed_simulations', 0)
         return (total - failed) / total if total > 0 else 0.5
+    
+    def _get_department_avg_risk(self, user_id: str) -> float:
+        """Calculate average risk score for user's department from database"""
+        user = user_repo.get_user_by_userID(user_id)
+        if not user or not user.get('department'):
+            return 0.5
+        
+        dept_users = user_repo.list_by_department(user['department'])
+        if not dept_users:
+            return 0.5
+        
+        dept_risks = []
+        for dept_user in dept_users:
+            user_risks = risk_repo.get_risks_by_user(dept_user['userID'])
+            if user_risks:
+                avg_risk = np.mean([r.get('score', 0) for r in user_risks])
+                dept_risks.append(avg_risk)
+        
+        return np.mean(dept_risks) / 100.0 if dept_risks else 0.5
     
     def train(self, training_data: List[Dict], target_column: str = 'is_high_risk') -> Dict:
         """Train all models with MLflow tracking"""
