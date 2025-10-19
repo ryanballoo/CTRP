@@ -6,7 +6,7 @@ URL patterns for ML-related API endpoints
 """
 
 from django.urls import path
-from . import risk_scoring_api
+from . import risk_scoring_api, clustering_api, anomaly_api, recommendations_api
 
 urlpatterns = [
     # Risk Scoring Endpoints
@@ -17,4 +17,22 @@ urlpatterns = [
     path('risk/status/', risk_scoring_api.get_model_status, name='get_model_status'),
     path('risk/comprehensive/', risk_scoring_api.comprehensive_risk_assessment, name='comprehensive_risk_assessment'),
     path('risk/simulation-impact/', risk_scoring_api.assess_simulation_impact, name='assess_simulation_impact'),
+    path('risk/my-score/', risk_scoring_api.get_my_risk_score, name='get_my_risk_score'),
+    path('risk/organization-overview/', risk_scoring_api.get_organization_risk_overview, name='get_organization_risk_overview'),
+    path('risk/dashboard-data/', risk_scoring_api.get_dashboard_data, name='get_dashboard_data'),
+    
+    # Clustering Endpoints
+    path('clustering/analyze/', clustering_api.analyze_user_cluster, name='analyze_user_cluster'),
+    path('clustering/batch/', clustering_api.batch_cluster_analysis, name='batch_cluster_analysis'),
+    path('clustering/insights/', clustering_api.get_cluster_insights, name='get_cluster_insights'),
+    path('clustering/train/', clustering_api.train_clustering_models, name='train_clustering_models'),
+    
+    # Anomaly Detection Endpoints
+    path('anomaly/detect/', anomaly_api.detect_anomaly, name='detect_anomaly'),
+    path('anomaly/alerts/', anomaly_api.get_anomaly_alerts, name='get_anomaly_alerts'),
+    path('anomaly/train/', anomaly_api.train_anomaly_model, name='train_anomaly_model'),
+    
+    # Recommendations Endpoints
+    path('recommendations/simulations/', recommendations_api.get_simulation_recommendations, name='get_simulation_recommendations'),
+    path('recommendations/batch/', recommendations_api.batch_recommendations, name='batch_recommendations'),
 ]
