@@ -17,6 +17,9 @@ urlpatterns = [
     path('risk/status/', risk_scoring_api.get_model_status, name='get_model_status'),
     path('risk/comprehensive/', risk_scoring_api.comprehensive_risk_assessment, name='comprehensive_risk_assessment'),
     path('risk/simulation-impact/', risk_scoring_api.assess_simulation_impact, name='assess_simulation_impact'),
+    path('risk/my-score/', risk_scoring_api.get_my_risk_score, name='get_my_risk_score'),
+    path('risk/organization-overview/', risk_scoring_api.get_organization_risk_overview, name='get_organization_risk_overview'),
+    path('risk/dashboard-data/', risk_scoring_api.get_dashboard_data, name='get_dashboard_data'),
     
     # Clustering Endpoints
     path('clustering/analyze/', clustering_api.analyze_user_cluster, name='analyze_user_cluster'),
