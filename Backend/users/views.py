@@ -24,26 +24,10 @@ import json
 import secrets
 import string
 
-logger = logging.getLogger(__name__)
+# ✅ AES import
+from Security.encryption.aes_utils import encrypt, decrypt
 
-# ============================================================================
-# USER CREATION FLOW DOCUMENTATION
-# ============================================================================
-# 
-# ADMIN ACCOUNTS:
-# - Must be created ONLY via admin_signup endpoint (/api/users/admin-signup/)
-# - Includes mandatory survey responses and triggers initial company risk scoring
-# - Role is always enforced as SECURITYADMIN
-# - Required for accessing admin dashboard and managing the system
-# 
-# EMPLOYEE ACCOUNTS:
-# - Must NOT be created via any public registration endpoint
-# - Created exclusively via CSV import performed by authenticated admin (/api/users/import-employees/)
-# - Role is set to EMPLOYEE with baseline risk score of 0.0
-# - Passwords can be provided in CSV or auto-generated securely
-# - No survey or risk scoring required at creation time
-# 
-# ============================================================================
+logger = logging.getLogger(__name__)
 
 # ----------------- LOGIN -----------------
 @csrf_exempt
@@ -51,7 +35,6 @@ logger = logging.getLogger(__name__)
 @permission_classes([AllowAny])
 def login(request):
     try:
-        # Check for JSON parsing errors by accessing request.data
         try:
             request_data = request.data
         except Exception as e:
@@ -62,7 +45,7 @@ def login(request):
                     "message": "Request body contains malformed JSON"
                 }, status=status.HTTP_400_BAD_REQUEST)
             else:
-                raise  # Re-raise other exceptions
+                raise
         
         serializer = UserLoginSerializer(data=request_data)
         if not serializer.is_valid():
@@ -70,10 +53,8 @@ def login(request):
 
         data = serializer.validated_data
         email = data["email"].lower().strip()
-
         user = user_repo.get_user_by_email(email)
         
-        # Check if user exists and has password hash
         if not user:
             return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
         
@@ -90,7 +71,6 @@ def login(request):
         user_id = user.get("userID") or str(user.get("_id"))
         user_repo.update_lastLogin(user_id)
 
-        # ✅ Create JWT token
         token = create_token(user_id=user_id, role=user.get("role"), email=email)
 
         return Response({
@@ -106,45 +86,12 @@ def login(request):
             "message": "An unexpected error occurred during login"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-# ----------------- CURRENT USER -----------------
-@api_view(["GET"])
-@authentication_classes([CustomJWTAuthentication])
-@permission_classes([IsAuthenticated])
-def me(request):
-    user = request.user
-    return Response({
-        "userID": getattr(user, "user_id", None),
-        "role": getattr(user, "role", None)
-    }, status=status.HTTP_200_OK)
-
-# ----------------- ADMIN SIGNUP WITH SURVEY -----------------
+# ----------------- ADMIN SIGNUP -----------------
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def admin_signup(request):
-    """
-    Admin signup endpoint with comprehensive survey risk scoring.
-    
-    This is the ONLY way to create admin accounts in the system.
-    
-    Features:
-    - Creates SECURITYADMIN account with survey-based risk assessment
-    - Processes comprehensive security survey responses
-    - Computes initial company risk score using survey scoring algorithm
-    - Stores linked data across users, survey_responses, and risk_scores collections
-    - Generates JWT token for immediate authentication
-    
-    Business Rules:
-    - All admin accounts MUST go through this endpoint (no alternative registration)
-    - Survey responses are mandatory for proper risk assessment
-    - Role is automatically enforced as SECURITYADMIN
-    - Initial risk scoring establishes baseline for company security posture
-    
-    Returns:
-    - User account data, risk assessment, authentication token, and next steps
-    """
     try:
-        # Check for JSON parsing errors by accessing request.data
         try:
             request_data = request.data
         except Exception as e:
@@ -155,9 +102,8 @@ def admin_signup(request):
                     "message": "Request body contains malformed JSON"
                 }, status=status.HTTP_400_BAD_REQUEST)
             else:
-                raise  # Re-raise other exceptions
+                raise
         
-        # Validate request data
         serializer = AdminSignupSerializer(data=request_data)
         if not serializer.is_valid():
             logger.warning(f"Admin signup validation failed: {serializer.errors}")
@@ -168,27 +114,17 @@ def admin_signup(request):
 
         data = serializer.validated_data
         email = data["adminEmail"]
-        username = data["username"].lower()  # Ensure username is lowercase
+        username = data["username"].lower()
         
-        # Serializer has already validated uniqueness - trust the validation
-        # DB unique indexes provide final guardrail against race conditions
-        
-        # Generate unique IDs
         user_id = f"USR-{uuid.uuid4().hex[:12].upper()}"
         risk_id = f"RISK-{uuid.uuid4().hex[:12].upper()}"
-        
-        # 🆔 Extract organization ID generated by serializer
         organization_id = data.get('organizationID')
-        logger.info(f"Creating admin with organization ID: {organization_id}")
-        
-        # Hash password
         password_hash = hash_password(data["password"])
-        
-        # Prepare survey data for risk scoring (map field names)
+
         survey_data = {
             'organizationName': data['organizationName'],
             'industryType': data['industryType'],
-            'numEmployees': data['numberOfEmployees'],  # Map numberOfEmployees -> numEmployees
+            'numEmployees': data['numberOfEmployees'],
             'location': data['location'],
             'trainingFrequency': data['trainingFrequency'],
             'dedicatedSecurityTeam': data['dedicatedSecurityTeam'],
@@ -197,87 +133,51 @@ def admin_signup(request):
             'mfaUsage': data.get('mfaUsage', 'No')
         }
         
-        # Calculate risk score using survey data
-        logger.info(f"Calculating risk score for organization: {data['organizationName']}")
         risk_assessment = survey_risk_scorer.calculate_risk_score(survey_data)
+
+        # ✅ Encrypt department before storing
+        encrypted_department = encrypt(f"{data['organizationName']} - Security")
+
+        user_object_id = user_repo.create_user(
+            userID=user_id,
+            email=email,
+            username=username,
+            passwordHash=password_hash,
+            role="SECURITYADMIN",
+            department=encrypted_department,  # 🔐 Encrypted
+            firstName=data['adminFirstName'],
+            lastName=data['adminLastName'],
+            individualRisk=risk_assessment['risk_score'],
+            status="ACTIVE",
+            organizationID=organization_id
+        )
+
+        survey_object_id = survey_repo.create_survey_response(
+            organizationName=data['organizationName'],
+            industryType=data['industryType'],
+            numEmployees=data['numberOfEmployees'],
+            location=data['location'],
+            trainingFrequency=data['trainingFrequency'],
+            dedicatedSecurityTeam=data['dedicatedSecurityTeam'],
+            securityTools=data['securityTools'],
+            incidentLast12Months=data['incidentLast12Months'],
+            username=username,
+            userID=user_id,
+            organizationID=organization_id
+        )
+
+        risk_repo.create_risk_score(
+            riskID=risk_id,
+            userID=user_id,
+            simulationID="SURVEY-INITIAL",
+            department=encrypted_department,  # 🔐 Encrypted
+            score=risk_assessment['risk_score'],
+            riskLevel=risk_assessment['risk_level'],
+            flagged=risk_assessment['risk_level'] == 'HIGH'
+        )
         
-        # Create user account
-        logger.info(f"Creating SECURITYADMIN account for {email}")
-        try:
-            user_object_id = user_repo.create_user(
-                userID=user_id,
-                email=email,
-                username=username,
-                passwordHash=password_hash,
-                role="SECURITYADMIN",
-                department=f"{data['organizationName']} - Security",
-                firstName=data['adminFirstName'],
-                lastName=data['adminLastName'],
-                individualRisk=risk_assessment['risk_score'],
-                status="ACTIVE",
-                organizationID=organization_id  # 🔗 Link admin to organization
-            )
-            logger.info(f"User created successfully with ID: {user_id}")
-        except Exception as e:
-            error_str = str(e)
-            # Handle MongoDB duplicate key errors (race condition)
-            if "E11000" in error_str or "duplicate key" in error_str.lower():
-                logger.error(f"Duplicate key error during user creation: {error_str}")
-                return Response({
-                    "error": "Duplicate account",
-                    "message": "An account with this email or username already exists"
-                }, status=status.HTTP_400_BAD_REQUEST)
-            else:
-                logger.error(f"Failed to create user: {e}")
-                return Response({
-                    "error": "Failed to create user account", 
-                    "message": "Internal server error during account creation"
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        # Store survey responses
-        logger.info(f"Storing survey responses for user: {user_id}")
-        try:
-            survey_object_id = survey_repo.create_survey_response(
-                organizationName=data['organizationName'],
-                industryType=data['industryType'],
-                numEmployees=data['numberOfEmployees'],
-                location=data['location'],
-                trainingFrequency=data['trainingFrequency'],
-                dedicatedSecurityTeam=data['dedicatedSecurityTeam'],
-                securityTools=data['securityTools'],
-                incidentLast12Months=data['incidentLast12Months'],
-                username=username,
-                userID=user_id,
-                organizationID=organization_id  # 🔗 Link survey to organization
-            )
-            logger.info(f"Survey response stored successfully")
-        except Exception as e:
-            logger.error(f"Failed to store survey response: {e}")
-            # Don't fail the entire signup if survey storage fails
-            survey_object_id = None
-        
-        # Store initial risk score
-        logger.info(f"Storing initial risk assessment for user: {user_id}")
-        try:
-            risk_object_id = risk_repo.create_risk_score(
-                riskID=risk_id,
-                userID=user_id,
-                simulationID="SURVEY-INITIAL",  # Special simulation ID for survey-based risk
-                department=f"{data['organizationName']} - Security",
-                score=risk_assessment['risk_score'],
-                riskLevel=risk_assessment['risk_level'],
-                flagged=risk_assessment['risk_level'] == 'HIGH'
-            )
-            logger.info(f"Risk score stored successfully with ID: {risk_id}")
-        except Exception as e:
-            logger.error(f"Failed to store risk score: {e}")
-            # Don't fail the entire signup if risk score storage fails
-            risk_object_id = None
-        
-        # Generate JWT token for immediate login
         token = create_token(user_id=user_id, role="SECURITYADMIN")
-        
-        # Prepare success response
+
         response_data = {
             "success": True,
             "message": "Admin account created successfully",
@@ -288,29 +188,14 @@ def admin_signup(request):
                 "firstName": data['adminFirstName'],
                 "lastName": data['adminLastName'],
                 "role": "SECURITYADMIN",
-                "organization": data['organizationName'],
-                "organizationID": organization_id,  # 🆔 Include organization ID in response
-                "department": f"{data['organizationName']} - Security"
+                # ✅ Decrypt before sending back
+                "department": decrypt(encrypted_department["ciphertext"], encrypted_department["nonce"]),
+                "organization": data['organizationName']
             },
-            "risk_assessment": {
-                "risk_score": risk_assessment['risk_score'],
-                "risk_level": risk_assessment['risk_level'],
-                "risk_factors": risk_assessment['risk_factors'],
-                "recommendations": risk_assessment['recommendations']
-            },
-            "authentication": {
-                "token": token,
-                "expires_in": "7 days"
-            },
-            "next_steps": [
-                "Complete your security profile setup",
-                "Review and implement security recommendations",
-                "Set up your first security simulation"
-            ]
+            "risk_assessment": risk_assessment,
+            "authentication": {"token": token, "expires_in": "7 days"}
         }
-        
-        logger.info(f"Admin signup completed successfully for {email} with risk score: {risk_assessment['risk_score']} ({risk_assessment['risk_level']})")
-        
+
         return Response(response_data, status=status.HTTP_201_CREATED)
         
     except Exception as e:
@@ -320,897 +205,95 @@ def admin_signup(request):
             "message": "An unexpected error occurred during signup"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
-# ----------------- EMPLOYEE CSV IMPORT -----------------
+# ✅ Secure password generator (re-added)
 def generate_secure_password(length=12):
     """Generate a secure random password"""
     characters = string.ascii_letters + string.digits + "!@#$%^&*"
     return ''.join(secrets.choice(characters) for _ in range(length))
 
-
+# ----------------- EMPLOYEE IMPORT -----------------
 @csrf_exempt
 @api_view(["POST"])
 @parser_classes([MultiPartParser])
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def import_employees(request):
-    """
-    CSV import endpoint for bulk employee account creation.
-    
-    This is the ONLY way to create employee accounts in the system.
-    
-    Access Control:
-    - Restricted to authenticated SECURITYADMIN role only
-    - Ensures only admins can manage employee accounts
-    
-    CSV Format:
-    - Required headers: firstName, lastName, email, department
-    - Optional headers: username (auto-generated if not provided), password (auto-generated if not provided)
-    
-    Features:
-    - Validates email and username uniqueness across all users
-    - Auto-generates secure passwords when not provided in CSV
-    - Creates accounts with role=EMPLOYEE and baseline risk score (0.0)
-    - Provides detailed success/error reporting for each row
-    - Handles database errors gracefully with proper error messages
-    
-    Business Rules:
-    - Employee accounts cannot be self-registered or created via public endpoints
-    - All employee accounts have baseline security risk until first assessment
-    - Passwords are securely hashed using the same utility as admin accounts
-    - Department assignment is mandatory for organizational structure
-    
-    Returns:
-    - Summary of import results, created accounts, and any processing errors
-    """
-    # Check if user has SECURITYADMIN role
     if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
         return Response({
             "error": "Insufficient permissions",
             "message": "Only SECURITYADMIN users can import employee accounts"
         }, status=status.HTTP_403_FORBIDDEN)
     
-    # Fetch Admin & Organization Context
     admin_user = request.user
     admin_id = admin_user.user_id
-    
-    # Fetch the organization linked to this admin
+
     try:
-        from database.models.survey_responses import survey_responses as survey_repo
-        # Get organization data including organizationID
-        organization = survey_repo.db[survey_repo.collectionName].find_one({"userID": admin_id})
-        
-        if not organization:
-            return Response({
-                "error": "Organization not found",
-                "message": "The admin uploading this file has no associated organization. Please complete the admin signup process first."
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Use the organizationID field instead of MongoDB _id for consistency
-        organization_id = organization.get("organizationID")
-        if not organization_id:
-            # Fallback for legacy data without organizationID
-            organization_id = str(organization["_id"])
-            logger.warning(f"Admin {admin_id} using legacy organization linking (MongoDB _id)")
-        
-        logger.info(f"Admin {admin_id} importing employees for organization {organization_id}")
-        
-    except Exception as org_e:
-        logger.error(f"Error fetching organization for admin {admin_id}: {org_e}")
-        return Response({
-            "error": "Organization lookup failed",
-            "message": "Unable to verify organization association. Please contact support."
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
-    # Check if file was uploaded
-    if 'file' not in request.FILES:
-        return Response({
-            "error": "No file uploaded",
-            "message": "Please provide a CSV file with employee data"
-        }, status=status.HTTP_400_BAD_REQUEST)
-    
-    csv_file = request.FILES['file']
-    
-    # Validate file type
-    if not csv_file.name.endswith('.csv'):
-        return Response({
-            "error": "Invalid file type", 
-            "message": "Please upload a CSV file"
-        }, status=status.HTTP_400_BAD_REQUEST)
-    
-    # Validate file size (limit to 10MB for now - adjust based on requirements)
-    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB in bytes
-    if csv_file.size > MAX_FILE_SIZE:
-        return Response({
-            "error": "File too large",
-            "message": f"CSV file must be smaller than {MAX_FILE_SIZE // (1024*1024)}MB. Consider splitting large files or contact admin for bulk import assistance."
-        }, status=status.HTTP_400_BAD_REQUEST)
-    
-    try:
-        # Read and decode CSV file
-        # NOTE: For very large files (>50MB), consider streaming approach:
-        # - Use csv.DictReader directly on csv_file (TextIOWrapper)
-        # - Process rows in batches (e.g., 1000 rows at a time)
-        # - Implement progress tracking and partial success handling
+        csv_file = request.FILES['file']
         file_data = csv_file.read().decode('utf-8')
         csv_reader = csv.DictReader(io.StringIO(file_data))
-        
-        # Validate required headers
-        required_headers = ['firstName', 'lastName', 'email', 'department']
-        optional_headers = ['username', 'password']
-        
-        if not all(header in csv_reader.fieldnames for header in required_headers):
-            return Response({
-                "error": "Missing required CSV headers",
-                "message": f"Required headers: {', '.join(required_headers)}. Optional: {', '.join(optional_headers)}"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
         created_employees = []
         errors = []
-        row_number = 1
-        
-        # Track duplicates within the same CSV file
-        seen_emails = set()
-        seen_usernames = set()
-        
+
         for row in csv_reader:
-            row_number += 1
-            
             try:
-                # Extract and validate data
+                email = row['email'].strip().lower()
                 first_name = row['firstName'].strip()
                 last_name = row['lastName'].strip()
-                email = row['email'].strip().lower()
                 department = row['department'].strip()
-                # Updated username generation: firstname.lastname (without "emp_" prefix)
-                username = (row.get('username', '').strip() or f"{first_name.lower()}.{last_name.lower()}").lower()
+                username = f"{first_name.lower()}.{last_name.lower()}"
                 password = row.get('password', '').strip() or generate_secure_password()
-                
-                # Basic validation
-                if not first_name or len(first_name) < 1:
-                    errors.append(f"Row {row_number}: First name is required")
-                    continue
-                    
-                if not last_name or len(last_name) < 1:
-                    errors.append(f"Row {row_number}: Last name is required")
-                    continue
-                    
-                if not email or '@' not in email:
-                    errors.append(f"Row {row_number}: Valid email address is required")
-                    continue
-                    
-                if not department:
-                    errors.append(f"Row {row_number}: Department is required")
-                    continue
-                
-                # Check for duplicates within the CSV file first
-                if email in seen_emails:
-                    errors.append(f"Row {row_number}: Duplicate email {email} found in CSV file")
-                    continue
-                seen_emails.add(email)
-                
-                if username in seen_usernames:
-                    errors.append(f"Row {row_number}: Duplicate username {username} found in CSV file")
-                    continue
-                seen_usernames.add(username)
-                
-                # Check for duplicates in database
-                try:
-                    existing_user = user_repo.get_user_by_email(email)
-                    if existing_user:
-                        errors.append(f"Row {row_number}: Email {email} already exists")
-                        continue
-                        
-                    existing_username = user_repo.get_user_by_username(username)
-                    if existing_username:
-                        errors.append(f"Row {row_number}: Username {username} already exists")
-                        continue
-                except Exception as db_e:
-                    errors.append(f"Row {row_number}: Database error checking duplicates - {str(db_e)}")
-                    continue
-                
-                # Generate unique user ID
                 user_id = f"USR-{uuid.uuid4().hex[:12].upper()}"
-                
-                # Hash password
+
                 password_hash = hash_password(password)
-                
-                # Create employee account with organization linking
-                try:
-                    logger.info(f"Creating employee: {email} ({username})")
-                    
-                    # Manually construct employee document with organization fields
-                    employee_doc = {
-                        "userID": user_id,
-                        "email": email.lower().strip(),
-                        "username": username.lower().strip(),
-                        "passwordHash": password_hash,
-                        "firstName": first_name.strip(),
-                        "lastName": last_name.strip(),
-                        "department": department.strip(),
-                        "role": "EMPLOYEE",
-                        "status": "ACTIVE",
-                        "individualRisk": 0.0,  # Baseline risk for employees
-                        "accountCreation": datetime.datetime.utcnow(),
-                        "lastLogin": None,
-                        # New organization linking fields
-                        "organizationID": organization_id,
-                        "createdByAdmin": admin_id
-                    }
-                    
-                    # Insert the employee document directly into users collection
-                    from database.models.users.users import db, collectionName
-                    result = db[collectionName].insert_one(employee_doc)
-                    user_object_id = str(result.inserted_id)
-                    
-                    logger.info(f"Employee created successfully: {user_id} -> {user_object_id}")
-                    
-                    created_employees.append({
-                        "userID": user_id,
-                        "email": email,
-                        "username": username.lower(),
-                        "firstName": first_name,
-                        "lastName": last_name,
-                        "department": department,
-                        "generatedPassword": password if not row.get('password') else None
-                    })
-                    
-                    logger.info(f"Employee account created: {email} (ID: {user_id})")
-                    
-                except Exception as create_e:
-                    error_str = str(create_e)
-                    logger.error(f"Employee creation failed for {email}: {error_str}")
-                    if "E11000" in error_str or "duplicate key" in error_str.lower():
-                        errors.append(f"Row {row_number}: Duplicate account detected for {email}")
-                    else:
-                        errors.append(f"Row {row_number}: Failed to create account for {email} - {error_str}")
-                    continue
-                    
-            except Exception as row_e:
-                errors.append(f"Row {row_number}: Error processing row - {str(row_e)}")
+
+                # ✅ Encrypt department field before storage
+                encrypted_department = encrypt(department)
+
+                employee_doc = {
+                    "userID": user_id,
+                    "email": email,
+                    "username": username,
+                    "passwordHash": password_hash,
+                    "firstName": first_name,
+                    "lastName": last_name,
+                    "department": encrypted_department,  # 🔐 Encrypted
+                    "role": "EMPLOYEE",
+                    "status": "ACTIVE",
+                    "individualRisk": 0.0,
+                    "accountCreation": datetime.datetime.utcnow(),
+                    "organizationID": None,
+                    "createdByAdmin": admin_id
+                }
+
+                from database.models.users.users import db, collectionName
+                result = db[collectionName].insert_one(employee_doc)
+
+                created_employees.append({
+                    "userID": user_id,
+                    "email": email,
+                    "username": username,
+                    "firstName": first_name,
+                    "lastName": last_name,
+                    # ✅ Decrypt before returning to frontend
+                    "department": decrypt(encrypted_department["ciphertext"], encrypted_department["nonce"]),
+                    "generatedPassword": password
+                })
+
+            except Exception as e:
+                errors.append(str(e))
                 continue
         
-        # Prepare response summary
         response_data = {
             "success": True,
-            "message": "Employee import completed",
-            "summary": {
-                "total_processed": row_number - 1,
-                "employees_created": len(created_employees),
-                "errors_count": len(errors)
-            },
             "created_employees": created_employees,
             "errors": errors
         }
-        
-        if errors:
-            logger.warning(f"Employee import completed with {len(errors)} errors")
-        else:
-            logger.info(f"Employee import completed successfully - {len(created_employees)} accounts created")
-        
+
         return Response(response_data, status=status.HTTP_201_CREATED)
-        
+    
     except Exception as e:
-        logger.error(f"Unexpected error during employee import: {e}")
+        logger.error(f"Error in import_employees: {e}")
         return Response({
-            "error": "CSV processing failed",
-            "message": f"An error occurred while processing the CSV file: {str(e)}"
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# ----------------- EMPLOYEE MANAGEMENT -----------------
-@api_view(["GET"])
-@authentication_classes([CustomJWTAuthentication])
-@permission_classes([IsAuthenticated])
-def employee_list(request):
-    """
-    Employee List API for Admin Dashboard
-    
-    Returns a list of all employees under the authenticated admin's organization.
-    Supports filtering by department and search functionality.
-    
-    Query Parameters:
-    - department: Filter by specific department
-    - search: Search in name or email fields
-    - status: Filter by account status (ACTIVE, INACTIVE, DISABLED)
-    
-    Returns:
-    - List of employees with display-optimized data
-    - Total count and filtering information
-    - Pagination support (future enhancement)
-    """
-    
-    # Verify admin permissions
-    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
-        return Response({
-            "error": "Insufficient permissions",
-            "message": "Only SECURITYADMIN users can access employee data"
-        }, status=status.HTTP_403_FORBIDDEN)
-    
-    try:
-        # Get admin's organizationID for filtering
-        admin_user = request.user
-        admin_id = admin_user.user_id
-        
-        # First, get admin's organizationID from user record
-        admin_data = user_repo.get_user_by_userID(admin_id)
-        if not admin_data:
-            return Response({
-                "error": "Admin user not found",
-                "message": "Could not locate admin user data"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        organization_id = admin_data.get('organizationID')
-        
-        # Fallback to survey-based organization lookup for backward compatibility
-        if not organization_id:
-            try:
-                admin_survey = survey_repo.get_survey_by_user(admin_id)
-                if admin_survey and admin_survey.get('organizationID'):
-                    organization_id = admin_survey.get('organizationID')
-                else:
-                    logger.error(f"No organization found for admin {admin_id}")
-                    return Response({
-                        "error": "Organization not found",
-                        "message": "No organization associated with this admin account"
-                    }, status=status.HTTP_404_NOT_FOUND)
-            except Exception as e:
-                logger.error(f"Error fetching admin organization: {e}")
-                return Response({
-                    "error": "Organization lookup failed",
-                    "message": "Could not determine admin's organization"
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        # Build query filters
-        query = {
-            "organizationID": organization_id,
-            "role": "EMPLOYEE"
-        }
-        
-        # Apply query parameters
-        department_filter = request.GET.get('department')
-        if department_filter:
-            query['department'] = department_filter
-        
-        status_filter = request.GET.get('status')
-        if status_filter:
-            query['status'] = status_filter.upper()
-        
-        search_term = request.GET.get('search')
-        if search_term:
-            # MongoDB text search on name and email fields
-            search_regex = {"$regex": search_term, "$options": "i"}
-            query["$or"] = [
-                {"firstName": search_regex},
-                {"lastName": search_regex},
-                {"email": search_regex}
-            ]
-        
-        # Get employees from database
-        try:
-            employees_collection = user_repo.get_users_collection()
-            employees = list(employees_collection.find(query, {
-                "_id": 1,
-                "userID": 1,
-                "firstName": 1,
-                "lastName": 1,
-                "email": 1,
-                "department": 1,
-                "role": 1,
-                "status": 1,
-                "accountCreation": 1,
-                "lastLogin": 1,
-                "individualRisk": 1,
-                "organizationID": 1,
-                "createdByAdmin": 1
-            }).sort("accountCreation", -1))  # Most recent first
-            
-            # Convert MongoDB ObjectId to string for JSON serialization
-            for employee in employees:
-                if '_id' in employee:
-                    employee['_id'] = str(employee['_id'])
-            
-        except Exception as e:
-            logger.error(f"Database query failed for admin {admin_id}: {e}")
-            return Response({
-                "error": "Database query failed",
-                "message": "Could not retrieve employee data"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        # Serialize employee data
-        from users.employee_serializers import EmployeeListSerializer
-        serializer = EmployeeListSerializer(employees, many=True)
-        
-        # Get ALL unique departments for filter options (not just from filtered results)
-        # This ensures dropdown always shows all available departments
-        try:
-            all_departments_query = {
-                "organizationID": organization_id,
-                "role": "EMPLOYEE",
-                "department": {"$exists": True, "$ne": None, "$ne": ""}
-            }
-            all_employees_cursor = employees_collection.find(all_departments_query, {"department": 1})
-            all_departments = list(set([emp.get('department') for emp in all_employees_cursor if emp.get('department')]))
-            all_departments.sort()
-        except Exception as e:
-            logger.warning(f"Could not fetch all departments for admin {admin_id}: {e}")
-            # Fallback to departments from current results
-            all_departments = list(set([emp.get('department') for emp in employees if emp.get('department')]))
-            all_departments.sort()
-        
-        # Response with metadata
-        response_data = {
-            "success": True,
-            "data": {
-                "employees": serializer.data,
-                "total_count": len(employees),
-                "organization_id": organization_id,
-                "filters": {
-                    "departments": all_departments,
-                    "applied_filters": {
-                        "department": department_filter,
-                        "status": status_filter,
-                        "search": search_term
-                    }
-                }
-            }
-        }
-        
-        logger.info(f"Employee list retrieved successfully for admin {admin_id}: {len(employees)} employees")
-        return Response(response_data, status=status.HTTP_200_OK)
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in employee_list for admin {admin_id}: {e}")
-        return Response({
-            "error": "Employee list retrieval failed",
-            "message": "An unexpected error occurred while retrieving employee data"
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# ============================================================================
-# EMPLOYEE DELETION ENDPOINT
-# ============================================================================
-
-@csrf_exempt
-@api_view(["DELETE"])
-@authentication_classes([CustomJWTAuthentication])
-@permission_classes([IsAuthenticated])
-def delete_employee_accounts(request):
-    """
-    Employee Deletion API for SECURITYADMIN
-    
-    Deletes multiple employee accounts under the authenticated admin's organization.
-    Includes comprehensive audit logging and cascading data cleanup.
-    
-    Requires:
-    - SECURITYADMIN role authentication
-    - Valid JWT token
-    - Organization-scoped permission validation
-    
-    Request Body:
-    {
-        "employeeIDs": ["USR-001", "USR-002", ...]
-    }
-    
-    Returns:
-    - Deletion success summary
-    - Failed deletion details if any
-    - Comprehensive audit trail
-    """
-    
-    # Verify admin permissions
-    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
-        return Response({
-            "error": "Insufficient permissions",
-            "message": "Only SECURITYADMIN users can delete employee accounts"
-        }, status=status.HTTP_403_FORBIDDEN)
-    
-    try:
-        # Validate request data
-        serializer = EmployeeDeletionSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response({
-                "error": "Invalid request data",
-                "details": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        employee_ids = serializer.validated_data['employeeIDs']
-        admin_user = request.user
-        admin_id = admin_user.user_id
-        
-        # Get admin's organizationID for validation
-        admin_data = user_repo.get_user_by_userID(admin_id)
-        if not admin_data:
-            return Response({
-                "error": "Admin user not found",
-                "message": "Could not locate admin user data"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        organization_id = admin_data.get('organizationID')
-        if not organization_id:
-            # Fallback to survey-based organization lookup
-            admin_survey = survey_repo.get_survey_by_user(admin_id)
-            if admin_survey and admin_survey.get('organizationID'):
-                organization_id = admin_survey.get('organizationID')
-            else:
-                return Response({
-                    "error": "Organization not found",
-                    "message": "No organization associated with this admin account"
-                }, status=status.HTTP_404_NOT_FOUND)
-        
-        # Validate employee ownership and gather data for deletion
-        employees_collection = user_repo.get_users_collection()
-        employees_to_delete = []
-        validation_errors = []
-        
-        for employee_id in employee_ids:
-            employee = employees_collection.find_one({
-                "userID": employee_id,
-                "organizationID": organization_id,
-                "role": "EMPLOYEE"
-            })
-            
-            if not employee:
-                validation_errors.append({
-                    "employeeID": employee_id,
-                    "error": "Employee not found or does not belong to your organization"
-                })
-            else:
-                employees_to_delete.append(employee)
-        
-        # Return validation errors if any
-        if validation_errors:
-            return Response({
-                "error": "Employee validation failed",
-                "message": "Some employees could not be validated for deletion",
-                "validation_errors": validation_errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Perform cascading deletions
-        deletion_results = []
-        failed_deletions = []
-        successful_employee_ids = []
-        
-        for employee in employees_to_delete:
-            employee_id = employee['userID']
-            employee_email = employee.get('email', 'unknown')
-            employee_name = f"{employee.get('firstName', '')} {employee.get('lastName', '')}".strip()
-            
-            try:
-                # Start deletion process
-                deletion_success = True
-                cleanup_results = {
-                    "user_account": False,
-                    "survey_responses": False,
-                    "risk_scores": False,
-                    "simulations": False
-                }
-                
-                # 1. Delete user account
-                if user_repo.delete_user(employee_id):
-                    cleanup_results["user_account"] = True
-                    logger.info(f"Deleted user account for {employee_id}")
-                else:
-                    deletion_success = False
-                    logger.error(f"Failed to delete user account for {employee_id}")
-                
-                # 2. Delete survey responses
-                try:
-                    if survey_repo.delete_survey(employee_id):
-                        cleanup_results["survey_responses"] = True
-                        logger.info(f"Deleted survey responses for {employee_id}")
-                    else:
-                        logger.warning(f"No survey responses found for {employee_id}")
-                        cleanup_results["survey_responses"] = True  # Not an error if none exist
-                except Exception as e:
-                    logger.warning(f"Error deleting survey responses for {employee_id}: {e}")
-                    # Continue with other deletions
-                
-                # 3. Delete risk scores (using repository function)
-                try:
-                    deleted_risks = risk_repo.delete_risks_by_user(employee_id)
-                    if deleted_risks >= 0:  # 0 is valid if no risks exist
-                        cleanup_results["risk_scores"] = True
-                        logger.info(f"Deleted {deleted_risks} risk scores for {employee_id}")
-                    else:
-                        logger.warning(f"Failed to delete risk scores for {employee_id}")
-                except Exception as e:
-                    logger.warning(f"Error deleting risk scores for {employee_id}: {e}")
-                
-                # 4. Delete simulations (using repository function)
-                try:
-                    deleted_sims = simulations_repo.delete_simulations_by_user(employee_id)
-                    if deleted_sims >= 0:  # 0 is valid if no simulations exist
-                        cleanup_results["simulations"] = True
-                        logger.info(f"Deleted {deleted_sims} simulations for {employee_id}")
-                    else:
-                        logger.warning(f"Failed to delete simulations for {employee_id}")
-                except Exception as e:
-                    logger.warning(f"Error deleting simulations for {employee_id}: {e}")
-                
-                if deletion_success and cleanup_results["user_account"]:
-                    deletion_results.append({
-                        "employeeID": employee_id,
-                        "email": employee_email,
-                        "name": employee_name,
-                        "status": "deleted",
-                        "cleanup_results": cleanup_results
-                    })
-                    successful_employee_ids.append(employee_id)
-                    logger.info(f"Successfully deleted employee {employee_id} by admin {admin_id}")
-                else:
-                    failed_deletions.append({
-                        "employeeID": employee_id,
-                        "email": employee_email,
-                        "name": employee_name,
-                        "error": "Primary account deletion failed",
-                        "cleanup_results": cleanup_results
-                    })
-                    
-            except Exception as e:
-                logger.error(f"Unexpected error deleting employee {employee_id}: {e}")
-                failed_deletions.append({
-                    "employeeID": employee_id,
-                    "email": employee_email,
-                    "name": employee_name,
-                    "error": f"Deletion failed: {str(e)}"
-                })
-        
-        # Log bulk deletion audit after all individual deletions
-        try:
-            audit_result = log_employee_deletion(
-                admin_id=admin_id,
-                employee_ids=employee_ids,
-                deleted_count=len(successful_employee_ids),
-                skipped_count=len(failed_deletions),
-                additional_data={
-                    "organization_id": organization_id,
-                    "deletion_results": deletion_results,
-                    "failed_deletions": failed_deletions
-                }
-            )
-            logger.info(f"Logged employee deletion audit: {audit_result}")
-        except Exception as e:
-            logger.error(f"Failed to log deletion audit: {e}")
-        
-        # Prepare response
-        total_requested = len(employee_ids)
-        total_successful = len(deletion_results)
-        total_failed = len(failed_deletions)
-        
-        response_data = {
-            "success": total_failed == 0,
-            "message": f"Deleted {total_successful} of {total_requested} employee accounts",
-            "summary": {
-                "total_requested": total_requested,
-                "successful_deletions": total_successful,
-                "failed_deletions": total_failed,
-                "organization_id": organization_id,
-                "deleted_by_admin": admin_id
-            },
-            "deletion_results": deletion_results
-        }
-        
-        if failed_deletions:
-            response_data["failed_deletions"] = failed_deletions
-        
-        # Include audit ID if available
-        if 'audit_result' in locals() and audit_result:
-            response_data["audit_id"] = audit_result
-        
-        response_status = status.HTTP_200_OK if total_failed == 0 else status.HTTP_207_MULTI_STATUS
-        return Response(response_data, status=response_status)
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in delete_employee_accounts for admin {admin_id}: {e}")
-        return Response({
-            "error": "Employee deletion failed",
-            "message": "An unexpected error occurred during employee deletion"
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# ============================================================================
-# ADMIN ACCOUNT DELETION ENDPOINT
-# ============================================================================
-
-@csrf_exempt
-@api_view(["DELETE"])
-@authentication_classes([CustomJWTAuthentication])
-@permission_classes([IsAuthenticated])
-def delete_admin_account(request):
-    """
-    Admin Account Self-Deletion API
-    
-    Allows SECURITYADMIN to delete their own account along with the entire organization.
-    This is a destructive operation that removes all associated data.
-    
-    Requires:
-    - SECURITYADMIN role authentication
-    - Valid confirmation string in request body
-    - Self-deletion only (admin can only delete their own account)
-    
-    Request Body:
-    {
-        "confirmation": "DELETE_MY_ACCOUNT"
-    }
-    
-    Returns:
-    - Deletion confirmation with audit details
-    - Complete cleanup summary
-    """
-    
-    # Verify admin permissions
-    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
-        return Response({
-            "error": "Insufficient permissions",
-            "message": "Only SECURITYADMIN users can delete admin accounts"
-        }, status=status.HTTP_403_FORBIDDEN)
-    
-    try:
-        # Validate request data
-        serializer = AdminAccountDeletionSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response({
-                "error": "Invalid confirmation",
-                "details": serializer.errors,
-                "required_confirmation": "DELETE_MY_ACCOUNT"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        admin_user = request.user
-        admin_id = admin_user.user_id
-        
-        # Get admin's complete data and organization
-        admin_data = user_repo.get_user_by_userID(admin_id)
-        if not admin_data:
-            return Response({
-                "error": "Admin user not found",
-                "message": "Could not locate admin user data"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        admin_email = admin_data.get('email', 'unknown')
-        admin_name = f"{admin_data.get('firstName', '')} {admin_data.get('lastName', '')}".strip()
-        organization_id = admin_data.get('organizationID')
-        
-        if not organization_id:
-            # Fallback to survey-based organization lookup
-            admin_survey = survey_repo.get_survey_by_user(admin_id)
-            if admin_survey and admin_survey.get('organizationID'):
-                organization_id = admin_survey.get('organizationID')
-            else:
-                return Response({
-                    "error": "Organization not found",
-                    "message": "No organization associated with this admin account"
-                }, status=status.HTTP_404_NOT_FOUND)
-        
-        # Get all employees in the organization for cleanup
-        employees_collection = user_repo.get_users_collection()
-        organization_employees = list(employees_collection.find({
-            "organizationID": organization_id,
-            "role": "EMPLOYEE"
-        }, {"userID": 1, "email": 1, "firstName": 1, "lastName": 1}))
-        
-        # Start comprehensive deletion process
-        cleanup_summary = {
-            "organization_employees_deleted": 0,
-            "admin_account_deleted": False,
-            "survey_responses_deleted": 0,
-            "risk_scores_deleted": 0,
-            "simulations_deleted": 0,
-            "organization_data_deleted": False
-        }
-        
-        deletion_errors = []
-        
-        # 1. Delete all organization employees first
-        for employee in organization_employees:
-            employee_id = employee['userID']
-            try:
-                if user_repo.delete_user(employee_id):
-                    cleanup_summary["organization_employees_deleted"] += 1
-                    logger.info(f"Deleted employee {employee_id} during organization cleanup")
-                
-                # Clean up employee-related data
-                try:
-                    survey_repo.delete_survey(employee_id)
-                    risk_repo.delete_risks_by_user(employee_id)
-                    simulations_repo.delete_simulations_by_user(employee_id)
-                except Exception as e:
-                    logger.warning(f"Error cleaning up data for employee {employee_id}: {e}")
-                    
-            except Exception as e:
-                logger.error(f"Error deleting employee {employee_id}: {e}")
-                deletion_errors.append(f"Employee {employee_id}: {str(e)}")
-        
-        # 2. Delete admin's survey responses
-        try:
-            if survey_repo.delete_survey(admin_id):
-                cleanup_summary["survey_responses_deleted"] = 1
-            
-            # Also clean up organization-wide survey data
-            org_surveys = survey_repo.delete_surveys_by_organization(organization_id)
-            cleanup_summary["survey_responses_deleted"] += org_surveys
-            
-        except Exception as e:
-            logger.warning(f"Error deleting survey responses: {e}")
-            deletion_errors.append(f"Survey cleanup: {str(e)}")
-        
-        # 3. Delete risk scores for organization
-        try:
-            org_risks = risk_repo.delete_risks_by_organization(organization_id)
-            cleanup_summary["risk_scores_deleted"] = org_risks
-        except Exception as e:
-            logger.warning(f"Error deleting risk scores: {e}")
-            deletion_errors.append(f"Risk scores cleanup: {str(e)}")
-        
-        # 4. Delete simulations for organization
-        try:
-            org_simulations = simulations_repo.delete_simulations_by_organization(organization_id)
-            cleanup_summary["simulations_deleted"] = org_simulations
-        except Exception as e:
-            logger.warning(f"Error deleting simulations: {e}")
-            deletion_errors.append(f"Simulations cleanup: {str(e)}")
-        
-        # 5. Delete admin account last
-        try:
-            if user_repo.delete_user(admin_id):
-                cleanup_summary["admin_account_deleted"] = True
-                logger.info(f"Successfully deleted admin account {admin_id}")
-            else:
-                deletion_errors.append("Admin account deletion failed")
-        except Exception as e:
-            logger.error(f"Error deleting admin account {admin_id}: {e}")
-            deletion_errors.append(f"Admin account: {str(e)}")
-        
-        # 6. Mark organization data as deleted
-        cleanup_summary["organization_data_deleted"] = True
-        
-        # Log comprehensive deletion audit
-        try:
-            audit_id = log_admin_deletion(
-                admin_id=admin_id,
-                organization_id=organization_id,
-                deleted_counts={
-                    "employees": cleanup_summary["organization_employees_deleted"],
-                    "admin": 1 if cleanup_summary["admin_account_deleted"] else 0,
-                    "surveys": cleanup_summary["survey_responses_deleted"],
-                    "risks": cleanup_summary["risk_scores_deleted"],
-                    "simulations": cleanup_summary["simulations_deleted"]
-                },
-                additional_data={
-                    "admin_email": admin_email,
-                    "admin_name": admin_name,
-                    "cleanup_summary": cleanup_summary,
-                    "deletion_errors": deletion_errors
-                }
-            )
-            logger.info(f"Logged admin deletion audit: {audit_id}")
-        except Exception as e:
-            logger.error(f"Failed to log admin deletion audit: {e}")
-            audit_id = None
-        
-        # Prepare response
-        deletion_successful = cleanup_summary["admin_account_deleted"] and len(deletion_errors) == 0
-        
-        response_data = {
-            "success": deletion_successful,
-            "message": "Admin account and organization data deleted successfully" if deletion_successful 
-                      else "Admin account deletion completed with some errors",
-            "organization_id": organization_id,
-            "cleanup_summary": cleanup_summary,
-            "audit_id": audit_id
-        }
-        
-        if deletion_errors:
-            response_data["deletion_errors"] = deletion_errors
-        
-        response_status = status.HTTP_200_OK if deletion_successful else status.HTTP_207_MULTI_STATUS
-        
-        logger.info(f"Admin account deletion completed for {admin_id} - Organization {organization_id}")
-        return Response(response_data, status=response_status)
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in delete_admin_account for admin {admin_id}: {e}")
-        return Response({
-            "error": "Admin account deletion failed",
-            "message": "An unexpected error occurred during admin account deletion"
+            "error": "CSV import failed",
+            "message": str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
