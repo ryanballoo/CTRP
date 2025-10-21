@@ -16,12 +16,12 @@ class MiddlewareIntegrationTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.valid_token = "Bearer valid.jwt.token"
-        self.invalid_token = "Bearer invalid.token"
+        self.valid_token = "Bearer valid.jwt.token" #simulation of a real token
+        self.invalid_token = "Bearer invalid.jwt.token" #invalid token for auth test
 
     #test full flow for open route (Auht + Logging + Security Headers)
     def test_open_route_middleware_chain(self):
-        response = self.client.get("/api/users/login")
+        response = self.client.get("/api/users/login/")
 
         #auth middleware shouldn't block open routes
         self.assertNotEqual(response.status_code, 401)
@@ -34,7 +34,7 @@ class MiddlewareIntegrationTests(TestCase):
         time.sleep(1)
 
         #verify log entry success
-        logs = get_logs_by_endpoint("users/login")
+        logs = get_logs_by_endpoint("/api/users/login")
         self.assertTrue(
             len(logs) > 0,
             "No log entry found for /api/users/login"
