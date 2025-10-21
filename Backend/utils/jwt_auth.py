@@ -39,6 +39,8 @@ class CustomJWTAuthentication(authentication.BaseAuthentication):
         user = type("User", (), {})()
         user.user_id = user_data["userID"]
         user.role = user_data["role"]
+        user.organizationID = user_data.get("organizationID")
+        user.email = user_data.get("email")
         user.is_authenticated = True
 
         return (user, token)
