@@ -6,7 +6,7 @@ URL patterns for ML-related API endpoints
 """
 
 from django.urls import path
-from . import risk_scoring_api, clustering_api, anomaly_api, recommendations_api
+from . import risk_scoring_api, clustering_api, anomaly_api, recommendations_api, phishing_api
 
 urlpatterns = [
     # Risk Scoring Endpoints
@@ -35,4 +35,14 @@ urlpatterns = [
     # Recommendations Endpoints
     path('recommendations/simulations/', recommendations_api.get_simulation_recommendations, name='get_simulation_recommendations'),
     path('recommendations/batch/', recommendations_api.batch_recommendations, name='batch_recommendations'),
+    
+    # Phishing Generation Endpoints
+    path('phishing/', phishing_api.list_phishing_emails, name='list_phishing_emails'),  # GET /api/ml/phishing/
+    path('phishing/generate/', phishing_api.generate_phishing_email, name='generate_phishing_email'),
+    path('phishing/list/', phishing_api.list_phishing_emails, name='list_phishing_emails_alt'),  # Alternative route
+    path('phishing/templates/', phishing_api.get_phishing_templates, name='get_phishing_templates'),
+    path('phishing/test-connection/', phishing_api.test_llama_connection, name='test_llama_connection'),
+    path('phishing/health-check/', phishing_api.simple_health_check, name='simple_health_check'),
+    path('phishing/<str:simulation_id>/approve/', phishing_api.approve_phishing_email, name='approve_phishing_email'),
+    path('phishing/<str:simulation_id>/', phishing_api.get_phishing_email_details, name='get_phishing_email_details'),
 ]
