@@ -3,9 +3,10 @@ import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
 import SystemAlertsWidget from "../../components/admin/widgets/SystemAlertsWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
+import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
-import SimulationLaunchModal from "../../components/admin/modals/SimulationLaunchModal";
+import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
 import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
@@ -103,8 +104,8 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores, AI Phishing) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <UserProgressWidget 
             data={data} 
             loading={loading} 
@@ -120,6 +121,7 @@ function AdminDashboard() {
             loading={loading} 
             onViewDetails={handleRiskDetails}
           />
+          <PhishingManagementWidget />
         </div>
 
         {/* Highlighted Metrics Section */}
@@ -197,7 +199,7 @@ function AdminDashboard() {
       </div>
 
       {/* Modals */}
-      <SimulationLaunchModal
+      <PhishingGenerationModal
         isOpen={showSimulationModal}
         onClose={() => setShowSimulationModal(false)}
         onLaunch={handleSimulationLaunch}
