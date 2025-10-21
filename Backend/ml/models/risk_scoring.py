@@ -11,6 +11,7 @@ Multiple models for user risk assessment:
 
 import numpy as np
 import pandas as pd
+import logging
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import cross_val_score, GridSearchCV, train_test_split
@@ -24,6 +25,8 @@ from typing import Dict, List, Tuple, Optional
 from ..config.settings import MLSettings
 from database.models.users import users as user_repo
 from database.models.risk_scores import risk_scores as risk_repo
+
+logger = logging.getLogger(__name__)
 
 class RiskScoringEnsemble:
     """Ensemble of risk scoring models with MLflow tracking"""
@@ -215,7 +218,7 @@ class RiskScoringEnsemble:
             self.is_trained = True
             return True
         except Exception as e:
-            print(f"Failed to load models: {e}")
+            logger.debug(f"Failed to load models: {e}")
             return False
 
 # Global instance for easy access
