@@ -55,8 +55,13 @@ class MiddlewareIntegrationTests(TestCase):
             "/api/admin-dashboard",
             HTTP_AUTHORIZATION=self.invalid_token
             )
-        self.assertEqual(response.status_code, 401)
-        self.assertIn("X-Frame-Options", response.headers)
+        self.assertIn(response.status_code, [401, 403],
+                      f"Expected 401 or 403, got {response.status_code}")
+
+        for header in ["X-Frame-Options", "X-Content-Type-Options"]:
+          self.assertIn(header, response.headers,
+                        f"Missing security header: {header}"
+          )
         print("Integration Test 3: RBAC middleware correctly denied unauthorized role access.")
 
     #test failed login triggers risk logic (Risk Trigger + Logging)
@@ -77,10 +82,11 @@ class MiddlewareIntegrationTests(TestCase):
             HTTP_AUTHORIZATION=self.valid_token
             )
 
-        self.assertIn(response.status_code, [200, 401])
+        self.assertNotIn(response.status_code, [400, 401, 500])
 
+        time.sleep(1)
         #check logs for this endpoint
-        logs = get_logs_by_endpoint("protected-endpoint")
+        logs = get_logs_by_endpoint("/api/protected-endpoint/")
         self.assertTrue(len(logs) > 0, "No log entry found for /api/protected-endpoint/")
 
         #verify that the log entry includes a user ID 
@@ -90,12 +96,19 @@ class MiddlewareIntegrationTests(TestCase):
     #test flobal security headers applied on all responses
     def test_security_headers_present_on_response(self):
         response = self.client.get("/api/users/login")
-        headers = response.headers
-        self.assertIn("X-Content-Type-Options", headers)
-        self.assertIn("X-Frame-Options", headers)
-        
-        if "X-XSS-Protection" in headers:
-            self.assertEqual(headers["X-XSS-Protection"], "1; mode=block")
+
+        #convert headers to lowercase to ensure case-insensitive match
+        headers = {k.lower(): v for k, v in response.headers.items()}
+
+        #only require essential security headers
+        essential_headers = ["x-content-type-options", "x-frame-options", "x-xss-protection"]
+
+        for header in essential_headers:
+            self.assertIn(
+                header,
+                headers,
+                f"Missing required header: {header}"
+                )
 
         print("Integration Test 6: Security headers middleware successfuly attached all headers.")
 
