@@ -41,7 +41,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
 
         if not payload:
             print("❌ Invalid or expired token")
-            return JsonResponse({"error": "Invalid or expired token"}, status=401)
+            return JsonResponse({"error": "Invalid or expired token"}, status=403)
 
         # Attach user context to request
         request.user_ctx = {
