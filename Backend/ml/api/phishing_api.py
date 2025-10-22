@@ -314,7 +314,7 @@ def get_phishing_email_details(request, simulation_id):
             "templateType": "Finance",
             "generationData": {
                 "prompt": "...",
-                "llmModel": "llama3:7b-instruct",
+                "llmModel": "llama3:8b",
                 "generatedContent": {
                     "subject": "...",
                     "body": "...",
@@ -433,7 +433,7 @@ def test_llama_connection(request):
         "model_available": true,
         "service_info": {
             "ollama_host": "http://localhost:11434",
-            "model_name": "llama3:7b-instruct",
+            "model_name": "llama3:8b",
             "connection_time": "2025-10-20T12:00:00Z"
         }
     }

@@ -2,7 +2,7 @@
 LLaMA 3 Handler for Phishing Email Generation
 =============================================
 
-Handles communication with Ollama API for LLaMA 3 (7B Instruct) inference.
+Handles communication with Ollama API for LLaMA 3 (8B) inference with Gemma fallback.
 Provides structured phishing email generation with proper error handling and retry logic.
 """
 
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 class LLaMA3Handler:
     """
-    Handler for LLaMA 3 (7B Instruct) model via Ollama API
+    Handler for LLaMA 3 (8B) model via Ollama API with Gemma fallback
     
     Provides methods to generate phishing emails using structured prompts
     with appropriate safety measures and error handling.
@@ -25,7 +25,7 @@ class LLaMA3Handler:
     
     def __init__(self, 
                  ollama_host: str = "http://localhost:11434",
-                 model_name: str = "llama3",
+                 model_name: str = "llama3:8b",
                  max_retries: int = 3,
                  timeout: int = 60):
         """
@@ -63,8 +63,8 @@ class LLaMA3Handler:
                 
                 # Fallback logic - prefer LLaMA models, then Gemma
                 fallback_order = [
-                    "llama3:7b-instruct", "llama3", "llama3:8b", "llama3:7b",
-                    "gemma3:4b-it-q4_K_M", "gemma:2b", "gemma2", "gemma"
+                    "llama3:8b", "llama3", 
+                    "gemma3:4b-it-q4_K_M", "gemma:2b"
                 ]
                 
                 for fallback_model in fallback_order:
