@@ -604,7 +604,7 @@ Remember this is for cybersecurity training purposes only.
             
             generation_data = {
                 "prompt": generation_request.get("custom_prompt", "Template-based generation"),
-                "llmModel": "llama3:7b-instruct",
+                "llmModel": "llama3:8b",
                 "generatedContent": {
                     "subject": sanitization_result["subject"],
                     "body": sanitization_result["body"],

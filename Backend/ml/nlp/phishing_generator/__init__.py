@@ -2,7 +2,7 @@
 Phishing Email Generation Module
 ================================
 
-LLaMA 3 (7B Instruct) powered phishing email generation for cybersecurity simulations.
+LLaMA 3 (8B) powered phishing email generation for cybersecurity simulations.
 
 Components:
 - llama3_handler: Ollama API integration for LLM inference
