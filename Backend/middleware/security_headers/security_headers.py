@@ -4,11 +4,22 @@
 #Purpose: Security headers code to protect against attacks such as XSS, X-FRAME
 #Backend/middleware/security_headers.py
 
-from django.utils.deprecation import MiddlewareMixin
+from django.http import JsonResponse
 
-class SecurityHeadersMiddleware(MiddlewareMixin):
-    def process_response(self, request, response):
+class SecurityHeadersMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
 
+    def __call__(self, request):
+        response = self.get_response(request)
+        return self.add_headers(response)
+    
+    def process_exception(self, request, exception):
+        #incase of any errors, still apply headers
+        response = JsonResponse({"error": str(exception)}, status=500)
+        return self.add_headers(response)
+
+    def add_headers(self, response):
         #prevent click-jacking 
         response["X-Frame-Options"] = "DENY"
 
