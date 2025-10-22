@@ -1,34 +1,55 @@
 from celery import shared_task
 import time
+import logging
 from database.models.users.users import get_user_by_userID
 
-# Optional NLP imports
-try:
-    from ml.nlp.generator import email_generator
-    from ml.nlp.difficulty_scaler import difficulty_scaler
-    from ml.nlp.utils import email_cleaner
-    NLP_AVAILABLE = True
-except ImportError:
-    NLP_AVAILABLE = False
+logger = logging.getLogger(__name__)
 
-@shared_task
-def run_simulation_task(simulationID, targetUsers):
+@shared_task(bind=True, autoretry_for=(Exception,), retry_kwargs={'max_retries': 3, 'countdown': 60})
+def run_simulation_task(self, simulationID, targetUsers):
     """
-    Background task to run a simulation with AI-generated emails.
+    Background task to run a simulation.
     """
-    results = []
-    
-    if not NLP_AVAILABLE:
-        # Fallback to basic simulation
+    try:
+        results = []
+        logger.info(f"Starting simulation {simulationID} for {len(targetUsers)} users")
+        
         for user_id in targetUsers:
-            time.sleep(2)
-            print(f"Simulation {simulationID} completed for {user_id} (basic mode)")
-            results.append({
-                'user_id': user_id,
-                'status': 'sent_basic',
-                'email_subject': 'Basic Simulation Email'
-            })
-        return f"Simulation {simulationID} processed for {len(targetUsers)} users (basic mode)"
+            try:
+                # Get user data
+                user_data = get_user_by_userID(user_id) or {'department': 'General'}
+                
+                # Basic simulation processing
+                time.sleep(1)  # Simulate processing time
+                
+                results.append({
+                    'user_id': user_id,
+                    'status': 'completed',
+                    'email_subject': f'Security Training Simulation - {user_data.get("department", "General")}',
+                    'processed_at': time.time()
+                })
+                
+                logger.info(f"Simulation completed for user {user_id}")
+                
+            except Exception as e:
+                logger.error(f"Error processing user {user_id}: {e}")
+                results.append({
+                    'user_id': user_id,
+                    'status': 'error',
+                    'error': str(e)
+                })
+        
+        logger.info(f"Simulation {simulationID} completed: {len(results)} users processed")
+        return {
+            'simulation_id': simulationID,
+            'total_users': len(targetUsers),
+            'results': results,
+            'success_count': len([r for r in results if r['status'] == 'completed'])
+        }
+        
+    except Exception as e:
+        logger.error(f"Simulation task failed: {e}")
+        raise self.retry(exc=e)
     
     for user_id in targetUsers:
         try:
@@ -90,21 +111,11 @@ def run_simulation_task(simulationID, targetUsers):
         'success_count': len([r for r in results if r['status'] == 'sent'])
     }
 
-@shared_task
-def generate_simulation_email_task(user_id, simulation_type="phishing"):
+@shared_task(bind=True, autoretry_for=(Exception,), retry_kwargs={'max_retries': 3, 'countdown': 30})
+def generate_simulation_email_task(self, user_id, simulation_type="phishing"):
     """
     Generate a single simulation email for a user.
     """
-    if not NLP_AVAILABLE:
-        return {
-            'user_id': user_id,
-            'email': {
-                'subject': 'Basic Simulation Email',
-                'body': 'This is a basic simulation email for training purposes.'
-            },
-            'status': 'basic_mode'
-        }
-    
     try:
         # Get user data
         user_data = get_user_by_userID(user_id) or {
@@ -112,29 +123,34 @@ def generate_simulation_email_task(user_id, simulation_type="phishing"):
             'individual_risk': 0.5
         }
         
-        # Generate parameters
-        sim_params = difficulty_scaler.get_simulation_parameters(user_data)
+        # Generate basic simulation email
+        department = user_data.get('department', 'General')
+        risk_level = 'MEDIUM' if user_data.get('individual_risk', 0) > 0.5 else 'LOW'
         
-        # Generate email
-        email = email_generator.generate_email(
-            department=sim_params['department'],
-            risk_level=sim_params['risk_level'],
-            difficulty=sim_params['difficulty']
-        )
+        email_templates = {
+            'phishing': {
+                'subject': f'[TRAINING] Security Alert - {department} Department',
+                'body': f'This is a security training simulation for {department} department. Risk level: {risk_level}'
+            },
+            'general': {
+                'subject': 'Security Training Simulation',
+                'body': 'This is a general security awareness training simulation.'
+            }
+        }
         
-        # Clean and validate
-        clean_email = email_cleaner.clean_email_content(email)
+        template = email_templates.get(simulation_type, email_templates['general'])
         
         return {
             'user_id': user_id,
-            'email': clean_email,
-            'parameters': sim_params,
+            'email': template,
+            'parameters': {
+                'department': department,
+                'risk_level': risk_level,
+                'simulation_type': simulation_type
+            },
             'status': 'success'
         }
         
     except Exception as e:
-        return {
-            'user_id': user_id,
-            'status': 'error',
-            'error': str(e)
-        }
+        logger.error(f"Email generation task failed for user {user_id}: {e}")
+        raise self.retry(exc=e)
