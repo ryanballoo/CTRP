@@ -68,13 +68,29 @@ os.makedirs("ml/artifacts/risk_scoring", exist_ok=True)
 joblib.dump(model, "ml/artifacts/risk_scoring/risk_scoring_model.pkl")
 print("✅ Model saved as ml/artifacts/risk_scoring/risk_scoring_model.pkl")
 
-# Optional: Log predictions back to MongoDB
+# Save predictions to MongoDB with terminal output
 print("\nSaving predictions to MongoDB...")
+correct_predictions = 0
+total_predictions = 0
+
 for idx, row in df.iterrows():
     user_features = row.drop(['is_high_risk', 'userID']).values.reshape(1, -1)
     predicted_risk = int(model.predict(user_features)[0])
     risk_probability = model.predict_proba(user_features)[0][1]
+    actual_risk = int(row['is_high_risk'])
     
+    # Validate prediction
+    is_correct = (predicted_risk == actual_risk)
+    if is_correct:
+        correct_predictions += 1
+    total_predictions += 1
+    
+    # Show first 10 results on terminal
+    if idx < 10:
+        status = "CORRECT" if is_correct else "WRONG"
+        print(f"User {row['userID']}: Actual={actual_risk}, Predicted={predicted_risk}, Prob={risk_probability:.3f} {status}")
+    
+    # Update MongoDB
     db.users.update_one(
         {"userID": row["userID"]},
         {"$set": {
@@ -82,5 +98,11 @@ for idx, row in df.iterrows():
             "risk_probability": round(risk_probability, 3)
         }}
     )
+
+# Show validation summary
+accuracy = correct_predictions / total_predictions
+print(f"\nValidation Summary:")
+print(f"Correct predictions: {correct_predictions}/{total_predictions}")
+print(f"Overall accuracy: {accuracy:.3f} ({accuracy*100:.1f}%)")
 
 print("✅ Risk Scoring Model Training Complete!")
