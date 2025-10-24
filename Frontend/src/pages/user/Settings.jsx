@@ -23,11 +23,7 @@ function Settings() {
           {/* Profile Card */}
           <div className="bg-gradient-to-br from-[#1a1a1a] to-[#151515] p-8 rounded-2xl shadow-lg border border-gray-800">
             <div className="flex items-center space-x-5">
-              <img
-                src="https://i.pravatar.cc/100"
-                alt="User Avatar"
-                className="w-20 h-20 rounded-full border-2 border-blue-600 shadow-md"
-              />
+              {/* Profile Photo - commented out */}
               <div>
                 <h2 className="text-2xl font-semibold text-white">
                   Employee Account
