@@ -82,6 +82,7 @@ Backend/ml/artifacts/
 
 mlruns/
 
-
-
-
+# Redis server files
+Backend/redis.zip
+Backend/redis/
+Backend/dump.rdb
