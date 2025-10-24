@@ -81,7 +81,7 @@ class MiddlewareIntegrationTests(TestCase):
             HTTP_AUTHORIZATION=self.valid_token
             )
 
-        self.assertNotIn(response.status_code, [200, 401, 403])
+        self.assertIn(response.status_code, [200, 401, 403])
 
         time.sleep(1)
         #check logs for this endpoint
