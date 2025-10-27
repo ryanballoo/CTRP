@@ -43,20 +43,17 @@ class RiskScoringEnsemble:
         self.weights = {'logistic': 0.3, 'xgboost': 0.4, 'lightgbm': 0.3}
         
     def extract_features(self, user_data: Dict) -> np.ndarray:
-        """Extract standardized features for risk prediction"""
+        """Extract standardized features for risk prediction (12 features)"""
         features = {
             'failed_simulations': user_data.get('failed_simulations', 0),
             'total_simulations': user_data.get('total_simulations', 0),
-            'success_rate': self._calculate_success_rate(user_data),
             'avg_response_time': user_data.get('avg_response_time', 0),
-            'total_sessions': user_data.get('total_sessions', 0),
             'avg_sessions_per_week': user_data.get('avg_sessions_per_week', 0),
             'avg_session_duration': user_data.get('avg_session_duration', 0),
             'login_consistency': user_data.get('login_consistency', 0),
             'missed_trainings': user_data.get('missed_trainings', 0),
             'feedback_participation_rate': user_data.get('feedback_participation_rate', 0),
             'days_since_training': user_data.get('days_since_training', 999),
-            'department_risk_avg': self._get_department_avg_risk(user_data.get('userID', '')),
             'click_through_rate': user_data.get('click_through_rate', 0),
             'no_of_failed_quizzes': user_data.get('no_of_failed_quizzes', 0),
             'no_of_quizzes_passed': user_data.get('no_of_quizzes_passed', 0)
@@ -151,6 +148,8 @@ class RiskScoringEnsemble:
             features = self.extract_features(user_data)
             features_scaled = self.scaler.transform(features)
             
+            # Skip feature selection - use features directly
+            
             risk_proba = self.optimized_model.predict_proba(features_scaled)[0][1]
             ensemble_score = risk_proba
             confidence = max(risk_proba, 1 - risk_proba)
@@ -232,6 +231,15 @@ class RiskScoringEnsemble:
                     self.optimized_model = joblib.load(f"{path}/{model_file}")
                     if os.path.exists(f"{path}/{scaler_file}"):
                         self.scaler = joblib.load(f"{path}/{scaler_file}")
+                    
+                    # Load feature selector if available
+                    if os.path.exists(f"{path}/feature_selector.pkl"):
+                        self.feature_selector = joblib.load(f"{path}/feature_selector.pkl")
+                    
+                    # Load selected features if available
+                    if os.path.exists(f"{path}/selected_features.pkl"):
+                        self.selected_features = joblib.load(f"{path}/selected_features.pkl")
+                    
                     self.is_trained = True
                     print(f"Loaded optimized model: {model_file}")
                     return True
