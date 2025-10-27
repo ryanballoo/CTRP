@@ -43,20 +43,17 @@ class RiskScoringEnsemble:
         self.weights = {'logistic': 0.3, 'xgboost': 0.4, 'lightgbm': 0.3}
         
     def extract_features(self, user_data: Dict) -> np.ndarray:
-        """Extract standardized features for risk prediction"""
+        """Extract standardized features for risk prediction (12 features)"""
         features = {
             'failed_simulations': user_data.get('failed_simulations', 0),
             'total_simulations': user_data.get('total_simulations', 0),
-            'success_rate': self._calculate_success_rate(user_data),
             'avg_response_time': user_data.get('avg_response_time', 0),
-            'total_sessions': user_data.get('total_sessions', 0),
             'avg_sessions_per_week': user_data.get('avg_sessions_per_week', 0),
             'avg_session_duration': user_data.get('avg_session_duration', 0),
             'login_consistency': user_data.get('login_consistency', 0),
             'missed_trainings': user_data.get('missed_trainings', 0),
             'feedback_participation_rate': user_data.get('feedback_participation_rate', 0),
             'days_since_training': user_data.get('days_since_training', 999),
-            'department_risk_avg': self._get_department_avg_risk(user_data.get('userID', '')),
             'click_through_rate': user_data.get('click_through_rate', 0),
             'no_of_failed_quizzes': user_data.get('no_of_failed_quizzes', 0),
             'no_of_quizzes_passed': user_data.get('no_of_quizzes_passed', 0)
@@ -142,25 +139,41 @@ class RiskScoringEnsemble:
             return results
     
     def predict_risk(self, user_data: Dict) -> Dict:
-        """Predict risk using ensemble of models"""
+        """Predict risk using optimized model or ensemble fallback"""
         if not self.is_trained:
             return {'risk_score': 0.5, 'risk_level': 'MEDIUM', 'confidence': 0.0}
         
-        # Extract and scale features
-        features = self.extract_features(user_data)
-        features_scaled = self.scaler.transform(features)
-        
-        # Get predictions from all models
-        predictions = {}
-        for name, model in self.models.items():
-            pred_proba = model.predict_proba(features_scaled)[0]
-            predictions[name] = pred_proba[1] if len(pred_proba) > 1 else pred_proba[0]
-        
-        # Ensemble prediction (weighted average)
-        ensemble_score = sum(
-            predictions[name] * self.weights[name] 
-            for name in predictions.keys()
-        )
+        # Use optimized model if available
+        if hasattr(self, 'optimized_model') and self.optimized_model is not None:
+            features = self.extract_features(user_data)
+            features_scaled = self.scaler.transform(features)
+            
+            # Skip feature selection - use features directly
+            
+            risk_proba = self.optimized_model.predict_proba(features_scaled)[0][1]
+            ensemble_score = risk_proba
+            confidence = max(risk_proba, 1 - risk_proba)
+            predictions = {'optimized': risk_proba}
+        else:
+            # Fallback to original ensemble
+            features = self.extract_features(user_data)
+            features_scaled = self.scaler.transform(features)
+            
+            # Get predictions from all models
+            predictions = {}
+            for name, model in self.models.items():
+                pred_proba = model.predict_proba(features_scaled)[0]
+                predictions[name] = pred_proba[1] if len(pred_proba) > 1 else pred_proba[0]
+            
+            # Ensemble prediction (weighted average)
+            ensemble_score = sum(
+                predictions[name] * self.weights[name] 
+                for name in predictions.keys()
+            )
+            
+            # Calculate confidence (agreement between models)
+            pred_values = list(predictions.values())
+            confidence = 1.0 - (np.std(pred_values) / np.mean(pred_values)) if np.mean(pred_values) > 0 else 0.0
         
         # Determine risk level
         if ensemble_score >= 0.7:
@@ -169,10 +182,6 @@ class RiskScoringEnsemble:
             risk_level = "MEDIUM"
         else:
             risk_level = "LOW"
-        
-        # Calculate confidence (agreement between models)
-        pred_values = list(predictions.values())
-        confidence = 1.0 - (np.std(pred_values) / np.mean(pred_values)) if np.mean(pred_values) > 0 else 0.0
         
         return {
             'risk_score': round(ensemble_score, 3),
@@ -184,13 +193,23 @@ class RiskScoringEnsemble:
     
     def _get_feature_importance(self, features: np.ndarray) -> Dict:
         """Get feature importance for explainability"""
-        if not self.is_trained or not self.feature_names:
+        if not self.feature_names:
             return {}
         
-        # Use XGBoost feature importance as primary explainer
-        if 'xgboost' in self.models:
-            importance = self.models['xgboost'].feature_importances_
-            return dict(zip(self.feature_names, importance.tolist()))
+        # Use optimized model if available
+        if hasattr(self, 'optimized_model') and self.optimized_model is not None:
+            try:
+                if hasattr(self.optimized_model, 'feature_importances_'):
+                    importance = self.optimized_model.feature_importances_
+                    return dict(zip(self.feature_names, importance.tolist()))
+            except:
+                pass
+        
+        # Fallback to feature magnitude for basic importance
+        feature_importance = {name: abs(float(val)) for name, val in zip(self.feature_names, features)}
+        total = sum(feature_importance.values())
+        if total > 0:
+            return {k: v/total for k, v in feature_importance.items()}
         
         return {}
     
@@ -207,14 +226,47 @@ class RiskScoringEnsemble:
         joblib.dump(self.weights, f"{path}/weights.pkl")
     
     def load_models(self, path: str = "ml/artifacts/risk_scoring/") -> bool:
-        """Load pre-trained models"""
+        """Load pre-trained models (prioritize optimized versions)"""
+        import os
         try:
-            for name in self.models.keys():
-                self.models[name] = joblib.load(f"{path}/{name}_model.pkl")
+            # Try to load optimized models first
+            model_files = [
+                ("optimized_ensemble_model.pkl", "feature_scaler.pkl"),
+                ("advanced_stacking_model.pkl", "advanced_scaler.pkl"),
+                ("optimized_risk_model.pkl", "scaler.pkl")
+            ]
             
-            self.scaler = joblib.load(f"{path}/scaler.pkl")
-            self.feature_names = joblib.load(f"{path}/feature_names.pkl")
-            self.weights = joblib.load(f"{path}/weights.pkl")
+            for model_file, scaler_file in model_files:
+                if os.path.exists(f"{path}/{model_file}"):
+                    self.optimized_model = joblib.load(f"{path}/{model_file}")
+                    if os.path.exists(f"{path}/{scaler_file}"):
+                        self.scaler = joblib.load(f"{path}/{scaler_file}")
+                    
+                    # Set feature names for 12-feature model
+                    self.feature_names = [
+                        'failed_simulations', 'total_simulations', 'avg_response_time',
+                        'avg_sessions_per_week', 'avg_session_duration', 'login_consistency',
+                        'missed_trainings', 'feedback_participation_rate', 'days_since_training',
+                        'click_through_rate', 'no_of_failed_quizzes', 'no_of_quizzes_passed'
+                    ]
+                    
+                    self.is_trained = True
+                    print(f"Loaded optimized model: {model_file}")
+                    return True
+            
+            # Fallback to individual models
+            for name in self.models.keys():
+                model_file = f"{path}/{name}_model.pkl"
+                if os.path.exists(model_file):
+                    self.models[name] = joblib.load(model_file)
+            
+            if os.path.exists(f"{path}/scaler.pkl"):
+                self.scaler = joblib.load(f"{path}/scaler.pkl")
+            if os.path.exists(f"{path}/feature_names.pkl"):
+                self.feature_names = joblib.load(f"{path}/feature_names.pkl")
+            if os.path.exists(f"{path}/weights.pkl"):
+                self.weights = joblib.load(f"{path}/weights.pkl")
+            
             self.is_trained = True
             return True
         except Exception as e:
