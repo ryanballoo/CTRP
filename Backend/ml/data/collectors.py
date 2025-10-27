@@ -48,6 +48,13 @@ def import_database_models():
     spec.loader.exec_module(assignments_module)
     models['simulation_assignments'] = assignments_module
     
+    # Import progress model
+    progress_path = os.path.join(base_path, "progress", "progress.py")
+    spec = importlib.util.spec_from_file_location("progress", progress_path)
+    progress_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(progress_module)
+    models['progress'] = progress_module
+    
     return models
 
 class MLDataCollector:
@@ -120,17 +127,34 @@ class MLDataCollector:
         }
     
     def _get_activity_data(self, user_id: str, start_date: datetime, end_date: datetime) -> Dict:
-        """Get user activity patterns"""
+        """Get user activity patterns from MongoDB"""
         try:
-            # This would use the activity logs model
-            # For now, return mock data structure
+            # Get activity logs for user in date range
+            if hasattr(self.db_models['activity_logs'], 'get_logs_by_user'):
+                user_logs = self.db_models['activity_logs'].get_logs_by_user(user_id)
+                if user_logs:
+                    # Calculate session metrics from logs
+                    total_sessions = len(user_logs) if isinstance(user_logs, list) else 1
+                    days_active = (end_date - start_date).days or 1
+                    avg_sessions_per_week = (total_sessions / days_active) * 7
+                    
+                    return {
+                        'total_sessions': total_sessions,
+                        'avg_sessions_per_week': avg_sessions_per_week,
+                        'avg_session_duration': 45.0,  # Default session duration
+                        'login_consistency': min(2.0, avg_sessions_per_week / 7),
+                        'missed_trainings': 0,  # Will be calculated from progress data
+                        'feedback_participation_rate': 0.5  # Default participation rate
+                    }
+            
+            # Fallback to minimal real data
             return {
-                'total_sessions': np.random.randint(5, 50),
-                'avg_sessions_per_week': np.random.uniform(0.5, 10.0),
-                'avg_session_duration': np.random.uniform(10, 120),  # minutes
-                'login_consistency': np.random.uniform(0.1, 2.0),
-                'missed_trainings': np.random.randint(0, 10),
-                'feedback_participation_rate': np.random.uniform(0, 1)
+                'total_sessions': 1,
+                'avg_sessions_per_week': 1.0,
+                'avg_session_duration': 30.0,
+                'login_consistency': 0.5,
+                'missed_trainings': 0,
+                'feedback_participation_rate': 0.5
             }
         except Exception as e:
             print(f"Error getting activity data: {e}")
@@ -144,21 +168,49 @@ class MLDataCollector:
             }
     
     def _get_simulation_data(self, user_id: str) -> Dict:
-        """Get simulation performance data"""
+        """Get simulation performance data from MongoDB"""
         try:
-            # This would use the user responses and simulation assignments models
-            # For now, return mock data structure
-            total_simulations = np.random.randint(1, 20)
-            failed_simulations = np.random.randint(0, total_simulations)
+            # Get user responses from database
+            if hasattr(self.db_models['user_responses'], 'get_all_responses_byUser'):
+                user_responses = self.db_models['user_responses'].get_all_responses_byUser(user_id)
+                
+                if user_responses:
+                    total_simulations = len(user_responses)
+                    
+                    # Count failed responses (CLICKED, ENTERED_CREDENTIALS)
+                    failed_responses = [r for r in user_responses if r.get('response') in ['CLICKED', 'ENTERED_CREDENTIALS']]
+                    failed_simulations = len(failed_responses)
+                    
+                    # Calculate click-through rate
+                    clicked_responses = [r for r in user_responses if r.get('response') == 'CLICKED']
+                    click_through_rate = len(clicked_responses) / total_simulations
+                    
+                    # Calculate report rate (IGNORED = reported/recognized)
+                    ignored_responses = [r for r in user_responses if r.get('response') == 'IGNORED']
+                    report_phishing_rate = len(ignored_responses) / total_simulations
+                    
+                    # Get last simulation date
+                    last_simulation_date = max([r.get('time', datetime.utcnow()) for r in user_responses])
+                    
+                    return {
+                        'total_simulations': total_simulations,
+                        'failed_simulations': failed_simulations,
+                        'success_rate': (total_simulations - failed_simulations) / total_simulations,
+                        'avg_response_time': 120.0,  # Default response time in seconds
+                        'click_through_rate': click_through_rate,
+                        'report_phishing_rate': report_phishing_rate,
+                        'last_simulation_date': last_simulation_date
+                    }
             
+            # No simulation data found - return defaults
             return {
-                'total_simulations': total_simulations,
-                'failed_simulations': failed_simulations,
-                'success_rate': (total_simulations - failed_simulations) / max(total_simulations, 1),
-                'avg_response_time': np.random.uniform(5, 300),  # seconds
-                'click_through_rate': np.random.uniform(0, 1),
-                'report_phishing_rate': np.random.uniform(0, 1),
-                'last_simulation_date': datetime.utcnow() - timedelta(days=np.random.randint(1, 30))
+                'total_simulations': 0,
+                'failed_simulations': 0,
+                'success_rate': 0.5,
+                'avg_response_time': 0,
+                'click_through_rate': 0,
+                'report_phishing_rate': 0,
+                'last_simulation_date': datetime.utcnow()
             }
         except Exception as e:
             print(f"Error getting simulation data: {e}")
@@ -173,14 +225,48 @@ class MLDataCollector:
             }
     
     def _get_behavioral_data(self, user_id: str, start_date: datetime, end_date: datetime) -> Dict:
-        """Get behavioral patterns"""
-        return {
-            'days_since_training': np.random.randint(1, 365),
-            'training_completion_rate': np.random.uniform(0, 1),
-            'security_awareness_score': np.random.uniform(0, 1),
-            'no_of_failed_quizzes': np.random.randint(0, 10),
-            'no_of_quizzes_passed': np.random.randint(0, 15)
-        }
+        """Get behavioral patterns from MongoDB"""
+        try:
+            # Get progress data from database
+            progress_data = None
+            if 'progress' in self.db_models and hasattr(self.db_models['progress'], 'get_progress_by_user'):
+                progress_data = self.db_models['progress'].get_progress_by_user(user_id)
+            
+            if progress_data:
+                completed_modules = progress_data.get('completeModules', [])
+                incomplete_modules = progress_data.get('incompleteModules', [])
+                total_modules = len(completed_modules) + len(incomplete_modules)
+                
+                training_completion_rate = len(completed_modules) / max(total_modules, 1)
+                
+                # Estimate days since training based on completion rate
+                days_since_training = 30 if training_completion_rate > 0.8 else 90
+                
+                return {
+                    'days_since_training': days_since_training,
+                    'training_completion_rate': training_completion_rate,
+                    'security_awareness_score': training_completion_rate,  # Use completion as awareness proxy
+                    'no_of_failed_quizzes': len(incomplete_modules),
+                    'no_of_quizzes_passed': len(completed_modules)
+                }
+            
+            # No progress data - return defaults
+            return {
+                'days_since_training': 180,  # Default 6 months
+                'training_completion_rate': 0.0,
+                'security_awareness_score': 0.3,  # Low default
+                'no_of_failed_quizzes': 0,
+                'no_of_quizzes_passed': 0
+            }
+        except Exception as e:
+            print(f"Error getting behavioral data: {e}")
+            return {
+                'days_since_training': 180,
+                'training_completion_rate': 0.0,
+                'security_awareness_score': 0.3,
+                'no_of_failed_quizzes': 0,
+                'no_of_quizzes_passed': 0
+            }
     
     def _calculate_account_age(self, created_at) -> int:
         """Calculate account age in days"""
@@ -188,7 +274,7 @@ class MLDataCollector:
             return (datetime.utcnow() - created_at).days
         return 0
     
-    def prepare_training_data(self) -> List[Dict]:
+    def prepare_training_data(self, organization_id: str = None) -> List[Dict]:
         """Prepare training data for ML models"""
         try:
             df, _ = self.collect_training_dataset()
