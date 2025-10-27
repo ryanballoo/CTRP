@@ -1,3 +1,4 @@
+
 from keycloak import KeycloakOpenID
 
 KEYCLOAK_SERVER_URL = "http://localhost:8080/"
