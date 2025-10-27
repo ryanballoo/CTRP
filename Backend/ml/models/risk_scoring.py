@@ -193,13 +193,23 @@ class RiskScoringEnsemble:
     
     def _get_feature_importance(self, features: np.ndarray) -> Dict:
         """Get feature importance for explainability"""
-        if not self.is_trained or not self.feature_names:
+        if not self.feature_names:
             return {}
         
-        # Use XGBoost feature importance as primary explainer
-        if 'xgboost' in self.models:
-            importance = self.models['xgboost'].feature_importances_
-            return dict(zip(self.feature_names, importance.tolist()))
+        # Use optimized model if available
+        if hasattr(self, 'optimized_model') and self.optimized_model is not None:
+            try:
+                if hasattr(self.optimized_model, 'feature_importances_'):
+                    importance = self.optimized_model.feature_importances_
+                    return dict(zip(self.feature_names, importance.tolist()))
+            except:
+                pass
+        
+        # Fallback to feature magnitude for basic importance
+        feature_importance = {name: abs(float(val)) for name, val in zip(self.feature_names, features)}
+        total = sum(feature_importance.values())
+        if total > 0:
+            return {k: v/total for k, v in feature_importance.items()}
         
         return {}
     
@@ -210,6 +220,61 @@ class RiskScoringEnsemble:
         
         for name, model in self.models.items():
             joblib.dump(model, f"{path}/{name}_model.pkl")
+        
+        joblib.dump(self.scaler, f"{path}/scaler.pkl")
+        joblib.dump(self.feature_names, f"{path}/feature_names.pkl")
+        joblib.dump(self.weights, f"{path}/weights.pkl")
+    
+    def load_models(self, path: str = "ml/artifacts/risk_scoring/") -> bool:
+        """Load pre-trained models (prioritize optimized versions)"""
+        import os
+        try:
+            # Try to load optimized models first
+            model_files = [
+                ("optimized_ensemble_model.pkl", "feature_scaler.pkl"),
+                ("advanced_stacking_model.pkl", "advanced_scaler.pkl"),
+                ("optimized_risk_model.pkl", "scaler.pkl")
+            ]
+            
+            for model_file, scaler_file in model_files:
+                if os.path.exists(f"{path}/{model_file}"):
+                    self.optimized_model = joblib.load(f"{path}/{model_file}")
+                    if os.path.exists(f"{path}/{scaler_file}"):
+                        self.scaler = joblib.load(f"{path}/{scaler_file}")
+                    
+                    # Set feature names for 12-feature model
+                    self.feature_names = [
+                        'failed_simulations', 'total_simulations', 'avg_response_time',
+                        'avg_sessions_per_week', 'avg_session_duration', 'login_consistency',
+                        'missed_trainings', 'feedback_participation_rate', 'days_since_training',
+                        'click_through_rate', 'no_of_failed_quizzes', 'no_of_quizzes_passed'
+                    ]
+                    
+                    self.is_trained = True
+                    print(f"Loaded optimized model: {model_file}")
+                    return True
+            
+            # Fallback to individual models
+            for name in self.models.keys():
+                model_file = f"{path}/{name}_model.pkl"
+                if os.path.exists(model_file):
+                    self.models[name] = joblib.load(model_file)
+            
+            if os.path.exists(f"{path}/scaler.pkl"):
+                self.scaler = joblib.load(f"{path}/scaler.pkl")
+            if os.path.exists(f"{path}/feature_names.pkl"):
+                self.feature_names = joblib.load(f"{path}/feature_names.pkl")
+            if os.path.exists(f"{path}/weights.pkl"):
+                self.weights = joblib.load(f"{path}/weights.pkl")
+            
+            self.is_trained = True
+            return True
+        except Exception as e:
+            logger.debug(f"Failed to load models: {e}")
+            return False
+
+# Global instance for easy access
+risk_scoring_ensemble = RiskScoringEnsemble()e}_model.pkl")
         
         joblib.dump(self.scaler, f"{path}/scaler.pkl")
         joblib.dump(self.feature_names, f"{path}/feature_names.pkl")
