@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import phishingService from '../services/phishingService';
+import phishingService from '../../../services/phishingService';
 
 const SimulationEditModal = ({ isOpen, onClose, simulation, onEditComplete }) => {
   const [loading, setLoading] = useState(false);
