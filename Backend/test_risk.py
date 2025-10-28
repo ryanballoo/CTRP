@@ -1,207 +1,103 @@
-import joblib
+#!/usr/bin/env python
+"""
+Test Risk Scoring Model for employees in ORG-9E12E50C0B.
+
+- Loads trained RandomForestClassifier.
+- Ensures features are in correct order.
+- Predicts risk level and multi-class probabilities.
+- Saves predictions to MongoDB.
+"""
+
+import importlib.util
+import os
+import sys
 import pandas as pd
+import joblib
+from sklearn.preprocessing import LabelEncoder
 
-# Load trained models and artifacts
-logistic = joblib.load("ml/artifacts/risk_scoring/logistic_model.pkl")
-xgboost = joblib.load("ml/artifacts/risk_scoring/xgboost_model.pkl")
-lightgbm = joblib.load("ml/artifacts/risk_scoring/lightgbm_model.pkl")
-scaler = joblib.load("ml/artifacts/risk_scoring/scaler.pkl")
-weights = joblib.load("ml/artifacts/risk_scoring/weights.pkl")
-feature_names = joblib.load("ml/artifacts/risk_scoring/feature_names.pkl")
+# ---- Load MongoDB connection ----
+mongoPath = os.path.abspath(os.path.join(os.path.dirname(__file__), 
+                                         "database", "models", "mongoConnection.py"))
+spec = importlib.util.spec_from_file_location("mongoConnection", mongoPath)
+mongoModule = importlib.util.module_from_spec(spec)
+sys.modules["mongoConnection"] = mongoModule
+spec.loader.exec_module(mongoModule)
+db = mongoModule.db
+collection = db["users"]
 
-models = {"logistic": logistic, "xgboost": xgboost, "lightgbm": lightgbm}
+# ---- Load trained model ----
+model_path = "ml/artifacts/risk_scoring/risk_scoring_model.pkl"
+model = joblib.load(model_path)
+print(f"✅ Loaded model from {model_path}")
 
-# Fully hand-crafted employee dataset with expected risk levels
-employees = [
-    # Original 4
-    {"failed_simulations": 0, "total_simulations": 5, "avg_response_time": 20,
-     "avg_sessions_per_week": 2, "avg_session_duration": 15, "login_consistency": 0.9,
-     "missed_trainings": 0, "feedback_participation_rate": 0.9, "days_since_training": 5,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 2,
-     "expected": "LOW"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 40,
-     "avg_sessions_per_week": 3, "avg_session_duration": 20, "login_consistency": 0.7,
-     "missed_trainings": 1, "feedback_participation_rate": 0.5, "days_since_training": 15,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 4, "total_simulations": 5, "avg_response_time": 60,
-     "avg_sessions_per_week": 1, "avg_session_duration": 10, "login_consistency": 0.3,
-     "missed_trainings": 3, "feedback_participation_rate": 0.2, "days_since_training": 60,
-     "click_through_rate": 0.2, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 5, "total_simulations": 5, "avg_response_time": 70,
-     "avg_sessions_per_week": 0, "avg_session_duration": 5, "login_consistency": 0.1,
-     "missed_trainings": 5, "feedback_participation_rate": 0.0, "days_since_training": 90,
-     "click_through_rate": 0.3, "no_of_failed_quizzes": 5, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-
-    # Additional 20 deterministic employees
-    {"failed_simulations": 1, "total_simulations": 5, "avg_response_time": 25,
-     "avg_sessions_per_week": 2, "avg_session_duration": 18, "login_consistency": 0.85,
-     "missed_trainings": 0, "feedback_participation_rate": 0.8, "days_since_training": 10,
-     "click_through_rate": 0.02, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 2,
-     "expected": "LOW"},
-    {"failed_simulations": 0, "total_simulations": 6, "avg_response_time": 15,
-     "avg_sessions_per_week": 3, "avg_session_duration": 20, "login_consistency": 0.95,
-     "missed_trainings": 0, "feedback_participation_rate": 0.9, "days_since_training": 3,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 3,
-     "expected": "LOW"},
-    {"failed_simulations": 1, "total_simulations": 6, "avg_response_time": 35,
-     "avg_sessions_per_week": 2, "avg_session_duration": 25, "login_consistency": 0.8,
-     "missed_trainings": 1, "feedback_participation_rate": 0.7, "days_since_training": 12,
-     "click_through_rate": 0.03, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 2,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 45,
-     "avg_sessions_per_week": 3, "avg_session_duration": 15, "login_consistency": 0.65,
-     "missed_trainings": 2, "feedback_participation_rate": 0.5, "days_since_training": 20,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 3, "total_simulations": 5, "avg_response_time": 50,
-     "avg_sessions_per_week": 1, "avg_session_duration": 12, "login_consistency": 0.4,
-     "missed_trainings": 3, "feedback_participation_rate": 0.3, "days_since_training": 40,
-     "click_through_rate": 0.1, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 4, "total_simulations": 6, "avg_response_time": 55,
-     "avg_sessions_per_week": 1, "avg_session_duration": 8, "login_consistency": 0.3,
-     "missed_trainings": 4, "feedback_participation_rate": 0.2, "days_since_training": 50,
-     "click_through_rate": 0.15, "no_of_failed_quizzes": 4, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 38,
-     "avg_sessions_per_week": 2, "avg_session_duration": 20, "login_consistency": 0.6,
-     "missed_trainings": 2, "feedback_participation_rate": 0.6, "days_since_training": 25,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 1, "total_simulations": 5, "avg_response_time": 28,
-     "avg_sessions_per_week": 3, "avg_session_duration": 22, "login_consistency": 0.75,
-     "missed_trainings": 1, "feedback_participation_rate": 0.8, "days_since_training": 15,
-     "click_through_rate": 0.03, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 2,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 0, "total_simulations": 5, "avg_response_time": 18,
-     "avg_sessions_per_week": 2, "avg_session_duration": 18, "login_consistency": 0.9,
-     "missed_trainings": 0, "feedback_participation_rate": 0.85, "days_since_training": 5,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 2,
-     "expected": "LOW"},
-    {"failed_simulations": 3, "total_simulations": 5, "avg_response_time": 50,
-     "avg_sessions_per_week": 1, "avg_session_duration": 10, "login_consistency": 0.35,
-     "missed_trainings": 3, "feedback_participation_rate": 0.3, "days_since_training": 45,
-     "click_through_rate": 0.12, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 40,
-     "avg_sessions_per_week": 2, "avg_session_duration": 18, "login_consistency": 0.5,
-     "missed_trainings": 2, "feedback_participation_rate": 0.5, "days_since_training": 30,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 4, "total_simulations": 5, "avg_response_time": 60,
-     "avg_sessions_per_week": 1, "avg_session_duration": 8, "login_consistency": 0.25,
-     "missed_trainings": 4, "feedback_participation_rate": 0.1, "days_since_training": 55,
-     "click_through_rate": 0.18, "no_of_failed_quizzes": 4, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 1, "total_simulations": 6, "avg_response_time": 30,
-     "avg_sessions_per_week": 3, "avg_session_duration": 20, "login_consistency": 0.8,
-     "missed_trainings": 1, "feedback_participation_rate": 0.7, "days_since_training": 12,
-     "click_through_rate": 0.02, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 2,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 0, "total_simulations": 5, "avg_response_time": 15,
-     "avg_sessions_per_week": 3, "avg_session_duration": 22, "login_consistency": 0.95,
-     "missed_trainings": 0, "feedback_participation_rate": 0.9, "days_since_training": 3,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 3,
-     "expected": "LOW"},
-    # Continuation of hand-crafted employees (previous 16 already defined)
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 45,
-     "avg_sessions_per_week": 2, "avg_session_duration": 15, "login_consistency": 0.6,
-     "missed_trainings": 2, "feedback_participation_rate": 0.5, "days_since_training": 25,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 3, "total_simulations": 5, "avg_response_time": 50,
-     "avg_sessions_per_week": 1, "avg_session_duration": 10, "login_consistency": 0.35,
-     "missed_trainings": 3, "feedback_participation_rate": 0.3, "days_since_training": 45,
-     "click_through_rate": 0.12, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 1, "total_simulations": 6, "avg_response_time": 30,
-     "avg_sessions_per_week": 3, "avg_session_duration": 22, "login_consistency": 0.8,
-     "missed_trainings": 1, "feedback_participation_rate": 0.7, "days_since_training": 12,
-     "click_through_rate": 0.02, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 2,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 0, "total_simulations": 5, "avg_response_time": 18,
-     "avg_sessions_per_week": 2, "avg_session_duration": 18, "login_consistency": 0.9,
-     "missed_trainings": 0, "feedback_participation_rate": 0.85, "days_since_training": 5,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 2,
-     "expected": "LOW"},
-    {"failed_simulations": 4, "total_simulations": 5, "avg_response_time": 65,
-     "avg_sessions_per_week": 0, "avg_session_duration": 5, "login_consistency": 0.2,
-     "missed_trainings": 5, "feedback_participation_rate": 0.1, "days_since_training": 70,
-     "click_through_rate": 0.25, "no_of_failed_quizzes": 5, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 3, "total_simulations": 6, "avg_response_time": 55,
-     "avg_sessions_per_week": 1, "avg_session_duration": 10, "login_consistency": 0.3,
-     "missed_trainings": 3, "feedback_participation_rate": 0.2, "days_since_training": 50,
-     "click_through_rate": 0.15, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 1,
-     "expected": "HIGH"},
-    {"failed_simulations": 1, "total_simulations": 5, "avg_response_time": 25,
-     "avg_sessions_per_week": 2, "avg_session_duration": 20, "login_consistency": 0.75,
-     "missed_trainings": 1, "feedback_participation_rate": 0.7, "days_since_training": 10,
-     "click_through_rate": 0.02, "no_of_failed_quizzes": 1, "no_of_quizzes_passed": 2,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 42,
-     "avg_sessions_per_week": 2, "avg_session_duration": 15, "login_consistency": 0.55,
-     "missed_trainings": 2, "feedback_participation_rate": 0.5, "days_since_training": 20,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 0, "total_simulations": 6, "avg_response_time": 18,
-     "avg_sessions_per_week": 3, "avg_session_duration": 22, "login_consistency": 0.95,
-     "missed_trainings": 0, "feedback_participation_rate": 0.9, "days_since_training": 3,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 3,
-     "expected": "LOW"},
-    {"failed_simulations": 5, "total_simulations": 5, "avg_response_time": 70,
-     "avg_sessions_per_week": 0, "avg_session_duration": 5, "login_consistency": 0.1,
-     "missed_trainings": 5, "feedback_participation_rate": 0.0, "days_since_training": 80,
-     "click_through_rate": 0.3, "no_of_failed_quizzes": 5, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
-    {"failed_simulations": 2, "total_simulations": 5, "avg_response_time": 38,
-     "avg_sessions_per_week": 2, "avg_session_duration": 18, "login_consistency": 0.6,
-     "missed_trainings": 1, "feedback_participation_rate": 0.6, "days_since_training": 15,
-     "click_through_rate": 0.05, "no_of_failed_quizzes": 2, "no_of_quizzes_passed": 1,
-     "expected": "MEDIUM"},
-    {"failed_simulations": 1, "total_simulations": 6, "avg_response_time": 20,
-     "avg_sessions_per_week": 3, "avg_session_duration": 20, "login_consistency": 0.85,
-     "missed_trainings": 0, "feedback_participation_rate": 0.8, "days_since_training": 7,
-     "click_through_rate": 0.01, "no_of_failed_quizzes": 0, "no_of_quizzes_passed": 3,
-     "expected": "LOW"},
-    {"failed_simulations": 3, "total_simulations": 5, "avg_response_time": 55,
-     "avg_sessions_per_week": 1, "avg_session_duration": 10, "login_consistency": 0.3,
-     "missed_trainings": 3, "feedback_participation_rate": 0.25, "days_since_training": 45,
-     "click_through_rate": 0.1, "no_of_failed_quizzes": 3, "no_of_quizzes_passed": 0,
-     "expected": "HIGH"},
+# ---- Define feature columns exactly as in training ----
+feature_cols = [
+    "failed_simulations",
+    "missed_trainings",
+    "login_consistency",
+    "no_of_failed_quizzes",
+    "no_of_quizzes_passed",
+    "avg_response_time",
+    "days_since_training",
+    "click_through_rate"
 ]
 
-# Convert to DataFrame
+# ---- Fetch employees to test ----
+employees = list(collection.find({"organizationID": "ORG-9E12E50C0B", "role": "EMPLOYEE"}))
 df = pd.DataFrame(employees)
-X_scaled = scaler.transform(df[feature_names])
+print(f"Found {len(df)} employees to test.")
 
-# Predict using ensemble
-correct = 0
-total = len(df)
+# ---- Ensure features exist and are in correct order ----
+for col in feature_cols:
+    if col not in df.columns:
+        df[col] = 0.0  # fallback if missing
 
-print("\nEmployee Risk Predictions Test:\n")
-for idx, row in df.iterrows():
-    preds = {name: model.predict_proba([X_scaled[idx]])[0][1] for name, model in models.items()}
-    ensemble_score = sum(preds[name] * weights[name] for name in preds)
+X = df[feature_cols].copy()  # preserves order
 
-    # Determine risk level
-    if ensemble_score >= 0.7:
-        risk_level = "HIGH"
-    elif ensemble_score >= 0.4:
-        risk_level = "MEDIUM"
+# ---- Predict ----
+y_pred = model.predict(X)
+y_proba = model.predict_proba(X)  # multi-class probabilities
+
+# ---- Map decimal risk score to risk level ----
+risk_levels = []
+risk_scores = []
+for probs in y_proba:
+    # Optional: weighted decimal score (0=LOW,1=HIGH)
+    score = probs[2]*1.0 + probs[1]*0.5 + probs[0]*0.0  # HIGH=1, MEDIUM=0.5, LOW=0
+    risk_scores.append(score)
+    
+    if score >= 0.7:
+        risk_levels.append("HIGH")
+    elif score >= 0.4:
+        risk_levels.append("MEDIUM")
     else:
-        risk_level = "LOW"
+        risk_levels.append("LOW")
 
-    expected = row["expected"]
-    is_correct = risk_level == expected
-    if is_correct:
-        correct += 1
+# ---- Save predictions to MongoDB and print summary ----
+correct_binary = 0
+for idx, row in df.iterrows():
+    user_id = row.get("userID", row.get("_id"))
+    actual = row.get("is_high_risk", 0)
+    predicted = 1 if risk_levels[idx] == "HIGH" else 0
+    if actual == predicted:
+        correct_binary += 1
+    
+    # Save predictions
+    collection.update_one(
+        {"_id": row["_id"]},
+        {"$set": {
+            "predicted_risk_level": risk_levels[idx],
+            "risk_score": round(risk_scores[idx], 3),
+            "risk_proba": tuple(round(p, 3) for p in y_proba[idx])
+        }}
+    )
+    
+    # Print first 10 employees
+    if idx < 10:
+        print(f"Updated {row.get('email','unknown')}: "
+              f"risk={risk_levels[idx]}, score={risk_scores[idx]:.3f}, "
+              f"probs={tuple(round(p,3) for p in y_proba[idx])}, actual={actual}")
 
-    status = "✅" if is_correct else "❌"
-    print(f"Employee {idx+1}: Predicted={risk_level}, Expected={expected}, Score={ensemble_score:.3f} {status}")
-
-accuracy = correct / total * 100
-print(f"\nOverall test accuracy: {accuracy:.1f}%")
+binary_acc = correct_binary / len(df)
+print(f"\n✅ Predictions saved to MongoDB with multi-class probabilities!")
+print(f"Binary HIGH-risk accuracy: {binary_acc*100:.1f}%")
