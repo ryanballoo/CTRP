@@ -13,7 +13,8 @@ import {
   EnvelopeIcon,
   SparklesIcon,
   FunnelIcon,
-  PencilIcon
+  PencilIcon,
+  PlayIcon
 } from '@heroicons/react/24/outline';
 
 const PhishingManagement = () => {
@@ -74,6 +75,29 @@ const PhishingManagement = () => {
       loadPhishingEmails(); // Refresh the list
     } else {
       alert(`Failed to approve: ${result.message}`);
+    }
+  };
+
+  const handleLaunchSimulation = async (simulationId) => {
+    try {
+      setLoading(true);
+      const launchParams = {
+        simulationId: simulationId,
+        launchType: 'immediate',
+        description: `Campaign for simulation ${simulationId}`
+      };
+      const result = await phishingService.launchSimulation(launchParams);
+      if (result.success) {
+        toast.success('Simulation launched successfully!');
+        loadPhishingEmails(); // Refresh the list
+      } else {
+        toast.error(result.message || 'Failed to launch simulation');
+      }
+    } catch (error) {
+      console.error('Error launching simulation:', error);
+      toast.error('Failed to launch simulation');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -332,6 +356,17 @@ const PhishingManagement = () => {
                           className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded"
                         >
                           Approve
+                        </button>
+                      )}
+
+                      {email.status === 'approved' && (
+                        <button
+                          onClick={() => handleLaunchSimulation(email.simulation_id)}
+                          className="p-2 text-gray-400 hover:text-purple-400 hover:bg-gray-600 rounded"
+                          title="Launch Simulation"
+                          disabled={loading}
+                        >
+                          <PlayIcon className="w-4 h-4" />
                         </button>
                       )}
                     </div>
