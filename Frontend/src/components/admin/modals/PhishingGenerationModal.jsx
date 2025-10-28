@@ -18,6 +18,13 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
   const [apiHealthy, setApiHealthy] = useState(null);
   const [generationResult, setGenerationResult] = useState(null);
   const [promptTemplates, setPromptTemplates] = useState([]);
+  
+  // Edit functionality state
+  const [isEditingPreview, setIsEditingPreview] = useState(false);
+  const [editedContent, setEditedContent] = useState({
+    subject: '',
+    body: ''
+  });
 
   // Form data
   const [generationParams, setGenerationParams] = useState({
@@ -158,6 +165,70 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
 
   const handleLaunchParamChange = (field, value) => {
     setLaunchParams(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Edit handlers
+  const handleEditPreview = () => {
+    if (!isEditingPreview) {
+      // Initialize edit content when entering edit mode
+      setEditedContent({
+        subject: generationResult?.generated_content?.subject || generationResult?.subject || '',
+        body: generationResult?.generated_content?.body || generationResult?.content || generationResult?.body || ''
+      });
+    }
+    setIsEditingPreview(!isEditingPreview);
+  };
+
+  const handleSaveEdit = () => {
+    // Update the generation result with edited content
+    setGenerationResult(prev => ({
+      ...prev,
+      generated_content: {
+        ...prev.generated_content,
+        subject: editedContent.subject,
+        body: editedContent.body
+      },
+      // Also update direct properties for backward compatibility
+      subject: editedContent.subject,
+      content: editedContent.body,
+      body: editedContent.body
+    }));
+    setIsEditingPreview(false);
+  };
+
+  const handleContentChange = (field, value) => {
+    setEditedContent(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSaveEmail = async () => {
+    if (!generationResult) return;
+
+    setIsLoading(true);
+    try {
+      // Use existing edit API (no sanitizer) to save the email directly
+      const editData = {
+        subject: editedContent.subject || generationResult?.generated_content?.subject || generationResult?.subject || '',
+        body: editedContent.body || generationResult?.generated_content?.body || generationResult?.content || generationResult?.body || '',
+        editReason: 'Direct save from generation modal'
+      };
+
+      const result = await phishingService.editPhishingSimulation(generationResult.simulation_id, editData);
+      
+      if (result.success) {
+        // Notify parent component of successful save
+        if (onLaunch) {
+          onLaunch(generationResult); // Pass the original generation result to refresh the list
+        }
+        onClose();
+      } else {
+        alert(`Failed to save email: ${result.message || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error saving email:', error);
+      alert('Failed to save email');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Main actions
@@ -429,24 +500,67 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
 
           {/* Generated Email Preview */}
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-600">
-            <h4 className="text-white font-medium mb-3 flex items-center">
-              <EnvelopeIcon className="w-4 h-4 mr-2" />
-              Generated Email Preview
-            </h4>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-white font-medium flex items-center">
+                <EnvelopeIcon className="w-4 h-4 mr-2" />
+                Generated Email Preview
+              </h4>
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleEditPreview}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    isEditingPreview 
+                      ? 'bg-red-100 bg-opacity-20 text-red-400 hover:bg-red-100 hover:bg-opacity-30' 
+                      : 'bg-blue-100 bg-opacity-20 text-blue-400 hover:bg-blue-100 hover:bg-opacity-30'
+                  }`}
+                >
+                  {isEditingPreview ? 'Cancel Edit' : 'Edit Content'}
+                </button>
+                
+                {isEditingPreview && (
+                  <button
+                    onClick={handleSaveEdit}
+                    className="px-3 py-1.5 text-sm font-medium rounded-md bg-green-100 bg-opacity-20 text-green-400 hover:bg-green-100 hover:bg-opacity-30 transition-colors"
+                  >
+                    Save Changes
+                  </button>
+                )}
+              </div>
+            </div>
             
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-gray-400">Subject:</label>
-                <p className="text-white bg-gray-700 p-2 rounded text-sm">
-                  {generationResult?.generated_content?.subject || generationResult?.subject || 'No subject available'}
-                </p>
+                {isEditingPreview ? (
+                  <input
+                    type="text"
+                    value={editedContent.subject}
+                    onChange={(e) => handleContentChange('subject', e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter email subject..."
+                  />
+                ) : (
+                  <p className="text-white bg-gray-700 p-2 rounded text-sm">
+                    {generationResult?.generated_content?.subject || generationResult?.subject || 'No subject available'}
+                  </p>
+                )}
               </div>
               
               <div>
                 <label className="text-xs text-gray-400">Content:</label>
-                <div className="text-white bg-gray-700 p-3 rounded text-sm max-h-40 overflow-y-auto whitespace-pre-wrap">
-                  {generationResult?.generated_content?.body || generationResult?.content || generationResult?.body || 'No content available'}
-                </div>
+                {isEditingPreview ? (
+                  <textarea
+                    value={editedContent.body}
+                    onChange={(e) => handleContentChange('body', e.target.value)}
+                    rows={12}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-vertical"
+                    placeholder="Enter email content..."
+                  />
+                ) : (
+                  <div className="text-white bg-gray-700 p-3 rounded text-sm max-h-40 overflow-y-auto whitespace-pre-wrap">
+                    {generationResult?.generated_content?.body || generationResult?.content || generationResult?.body || 'No content available'}
+                  </div>
+                )}
               </div>
 
               {generationResult.sanitization_report && (
@@ -480,13 +594,25 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
             >
               ← Generate Different Email
             </button>
-            <button
-              type="button"
-              onClick={nextStep}
-              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-            >
-              Proceed to Launch →
-            </button>
+            
+            <div className="flex space-x-3">
+              <button
+                type="button"
+                onClick={handleSaveEmail}
+                disabled={isLoading}
+                className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+              >
+                {isLoading ? 'Saving...' : 'Save Email'}
+              </button>
+              
+              <button
+                type="button"
+                onClick={nextStep}
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+              >
+                Proceed to Launch →
+              </button>
+            </div>
           </div>
         </>
       ) : (
