@@ -2,6 +2,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
+load_dotenv(os.path.join(os.path.dirname(__file__), 'Security_Tools', '.env'))
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 REST_FRAMEWORK = {
