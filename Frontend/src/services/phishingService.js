@@ -142,7 +142,8 @@ class PhishingSimulationService {
    */
   async launchSimulation(launchParams) {
     try {
-      const response = await api.post(`${this.baseURL}/launch/`, launchParams);
+      const { simulationId, ...bodyParams } = launchParams;
+      const response = await api.post(`${this.baseURL}/${simulationId}/launch/`, bodyParams);
       return {
         success: true,
         data: response.data,
@@ -262,6 +263,15 @@ class PhishingSimulationService {
         message: 'Failed to edit simulation'
       };
     }
+  }
+
+  /**
+   * Alias for editSimulation - Edit phishing simulation content without re-running sanitizer
+   * @param {string} simulationID - ID of the simulation to edit
+   * @param {Object} data - Edit data containing subject, body, and editReason
+   */
+  async editPhishingSimulation(simulationID, data) {
+    return this.editSimulation(simulationID, data);
   }
 
   /**
