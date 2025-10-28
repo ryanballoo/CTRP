@@ -237,6 +237,54 @@ class PhishingSimulationService {
       };
     }
   }
+
+  /**
+   * Edit phishing simulation content without re-running sanitizer
+   * @param {string} simulationID - ID of the simulation to edit
+   * @param {Object} data - Edit data
+   * @param {string} data.subject - New email subject
+   * @param {string} data.body - New email body
+   * @param {string} [data.note] - Optional edit note
+   */
+  async editSimulation(simulationID, data) {
+    try {
+      const response = await api.post(`/api/simulations/${simulationID}/edit/`, data);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data.message || 'Simulation edited successfully'
+      };
+    } catch (error) {
+      console.error('Failed to edit simulation:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to edit simulation'
+      };
+    }
+  }
+
+  /**
+   * Get edit history for a simulation
+   * @param {string} simulationID - ID of the simulation to get history for
+   */
+  async getEditHistory(simulationID) {
+    try {
+      const response = await api.get(`/api/simulations/${simulationID}/edit/history/`);
+      return {
+        success: true,
+        data: response.data,
+        message: 'Edit history retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get edit history:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to get edit history'
+      };
+    }
+  }
 }
 
 // Export singleton instance
