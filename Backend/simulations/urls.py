@@ -2,6 +2,7 @@
 from django.urls import path
 from . import views
 from .edit_view import edit_simulation, get_edit_history
+from .launch_view import launch_simulation
 
 urlpatterns = [
     path('trigger/', views.trigger_simulation, name='trigger_simulation'),
@@ -9,4 +10,5 @@ urlpatterns = [
     path('track/', views.track_simulation, name='track_simulation'),
     path('<str:simulation_id>/edit/', edit_simulation, name='edit_simulation'),
     path('<str:simulation_id>/edit/history/', get_edit_history, name='simulation_edit_history'),
+    path('<str:simulation_id>/launch/', launch_simulation, name='simulation_launch'),
 ]
