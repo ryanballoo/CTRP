@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import PhishingGenerationModal from '../../components/admin/modals/PhishingGenerationModal';
-import SimulationEditModal from '../../components/SimulationEditModal';
+import SimulationEditModal from '../../components/admin/modals/SimulationEditModal';
 import phishingService from '../../services/phishingService';
 import { toast } from 'react-hot-toast';
 import { 
