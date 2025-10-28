@@ -37,7 +37,25 @@ const PhishingManagementWidget = () => {
     try {
       const result = await phishingService.getPhishingEmails();
       if (result.success) {
-        const emails = result.data.results || result.data || [];
+        // Handle different possible API response structures
+        let emails = [];
+        if (result.data) {
+          if (Array.isArray(result.data)) {
+            emails = result.data;
+          } else if (result.data.phishing_emails) {
+            emails = result.data.phishing_emails;
+          } else if (result.data.results) {
+            emails = result.data.results;
+          } else if (result.data.data && Array.isArray(result.data.data)) {
+            emails = result.data.data;
+          }
+        }
+
+        // Ensure emails is always an array
+        if (!Array.isArray(emails)) {
+          console.warn('API response emails is not an array:', emails);
+          emails = [];
+        }
         
         setPhishingData({
           total: emails.length,

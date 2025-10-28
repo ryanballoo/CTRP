@@ -310,27 +310,33 @@ class PhishingGenerationService:
             # Format for response
             formatted_emails = []
             for sim in phishing_simulations:
-                generation_data = sim.get("generationData", {})
+                # Apply latest edits before formatting
+                sim_with_edits = self._apply_latest_edits(sim)
+                
+                generation_data = sim_with_edits.get("generationData", {})
                 generated_content = generation_data.get("generatedContent", {})
                 metadata = generated_content.get("metadata", {})
                 sanitization_report = generation_data.get("sanitizationReport", {})
                 
                 formatted_emails.append({
-                    "simulation_id": sim["simulationID"],
+                    "simulation_id": sim_with_edits["simulationID"],
                     "subject": generated_content.get("subject", ""),
                     "preview": generated_content.get("body", "")[:200] + "...",
                     "template_type": generation_data.get("templateType", "Custom"),
                     "difficulty": metadata.get("difficulty", "INTERMEDIATE"),
                     "approved": generation_data.get("approved", False),
-                    "created_at": sim.get("createdAt"),
-                    "created_by": sim.get("createdBy"),
+                    "created_at": sim_with_edits.get("createdAt"),
+                    "created_by": sim_with_edits.get("createdBy"),
                     "approved_by": generation_data.get("approvedBy"),
                     "approved_at": generation_data.get("approvedAt"),
                     # Add missing fields that frontend expects
                     "risk_level": sanitization_report.get("risk_level", "UNKNOWN"),
                     "industry": metadata.get("industry", "Unknown"),
                     "urgency_level": metadata.get("urgency_level", "medium"),
-                    "status": "approved" if generation_data.get("approved", False) else "pending_approval"
+                    "status": "approved" if generation_data.get("approved", False) else "pending_approval",
+                    # Add edit status indicator
+                    "is_edited": len(sim.get('edits', [])) > 0,
+                    "last_edited": metadata.get('lastEdited', {}).get('editedAt') if metadata.get('lastEdited') else None
                 })
             
             return {
@@ -385,9 +391,12 @@ class PhishingGenerationService:
                     "error_type": "INVALID_TYPE"
                 }
             
+            # Apply latest edits to the simulation data
+            simulation_with_edits = self._apply_latest_edits(simulation)
+            
             return {
                 "success": True,
-                "simulation": simulation
+                "simulation": simulation_with_edits
             }
             
         except Exception as e:
@@ -397,6 +406,57 @@ class PhishingGenerationService:
                 "error": "Failed to retrieve simulation details",
                 "error_type": "DATABASE_ERROR"
             }
+    
+    def _apply_latest_edits(self, simulation: Dict[str, any]) -> Dict[str, any]:
+        """
+        Apply the latest edits to simulation data for display
+        
+        Args:
+            simulation: Original simulation document from database
+            
+        Returns:
+            Simulation data with latest edits applied to generatedContent
+        """
+        try:
+            # Create a copy to avoid modifying original
+            simulation_copy = simulation.copy()
+            
+            # Check if there are any edits
+            edits = simulation.get('edits', [])
+            if not edits:
+                return simulation_copy
+            
+            # Sort edits by editedAt timestamp to get the latest one
+            sorted_edits = sorted(edits, key=lambda x: x.get('editedAt', ''), reverse=True)
+            latest_edit = sorted_edits[0]
+            
+            # Update the generatedContent with the latest edit
+            if 'generationData' in simulation_copy and 'generatedContent' in simulation_copy['generationData']:
+                generated_content = simulation_copy['generationData']['generatedContent']
+                
+                # Apply latest edit values
+                if 'subject' in latest_edit:
+                    generated_content['subject'] = latest_edit['subject']
+                if 'body' in latest_edit:
+                    generated_content['body'] = latest_edit['body']
+                
+                # Add edit metadata for tracking
+                if 'metadata' not in generated_content:
+                    generated_content['metadata'] = {}
+                
+                generated_content['metadata']['lastEdited'] = {
+                    'editedAt': latest_edit.get('editedAt'),
+                    'editor': latest_edit.get('editor'),
+                    'note': latest_edit.get('note', ''),
+                    'isEdited': True
+                }
+            
+            return simulation_copy
+            
+        except Exception as e:
+            logger.warning(f"Failed to apply edits to simulation: {e}")
+            # Return original simulation if edit application fails
+            return simulation
     
     def get_available_templates(self) -> Dict[str, any]:
         """

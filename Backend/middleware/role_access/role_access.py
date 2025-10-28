@@ -73,6 +73,11 @@ class RoleBasedAccessMiddleware:
             if not allowed and obj.startswith("api/ml/phishing/"):
                 allowed = enforcer.enforce(user_role, "api/ml/phishing", act) or enforcer.enforce(user_role.lower(), "api/ml/phishing", act)
                 print(f"🔐 RBAC Fallback: Using parent permission 'api/ml/phishing' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/simulations/, try parent permission
+            if not allowed and obj.startswith("api/simulations/"):
+                allowed = enforcer.enforce(user_role, "api/simulations", act) or enforcer.enforce(user_role.lower(), "api/simulations", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/simulations' ---> {allowed}")
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)

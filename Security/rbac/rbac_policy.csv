@@ -22,6 +22,10 @@ p, SECURITYADMIN, api/ml/phishing/generate, access
 p, SECURITYADMIN, api/ml/phishing/templates, access
 p, SECURITYADMIN, api/ml/phishing/list, access
 p, SECURITYADMIN, api/ml/phishing/approve, access
+p, SECURITYADMIN, api/simulations, access
+p, SECURITYADMIN, api/simulations/edit, access
+p, SECURITYADMIN, api/simulations/launch, access
+p, SECURITYADMIN, api/ml/phishing/launch, access
 
 p, EMPLOYEE, api/dashboard, access
 p, EMPLOYEE, api/training, access

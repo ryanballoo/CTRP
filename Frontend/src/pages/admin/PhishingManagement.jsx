@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import PhishingGenerationModal from '../../components/admin/modals/PhishingGenerationModal';
+import SimulationEditModal from '../../components/admin/modals/SimulationEditModal';
 import phishingService from '../../services/phishingService';
+import { toast } from 'react-hot-toast';
 import { 
   PlusIcon,
   EyeIcon,
@@ -10,7 +12,9 @@ import {
   ExclamationTriangleIcon,
   EnvelopeIcon,
   SparklesIcon,
-  FunnelIcon
+  FunnelIcon,
+  PencilIcon,
+  PlayIcon
 } from '@heroicons/react/24/outline';
 
 const PhishingManagement = () => {
@@ -18,6 +22,9 @@ const PhishingManagement = () => {
   const [loading, setLoading] = useState(true);
   const [showGenerationModal, setShowGenerationModal] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingSimulation, setEditingSimulation] = useState(null);
+  const [editLoading, setEditLoading] = useState(false);
   const [filters, setFilters] = useState({
     status: 'all',
     riskLevel: 'all'
@@ -71,6 +78,29 @@ const PhishingManagement = () => {
     }
   };
 
+  const handleLaunchSimulation = async (simulationId) => {
+    try {
+      setLoading(true);
+      const launchParams = {
+        simulationId: simulationId,
+        launchType: 'immediate',
+        description: `Campaign for simulation ${simulationId}`
+      };
+      const result = await phishingService.launchSimulation(launchParams);
+      if (result.success) {
+        toast.success('Simulation launched successfully!');
+        loadPhishingEmails(); // Refresh the list
+      } else {
+        toast.error(result.message || 'Failed to launch simulation');
+      }
+    } catch (error) {
+      console.error('Error launching simulation:', error);
+      toast.error('Failed to launch simulation');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleViewDetails = async (simulationId) => {
     const result = await phishingService.getPhishingEmailDetails(simulationId);
     if (result.success) {
@@ -95,6 +125,54 @@ const PhishingManagement = () => {
     } else {
       alert(`Failed to load details: ${result.message}`);
     }
+  };
+
+  const handleEditSimulation = async (simulationId) => {
+    setEditLoading(true);
+    try {
+      const result = await phishingService.getPhishingEmailDetails(simulationId);
+      if (result.success) {
+        const simulation = result.data.simulation;
+        const generatedContent = simulation?.generationData?.generatedContent || {};
+        
+        const editableSimulation = {
+          _id: simulation?.simulationID || simulationId,
+          subject: generatedContent.subject || '',
+          body: generatedContent.body || '',
+          organization_id: simulation?.organizationID || '',
+          status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
+          created_at: simulation?.createdAt || new Date().toISOString(),
+          // Include original nested data for reference
+          _original: simulation
+        };
+        
+        setEditingSimulation(editableSimulation);
+        setShowEditModal(true);
+      } else {
+        toast.error(`Failed to load simulation details: ${result.message}`);
+      }
+    } catch (error) {
+      console.error('Error loading simulation for edit:', error);
+      toast.error('Failed to load simulation details');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleEditComplete = async (result) => {
+    if (result.success) {
+      toast.success('Simulation updated successfully');
+      setShowEditModal(false);
+      setEditingSimulation(null);
+      loadPhishingEmails(); // Refresh the list
+    } else {
+      toast.error(`Failed to update simulation: ${result.message || result.error}`);
+    }
+  };
+
+  const handleEditModalClose = () => {
+    setShowEditModal(false);
+    setEditingSimulation(null);
   };
 
   const getStatusIcon = (status) => {
@@ -245,6 +323,12 @@ const PhishingManagement = () => {
                         <span>Industry: {email.industry}</span>
                         <span>Urgency: {email.urgency_level}</span>
                         <span>{new Date(email.created_at).toLocaleDateString()}</span>
+                        {email.is_edited && (
+                          <span className="flex items-center text-blue-400">
+                            <PencilIcon className="w-3 h-3 mr-1" />
+                            Edited
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -257,12 +341,32 @@ const PhishingManagement = () => {
                         <EyeIcon className="w-4 h-4" />
                       </button>
                       
+                      <button
+                        onClick={() => handleEditSimulation(email.simulation_id)}
+                        className="p-2 text-gray-400 hover:text-blue-400 hover:bg-gray-600 rounded"
+                        title="Edit Simulation"
+                        disabled={editLoading}
+                      >
+                        <PencilIcon className="w-4 h-4" />
+                      </button>
+                      
                       {email.status === 'pending_approval' && (
                         <button
                           onClick={() => handleApproveEmail(email.simulation_id)}
                           className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded"
                         >
                           Approve
+                        </button>
+                      )}
+
+                      {email.status === 'approved' && (
+                        <button
+                          onClick={() => handleLaunchSimulation(email.simulation_id)}
+                          className="p-2 text-gray-400 hover:text-purple-400 hover:bg-gray-600 rounded"
+                          title="Launch Simulation"
+                          disabled={loading}
+                        >
+                          <PlayIcon className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -337,6 +441,14 @@ const PhishingManagement = () => {
         isOpen={showGenerationModal}
         onClose={() => setShowGenerationModal(false)}
         onLaunch={handleGenerationComplete}
+      />
+
+      {/* Edit Modal */}
+      <SimulationEditModal
+        isOpen={showEditModal}
+        onClose={handleEditModalClose}
+        simulation={editingSimulation}
+        onEditComplete={handleEditComplete}
       />
     </AdminLayout>
   );

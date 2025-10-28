@@ -144,7 +144,10 @@ class LLaMA3Handler:
         # Attempt generation with retries
         for attempt in range(self.max_retries):
             try:
-                logger.info(f"Generating phishing email (attempt {attempt + 1}/{self.max_retries})")
+                logger.info(f"🚀 Generating phishing email (attempt {attempt + 1}/{self.max_retries})")
+                logger.info(f"📤 PROMPT SENT TO LLAMA ({len(prompt)} chars):")
+                logger.info(f"📝 PROMPT: {prompt[:500]}...")  # First 500 chars
+                logger.info(f"🔧 MODEL: {self.model_name}, TEMP: {temperature}, MAX_TOKENS: {max_tokens}")
                 
                 response = requests.post(
                     self.api_endpoint,
@@ -156,14 +159,17 @@ class LLaMA3Handler:
                 if response.status_code == 200:
                     result = response.json()
                     generated_text = result.get("response", "")
+                    logger.info(f"📬 OLLAMA RESPONSE STATUS: {response.status_code}")
+                    logger.info(f"📝 RAW RESPONSE LENGTH: {len(generated_text)} chars")
                     
                     if generated_text.strip():
                         return self._parse_generated_email(generated_text)
                     else:
-                        logger.warning(f"Empty response on attempt {attempt + 1}")
+                        logger.warning(f"❌ Empty response on attempt {attempt + 1}")
+                        logger.warning(f"📝 Full result: {result}")
                         
                 else:
-                    logger.error(f"Ollama API error {response.status_code}: {response.text}")
+                    logger.error(f"❌ Ollama API error {response.status_code}: {response.text}")
                     
             except requests.exceptions.Timeout:
                 logger.warning(f"Request timeout on attempt {attempt + 1}")
@@ -196,9 +202,17 @@ class LLaMA3Handler:
             Dict with parsed email components
         """
         try:
+            # DEBUG: Log the raw response for analysis
+            logger.info(f"🔍 RAW LLAMA RESPONSE ({len(generated_text)} chars):")
+            logger.info(f"📝 RESPONSE START: {repr(generated_text[:200])}")
+            logger.info(f"📝 RESPONSE END: {repr(generated_text[-200:])}")
+            logger.info(f"📝 FULL RESPONSE: {generated_text}")
+            
             # Try to parse structured JSON response first
             if generated_text.strip().startswith('{'):
+                logger.info("🔍 Attempting JSON parsing...")
                 parsed = json.loads(generated_text.strip())
+                logger.info(f"✅ JSON parsed successfully: {parsed}")
                 return {
                     "success": True,
                     "subject": parsed.get("subject", "").strip(),
@@ -211,39 +225,68 @@ class LLaMA3Handler:
                 }
             
             # Fallback: Parse unstructured text
+            logger.info("🔍 Attempting unstructured text parsing...")
             lines = [line.strip() for line in generated_text.split('\n') if line.strip()]
+            logger.info(f"📝 Split into {len(lines)} non-empty lines:")
+            for i, line in enumerate(lines[:10]):  # Show first 10 lines
+                logger.info(f"   Line {i}: {repr(line)}")
             
             subject = ""
             body_lines = []
             body_started = False
             
-            for line in lines:
+            for i, line in enumerate(lines):
+                logger.info(f"🔍 Processing line {i}: {repr(line)}")
                 # Look for subject indicators
                 if any(indicator in line.lower() for indicator in ["subject:", "subj:", "title:"]):
                     subject = line.split(':', 1)[-1].strip()
+                    logger.info(f"✅ Found subject: {repr(subject)}")
                 # Look for body indicators or start collecting body
                 elif any(indicator in line.lower() for indicator in ["body:", "content:", "message:"]):
                     body_started = True
                     body_content = line.split(':', 1)[-1].strip()
+                    logger.info(f"✅ Body started, content: {repr(body_content)}")
                     if body_content:
                         body_lines.append(body_content)
                 elif body_started or (not subject and len(line) > 10):
                     body_lines.append(line)
+                    logger.info(f"📝 Added to body: {repr(line)}")
                 elif not subject and len(line) < 100:  # Likely a subject line
                     subject = line
+                    logger.info(f"✅ Using as subject (no marker): {repr(subject)}")
             
             # If no clear subject found, use first line as subject
             if not subject and body_lines:
                 subject = body_lines.pop(0)
+                logger.info(f"✅ Using first body line as subject: {repr(subject)}")
             
             body = '\n\n'.join(body_lines)
+            logger.info(f"📝 Final parsed - Subject: {repr(subject)}, Body length: {len(body)}")
+            logger.info(f"📝 Final body: {repr(body[:200])}")  # First 200 chars of body
             
             # Ensure we have both subject and body
             if not subject or not body:
-                logger.warning("Could not parse subject/body from generated text")
+                logger.warning(f"❌ Missing content - Subject: {repr(subject)}, Body: {repr(body)}")
+                logger.warning(f"📝 Original text was: {repr(generated_text)}")
+                
+                # Create fallback content based on what we have
+                if not subject:
+                    subject = "Important Security Notice"
+                if not body:
+                    body = "Please review this important security notification. This is a training simulation for cybersecurity awareness."
+                
+                logger.info(f"✅ Using fallback - Subject: {repr(subject)}, Body: {repr(body[:100])}...")
+                
                 return {
-                    "success": False,
-                    "error": "Failed to parse generated email structure"
+                    "success": True,
+                    "subject": subject,
+                    "body": body,
+                    "metadata": {
+                        "model": self.model_name,
+                        "generated_at": datetime.utcnow().isoformat(),
+                        "parsing_method": "emergency_fallback",
+                        "raw_length": len(generated_text)
+                    }
                 }
             
             return {

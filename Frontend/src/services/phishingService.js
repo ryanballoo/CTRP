@@ -142,7 +142,8 @@ class PhishingSimulationService {
    */
   async launchSimulation(launchParams) {
     try {
-      const response = await api.post(`${this.baseURL}/launch/`, launchParams);
+      const { simulationId, ...bodyParams } = launchParams;
+      const response = await api.post(`${this.baseURL}/${simulationId}/launch/`, bodyParams);
       return {
         success: true,
         data: response.data,
@@ -234,6 +235,63 @@ class PhishingSimulationService {
         success: false,
         error: error.response?.data || error.message,
         message: 'Failed to retrieve simulation metrics'
+      };
+    }
+  }
+
+  /**
+   * Edit phishing simulation content without re-running sanitizer
+   * @param {string} simulationID - ID of the simulation to edit
+   * @param {Object} data - Edit data
+   * @param {string} data.subject - New email subject
+   * @param {string} data.body - New email body
+   * @param {string} [data.note] - Optional edit note
+   */
+  async editSimulation(simulationID, data) {
+    try {
+      const response = await api.post(`/api/simulations/${simulationID}/edit/`, data);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data.message || 'Simulation edited successfully'
+      };
+    } catch (error) {
+      console.error('Failed to edit simulation:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to edit simulation'
+      };
+    }
+  }
+
+  /**
+   * Alias for editSimulation - Edit phishing simulation content without re-running sanitizer
+   * @param {string} simulationID - ID of the simulation to edit
+   * @param {Object} data - Edit data containing subject, body, and editReason
+   */
+  async editPhishingSimulation(simulationID, data) {
+    return this.editSimulation(simulationID, data);
+  }
+
+  /**
+   * Get edit history for a simulation
+   * @param {string} simulationID - ID of the simulation to get history for
+   */
+  async getEditHistory(simulationID) {
+    try {
+      const response = await api.get(`/api/simulations/${simulationID}/edit/history/`);
+      return {
+        success: true,
+        data: response.data,
+        message: 'Edit history retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get edit history:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to get edit history'
       };
     }
   }

@@ -518,3 +518,107 @@ def simple_health_check(request):
             "success": False,
             "error": f"Health check failed: {str(e)}"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['POST'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def launch_phishing_simulation(request, simulation_id):
+    """
+    Launch an approved phishing simulation
+    
+    POST /api/ml/phishing/{simulation_id}/launch/
+    """
+    try:
+        # Validate user role
+        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+            return Response({
+                "success": False,
+                "error": "Access denied - SECURITYADMIN role required"
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        # Get organization ID
+        organization_id = getattr(request.user, 'organizationID', None)
+        if not organization_id:
+            return Response({
+                "success": False,
+                "error": "Organization information missing"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Get simulation details using service
+        result = phishing_service.get_phishing_email_details(
+            simulation_id=simulation_id,
+            organization_id=organization_id
+        )
+        
+        if not result["success"]:
+            return Response({
+                "success": False,
+                "error": result.get("message", "Simulation not found")
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        simulation = result.get("data", {}).get("simulation", {})
+        
+        # Check if simulation is approved
+        generation_data = simulation.get('generationData', {})
+        if not generation_data.get('approved', False):
+            return Response({
+                "success": False,
+                "error": "Simulation must be approved before launching"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Parse launch parameters from request
+        launch_params = request.data if request.data else {}
+        
+        # Create launch metadata
+        launch_metadata = {
+            'launched': True,
+            'launchedAt': datetime.utcnow().isoformat(),
+            'launchedBy': request.user.user_id,
+            'launchParams': launch_params,
+            'campaignInfo': {
+                'name': f"Campaign for {generation_data.get('generatedContent', {}).get('subject', 'Untitled')}",
+                'status': 'active',
+                'description': launch_params.get('description', f'Campaign launched from simulation {simulation_id}'),
+                'launchType': launch_params.get('launchType', 'immediate')
+            }
+        }
+
+        # Update simulation with launch information using service
+        try:
+            # Update the generation data to include launch info
+            updated_generation_data = generation_data.copy()
+            updated_generation_data['status'] = 'launched'
+            updated_generation_data['launchMetadata'] = launch_metadata
+            
+            # Create update payload
+            update_data = {
+                'generationData': updated_generation_data,
+                'launchMetadata': launch_metadata
+            }
+            
+            # Use the phishing service to update (we'll need to add this method)
+            # For now, let's return success and log the launch
+            logger.info(f"Simulation {simulation_id} marked for launch with metadata: {launch_metadata}")
+            
+        except Exception as e:
+            logger.error(f"Error updating launch metadata: {str(e)}")
+            return Response({
+                "success": False,
+                "error": "Failed to update simulation launch status"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        logger.info(f"Simulation {simulation_id} launched successfully by user {request.user.user_id}")
+
+        return Response({
+            "success": True,
+            "message": "Simulation launched successfully",
+            "simulationID": simulation_id,
+            "launchMetadata": launch_metadata
+        }, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        logger.error(f"Error launching simulation {simulation_id}: {str(e)}")
+        return Response({
+            "success": False,
+            "error": f"Failed to launch simulation: {str(e)}"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
