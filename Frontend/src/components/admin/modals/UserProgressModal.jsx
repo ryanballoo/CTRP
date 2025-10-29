@@ -28,6 +28,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     try {
       setLoading(true);
       const response = await riskService.getOrganizationRiskOverview();
+      console.log('UserProgressModal API Response:', response);
       setRiskData(response);
     } catch (error) {
       console.error('Failed to fetch risk data:', error);
@@ -38,16 +39,16 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
   // Use real API data or fallback to mock data
   const detailedUserData = useMemo(() => {
-    if (riskData?.high_risk_employees?.length) {
-      return riskData.high_risk_employees.map((emp, index) => ({
+    if (riskData?.organization_risk_overview?.length) {
+      return riskData.organization_risk_overview.map((emp, index) => ({
         id: index + 1,
-        name: emp.name || 'Unknown',
+        name: emp.name || `User ${emp.userID}`,
         department: emp.department || 'N/A',
         progress: Math.floor(Math.random() * 30) + 60, // Mock progress for now
         completedModules: Math.floor(Math.random() * 5) + 15,
         totalModules: 20,
         lastActivity: emp.last_assessment || '2024-09-15',
-        riskScore: emp.risk_score || 0
+        riskScore: emp.current_risk_score || 0
       }));
     }
     
