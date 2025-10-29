@@ -141,7 +141,46 @@ export const useDashboardData = (initialInterval = 30000) => {
       // Try to get real dashboard data first, fallback to mock
       let result;
       try {
-        result = await riskService.getDashboardData();
+        const dashboardData = await riskService.getDashboardData();
+        const organizationData = await riskService.getOrganizationRiskOverview();
+        
+        // Combine real API data with proper structure
+        result = {
+          userProgress: dashboardData.user_progress || {
+            modules: [],
+            averageProgress: 0,
+            totalModules: 0,
+            activeUsers: organizationData.total_employees || 0
+          },
+          systemAlerts: dashboardData.system_alerts || {
+            totalAlerts: 0,
+            criticalAlerts: 0,
+            resolvedToday: 0,
+            alertTypes: { phishing: 0, malware: 0, dataBreach: 0, suspicious: 0 }
+          },
+          riskScores: {
+            overallRisk: organizationData.overall_risk_score || 0,
+            level: organizationData.overall_risk_level || 'Medium',
+            distribution: {
+              low: organizationData.risk_distribution?.low || 0,
+              medium: organizationData.risk_distribution?.medium || 0,
+              high: organizationData.risk_distribution?.high || 0,
+              low_count: organizationData.risk_distribution?.low_count || 0,
+              medium_count: organizationData.risk_distribution?.medium_count || 0,
+              high_count: organizationData.risk_distribution?.high_count || 0
+            },
+            trend: 'stable',
+            recommendations: organizationData.recommendations || []
+          },
+          metrics: {
+            activeUsers: organizationData.total_employees || 0,
+            recentAlerts: dashboardData.system_alerts?.totalAlerts || 0,
+            overallRisk: organizationData.overall_risk_score || 0,
+            simulationsToday: dashboardData.simulations_today || 0,
+            trainingCompleted: dashboardData.training_completed || 0,
+            lastUpdated: new Date().toISOString()
+          }
+        };
       } catch (error) {
         console.warn('Failed to fetch real dashboard data, using mock:', error);
         result = await mockApiService.fetchDashboardData();
