@@ -11,24 +11,24 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
     { 
       name: 'Low Risk', 
       value: riskScores.distribution?.low || 0, 
-      color: '#0ea5e9', 
-      count: Math.round((riskScores.distribution?.low || 0) * totalUsers / 100) 
+      color: '#10b981', 
+      count: riskScores.distribution?.low_count || Math.round((riskScores.distribution?.low || 0) * totalUsers / 100) 
     },
     { 
       name: 'Medium Risk', 
       value: riskScores.distribution?.medium || 0, 
-      color: '#f97316', 
-      count: Math.round((riskScores.distribution?.medium || 0) * totalUsers / 100) 
+      color: '#f59e0b', 
+      count: riskScores.distribution?.medium_count || Math.round((riskScores.distribution?.medium || 0) * totalUsers / 100) 
     },
     { 
       name: 'High Risk', 
       value: riskScores.distribution?.high || 0, 
       color: '#ef4444', 
-      count: Math.round((riskScores.distribution?.high || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.high_count || Math.round((riskScores.distribution?.high || 0) * totalUsers / 100) 
     }
   ] : [
-    { name: 'Low Risk', value: 60, color: '#0ea5e9', count: 85 },
-    { name: 'Medium Risk', value: 25, color: '#f97316', count: 35 },
+    { name: 'Low Risk', value: 60, color: '#10b981', count: 85 },
+    { name: 'Medium Risk', value: 25, color: '#f59e0b', count: 35 },
     { name: 'High Risk', value: 15, color: '#ef4444', count: 22 }
   ];
 
@@ -113,17 +113,17 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
         <div className="flex justify-between text-sm">
           <span className="text-gray-300">Overall Risk Score:</span>
           <span className="text-yellow-400 font-semibold">
-            {riskScores ? `${riskScores.overallRisk}/100` : '6.2/10'}
+            {riskScores ? `${riskScores.overallRisk || riskScores.overall_risk_score || 0}/100` : '62/100'}
           </span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-gray-300">Risk Level:</span>
           <span className={`font-semibold ${
-            riskScores?.level === 'High' ? 'text-red-400' : 
-            riskScores?.level === 'Medium' ? 'text-yellow-400' : 
-            riskScores?.level === 'Low' ? 'text-green-400' : 'text-gray-400'
+            (riskScores?.level || riskScores?.overall_risk_level) === 'High' ? 'text-red-400' : 
+            (riskScores?.level || riskScores?.overall_risk_level) === 'Medium' ? 'text-yellow-400' : 
+            (riskScores?.level || riskScores?.overall_risk_level) === 'Low' ? 'text-green-400' : 'text-gray-400'
           }`}>
-            {riskScores?.level || 'Unknown'}
+            {riskScores?.level || riskScores?.overall_risk_level || 'Medium'}
           </span>
         </div>
         <div className="flex justify-between text-sm">
