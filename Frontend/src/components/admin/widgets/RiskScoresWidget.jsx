@@ -5,10 +5,27 @@ import { EyeIcon } from '@heroicons/react/24/outline';
 const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
   // Use real risk distribution data or fallback to mock data
   const riskScores = data?.riskScores;
+  const totalUsers = data?.metrics?.activeUsers || 0;
+  
   const riskData = riskScores ? [
-    { name: 'Low Risk', value: riskScores.distribution?.low || 0, color: '#0ea5e9', count: Math.floor((riskScores.distribution?.low || 0) * 2.4) },
-    { name: 'Medium Risk', value: riskScores.distribution?.medium || 0, color: '#f97316', count: Math.floor((riskScores.distribution?.medium || 0) * 1.4) },
-    { name: 'High Risk', value: riskScores.distribution?.high || 0, color: '#ef4444', count: Math.floor((riskScores.distribution?.high || 0) * 1.5) }
+    { 
+      name: 'Low Risk', 
+      value: riskScores.distribution?.low || 0, 
+      color: '#0ea5e9', 
+      count: Math.round((riskScores.distribution?.low || 0) * totalUsers / 100) 
+    },
+    { 
+      name: 'Medium Risk', 
+      value: riskScores.distribution?.medium || 0, 
+      color: '#f97316', 
+      count: Math.round((riskScores.distribution?.medium || 0) * totalUsers / 100) 
+    },
+    { 
+      name: 'High Risk', 
+      value: riskScores.distribution?.high || 0, 
+      color: '#ef4444', 
+      count: Math.round((riskScores.distribution?.high || 0) * totalUsers / 100) 
+    }
   ] : [
     { name: 'Low Risk', value: 60, color: '#0ea5e9', count: 85 },
     { name: 'Medium Risk', value: 25, color: '#f97316', count: 35 },
@@ -90,7 +107,7 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
         <div className="flex justify-between text-sm">
           <span className="text-gray-300">Total Users:</span>
           <span className="text-white font-semibold">
-            {riskData.reduce((sum, item) => sum + item.count, 0)}
+            {totalUsers || riskData.reduce((sum, item) => sum + item.count, 0)}
           </span>
         </div>
         <div className="flex justify-between text-sm">
