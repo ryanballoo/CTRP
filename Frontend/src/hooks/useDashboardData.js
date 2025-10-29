@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { riskService } from '../services/riskService';
 
 // Mock API service - will be replaced with real API later
 const mockApiService = {
@@ -137,8 +138,55 @@ export const useDashboardData = (initialInterval = 30000) => {
       setLoading(true);
       setError(null);
       
-      // Future: Replace mockApiService with real apiService
-      const result = await mockApiService.fetchDashboardData();
+      // Try to get real dashboard data first, fallback to mock
+      let result;
+      try {
+        const dashboardData = await riskService.getDashboardData();
+        const organizationData = await riskService.getOrganizationRiskOverview();
+        
+
+        
+        // The API returns data directly, not nested under data property
+        result = {
+          userProgress: dashboardData.userProgress || {
+            modules: [],
+            averageProgress: 0,
+            totalModules: 0,
+            activeUsers: organizationData.total_users || 0
+          },
+          systemAlerts: dashboardData.systemAlerts || {
+            totalAlerts: 0,
+            criticalAlerts: 0,
+            resolvedToday: 0,
+            alertTypes: { phishing: 0, malware: 0, dataBreach: 0, suspicious: 0 }
+          },
+          riskScores: {
+            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
+            level: organizationData.riskScores?.level || dashboardData.riskScores?.level || 'Medium',
+            distribution: {
+              low: organizationData.riskScores?.distribution?.low || dashboardData.riskScores?.distribution?.low || 0,
+              medium: organizationData.riskScores?.distribution?.medium || dashboardData.riskScores?.distribution?.medium || 0,
+              high: organizationData.riskScores?.distribution?.high || dashboardData.riskScores?.distribution?.high || 0,
+              low_count: Math.round((organizationData.riskScores?.distribution?.low || 0) * (organizationData.total_users || 0) / 100),
+              medium_count: Math.round((organizationData.riskScores?.distribution?.medium || 0) * (organizationData.total_users || 0) / 100),
+              high_count: Math.round((organizationData.riskScores?.distribution?.high || 0) * (organizationData.total_users || 0) / 100)
+            },
+            trend: 'stable',
+            recommendations: organizationData.recommendations || []
+          },
+          metrics: {
+            activeUsers: organizationData.total_users || dashboardData.metrics?.activeUsers || 0,
+            recentAlerts: dashboardData.systemAlerts?.totalAlerts || 0,
+            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
+            simulationsToday: dashboardData.metrics?.simulationsToday || 0,
+            trainingCompleted: dashboardData.metrics?.trainingCompleted || 0,
+            lastUpdated: new Date().toISOString()
+          }
+        };
+      } catch (error) {
+        console.warn('Failed to fetch real dashboard data, using mock:', error);
+        result = await mockApiService.fetchDashboardData();
+      }
       
       setData(result);
       setLastUpdated(new Date());

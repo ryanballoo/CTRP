@@ -1,0 +1,18 @@
+import api from './apiService';
+
+export const riskService = {
+  getMyRiskScore: async () => {
+    const response = await api.get('/api/ml/risk/my-score/');
+    return response.data;
+  },
+
+  getDashboardData: async () => {
+    const response = await api.get('/api/ml/risk/dashboard-data/');
+    return response.data;
+  },
+
+  getOrganizationRiskOverview: async () => {
+    const response = await api.get('/api/ml/risk/organization-overview/');
+    return response.data;
+  }
+};
