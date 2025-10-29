@@ -15,6 +15,8 @@ p, SECURITYADMIN, api/ml/risk/history, access
 p, SECURITYADMIN, api/ml/risk/status, access
 p, SECURITYADMIN, api/ml/risk/comprehensive, access
 p, SECURITYADMIN, api/ml/risk/simulation-impact, access
+p, SECURITYADMIN, api/ml/risk/organization-overview, access
+p, SECURITYADMIN, api/ml/risk/dashboard-data, access
 p, SECURITYADMIN, api/ml/phishing, access
 p, SECURITYADMIN, api/ml/phishing/test-connection, access
 p, SECURITYADMIN, api/ml/phishing/health-check, access
