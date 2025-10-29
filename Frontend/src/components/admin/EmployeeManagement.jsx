@@ -118,9 +118,10 @@ const EmployeeManagement = () => {
     const risk = parseFloat(riskScore);
     let config;
     
-    if (risk >= 0.7) {
+    // Risk score is 0-100 scale from backend
+    if (risk >= 70) {
       config = { className: 'bg-red-100 text-red-800', text: 'High' };
-    } else if (risk >= 0.4) {
+    } else if (risk >= 40) {
       config = { className: 'bg-yellow-100 text-yellow-800', text: 'Medium' };
     } else {
       config = { className: 'bg-green-100 text-green-800', text: 'Low' };
@@ -128,7 +129,7 @@ const EmployeeManagement = () => {
     
     return (
       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.className}`}>
-        {config.text} ({(risk * 100).toFixed(1)}%)
+        {config.text} ({risk.toFixed(1)})
       </span>
     );
   };
