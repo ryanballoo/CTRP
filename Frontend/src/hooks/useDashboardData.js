@@ -144,40 +144,42 @@ export const useDashboardData = (initialInterval = 30000) => {
         const dashboardData = await riskService.getDashboardData();
         const organizationData = await riskService.getOrganizationRiskOverview();
         
-        // Combine real API data with proper structure
+
+        
+        // The API returns data directly, not nested under data property
         result = {
-          userProgress: dashboardData.user_progress || {
+          userProgress: dashboardData.userProgress || {
             modules: [],
             averageProgress: 0,
             totalModules: 0,
-            activeUsers: organizationData.total_employees || 0
+            activeUsers: organizationData.total_users || 0
           },
-          systemAlerts: dashboardData.system_alerts || {
+          systemAlerts: dashboardData.systemAlerts || {
             totalAlerts: 0,
             criticalAlerts: 0,
             resolvedToday: 0,
             alertTypes: { phishing: 0, malware: 0, dataBreach: 0, suspicious: 0 }
           },
           riskScores: {
-            overallRisk: organizationData.overall_risk_score || 0,
-            level: organizationData.overall_risk_level || 'Medium',
+            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
+            level: organizationData.riskScores?.level || dashboardData.riskScores?.level || 'Medium',
             distribution: {
-              low: organizationData.risk_distribution?.low || 0,
-              medium: organizationData.risk_distribution?.medium || 0,
-              high: organizationData.risk_distribution?.high || 0,
-              low_count: organizationData.risk_distribution?.low_count || 0,
-              medium_count: organizationData.risk_distribution?.medium_count || 0,
-              high_count: organizationData.risk_distribution?.high_count || 0
+              low: organizationData.riskScores?.distribution?.low || dashboardData.riskScores?.distribution?.low || 0,
+              medium: organizationData.riskScores?.distribution?.medium || dashboardData.riskScores?.distribution?.medium || 0,
+              high: organizationData.riskScores?.distribution?.high || dashboardData.riskScores?.distribution?.high || 0,
+              low_count: Math.round((organizationData.riskScores?.distribution?.low || 0) * (organizationData.total_users || 0) / 100),
+              medium_count: Math.round((organizationData.riskScores?.distribution?.medium || 0) * (organizationData.total_users || 0) / 100),
+              high_count: Math.round((organizationData.riskScores?.distribution?.high || 0) * (organizationData.total_users || 0) / 100)
             },
             trend: 'stable',
             recommendations: organizationData.recommendations || []
           },
           metrics: {
-            activeUsers: organizationData.total_employees || 0,
-            recentAlerts: dashboardData.system_alerts?.totalAlerts || 0,
-            overallRisk: organizationData.overall_risk_score || 0,
-            simulationsToday: dashboardData.simulations_today || 0,
-            trainingCompleted: dashboardData.training_completed || 0,
+            activeUsers: organizationData.total_users || dashboardData.metrics?.activeUsers || 0,
+            recentAlerts: dashboardData.systemAlerts?.totalAlerts || 0,
+            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
+            simulationsToday: dashboardData.metrics?.simulationsToday || 0,
+            trainingCompleted: dashboardData.metrics?.trainingCompleted || 0,
             lastUpdated: new Date().toISOString()
           }
         };
