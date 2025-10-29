@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { riskService } from '../services/riskService';
 
 // Mock API service - will be replaced with real API later
 const mockApiService = {
@@ -137,8 +138,14 @@ export const useDashboardData = (initialInterval = 30000) => {
       setLoading(true);
       setError(null);
       
-      // Future: Replace mockApiService with real apiService
-      const result = await mockApiService.fetchDashboardData();
+      // Try to get real dashboard data first, fallback to mock
+      let result;
+      try {
+        result = await riskService.getDashboardData();
+      } catch (error) {
+        console.warn('Failed to fetch real dashboard data, using mock:', error);
+        result = await mockApiService.fetchDashboardData();
+      }
       
       setData(result);
       setLastUpdated(new Date());
