@@ -10,6 +10,7 @@ import PhishingGenerationModal from "../../components/admin/modals/PhishingGener
 import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
+import RiskDetailsModal from "../../components/admin/modals/RiskDetailsModal";
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -40,6 +41,7 @@ function AdminDashboard() {
   const [showPerformanceModal, setShowPerformanceModal] = useState(false);
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
+  const [showRiskDetailsModal, setShowRiskDetailsModal] = useState(false);
 
   // Widget drill-down handlers
   const handleUserProgressDetails = (data) => {
@@ -51,8 +53,7 @@ function AdminDashboard() {
   };
 
   const handleRiskDetails = (data) => {
-    // For now, we can reuse the UserProgressModal or create a RiskDetailsModal later
-    setShowUserProgressModal(true);
+    setShowRiskDetailsModal(true);
   };
 
   const handleAction = (action) => {
@@ -220,6 +221,11 @@ function AdminDashboard() {
         isOpen={showAlertDetailsModal}
         onClose={() => setShowAlertDetailsModal(false)}
         data={data}
+      />
+
+      <RiskDetailsModal
+        isOpen={showRiskDetailsModal}
+        onClose={() => setShowRiskDetailsModal(false)}
       />
     </AdminLayout>
   );
