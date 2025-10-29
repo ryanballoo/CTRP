@@ -9,5 +9,10 @@ export const riskService = {
   getDashboardData: async () => {
     const response = await api.get('/api/ml/risk/dashboard-data/');
     return response.data;
+  },
+
+  getOrganizationRiskOverview: async () => {
+    const response = await api.get('/api/ml/risk/organization-overview/');
+    return response.data;
   }
 };
