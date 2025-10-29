@@ -580,6 +580,7 @@ def get_organization_risk_overview(request):
             
             risk_overview.append({
                 "userID": user['userID'],
+                "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or user.get('email', '').split('@')[0],
                 "department": user.get('department'),
                 "role": user.get('role'),
                 "current_risk_score": current_score,
