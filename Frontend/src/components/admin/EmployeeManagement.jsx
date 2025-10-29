@@ -110,7 +110,8 @@ const EmployeeManagement = () => {
   };
 
   // Risk level display
-  const getRiskBadge = (riskScore) => {
+  const getRiskBadge = (employee) => {
+    const riskScore = employee.individualRisk;
     if (riskScore === null || riskScore === undefined) {
       return <span className="text-gray-400 text-sm">Not assessed</span>;
     }
@@ -541,7 +542,7 @@ const EmployeeManagement = () => {
                     
                     {/* Risk Level */}
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {getRiskBadge(employee.individualRisk)}
+                      {getRiskBadge(employee)}
                     </td>
                     
                     {/* Date Added */}
