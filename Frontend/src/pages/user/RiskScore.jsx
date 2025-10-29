@@ -118,7 +118,7 @@ function RiskScore() {
                     <h2 className="text-2xl font-bold text-white mb-2">Current Risk Level</h2>
                     <div className="flex items-center space-x-4">
                       <span className={`text-4xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
-                        {currentRisk.risk_score}/100
+                        {Math.round(currentRisk.risk_score)}/100
                       </span>
                       <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk.risk_level)} border border-current`}>
                         {currentRisk.risk_level} RISK
