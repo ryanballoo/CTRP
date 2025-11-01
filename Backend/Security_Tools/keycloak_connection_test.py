@@ -5,9 +5,7 @@ from keycloak_config import (
 )
 
 def test_keycloak_connection():
-    """
-    Tests whether the Keycloak realm is reachable and responding correctly.
-    """
+   
     print("🔍 Testing connection to Keycloak...")
 
     # Construct the OpenID configuration URL
