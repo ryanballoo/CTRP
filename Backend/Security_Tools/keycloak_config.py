@@ -12,7 +12,7 @@ KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "YOUR_CLIENT_SECRET
 
 # Initialize the Keycloak client
 keycloak_openid = KeycloakOpenID(
-    server_url=f"{KEYCLOAK_SERVER_URL}realms/{KEYCLOAK_REALM}/protocol/openid-connect/",
+    server_url=KEYCLOAK_SERVER_URL,  # <-- just the base URL
     client_id=KEYCLOAK_CLIENT_ID,
     realm_name=KEYCLOAK_REALM,
     client_secret_key=KEYCLOAK_CLIENT_SECRET,
