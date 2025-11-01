@@ -27,7 +27,7 @@ db = mongoModule.db
 collection = db["users"]
 
 # ---- Config ----
-target_org = "ORG-04A0BA22DD"
+target_org = "ORG-9E12E50C0B"  # AllSafe
 target_role = "EMPLOYEE"
 
 CAPS = {
