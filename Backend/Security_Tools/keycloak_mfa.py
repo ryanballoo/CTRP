@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from keycloak import KeycloakOpenID
+from Security_Tools.keycloak_config import keycloak_openid
 
 # Load environment variables
 load_dotenv()
@@ -14,11 +15,10 @@ keycloak_openid = KeycloakOpenID(
 
 def verify_totp(username: str, password: str, otp_code: str) -> bool:
     """
-    Verify user MFA (TOTP) against Keycloak.
+    Verify user MFA (TOTP) via Keycloak.
     Returns True if TOTP is valid, False otherwise.
     """
     try:
-        # Step 1: Try to get token with username, password, and otp
         token = keycloak_openid.token(
             username=username,
             password=password,
