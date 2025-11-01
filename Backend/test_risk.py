@@ -28,18 +28,23 @@ collection = db["users"]
 # ---- Load trained model ----
 model_path = "ml/artifacts/risk_scoring/risk_scoring_model.pkl"
 model = joblib.load(model_path)
-print(f"✅ Loaded model from {model_path}")
+print(f"Loaded model from {model_path}")
 
-# ---- Define feature columns exactly as in training ----
+# ---- Define feature columns exactly as the model expects ----
+# Order must match model.feature_names_in_ (alphabetical order)
 feature_cols = [
+    "avg_response_time",
+    "avg_session_duration", 
+    "avg_sessions_per_week",
+    "click_through_rate",
+    "days_since_training",
     "failed_simulations",
-    "missed_trainings",
+    "feedback_participation_rate",
     "login_consistency",
+    "missed_trainings",
     "no_of_failed_quizzes",
     "no_of_quizzes_passed",
-    "avg_response_time",
-    "days_since_training",
-    "click_through_rate"
+    "total_simulations"
 ]
 
 # ---- Fetch employees to test ----
@@ -62,13 +67,13 @@ y_proba = model.predict_proba(X)  # multi-class probabilities
 risk_levels = []
 risk_scores = []
 for probs in y_proba:
-    # Optional: weighted decimal score (0=LOW,1=HIGH)
-    score = probs[2]*1.0 + probs[1]*0.5 + probs[0]*0.0  # HIGH=1, MEDIUM=0.5, LOW=0
-    risk_scores.append(score)
+    # Binary classification: probs[0] = not high risk, probs[1] = high risk
+    high_risk_prob = probs[1]  # Probability of being high risk
+    risk_scores.append(high_risk_prob)
     
-    if score >= 0.7:
+    if high_risk_prob >= 0.7:
         risk_levels.append("HIGH")
-    elif score >= 0.4:
+    elif high_risk_prob >= 0.3:
         risk_levels.append("MEDIUM")
     else:
         risk_levels.append("LOW")
@@ -88,7 +93,7 @@ for idx, row in df.iterrows():
         {"$set": {
             "predicted_risk_level": risk_levels[idx],
             "risk_score": round(risk_scores[idx], 3),
-            "risk_proba": tuple(round(p, 3) for p in y_proba[idx])
+            "risk_proba": [round(y_proba[idx][0], 3), round(y_proba[idx][1], 3)]
         }}
     )
     
@@ -96,8 +101,8 @@ for idx, row in df.iterrows():
     if idx < 10:
         print(f"Updated {row.get('email','unknown')}: "
               f"risk={risk_levels[idx]}, score={risk_scores[idx]:.3f}, "
-              f"probs={tuple(round(p,3) for p in y_proba[idx])}, actual={actual}")
+              f"probs=[{y_proba[idx][0]:.3f}, {y_proba[idx][1]:.3f}], actual={actual}")
 
 binary_acc = correct_binary / len(df)
-print(f"\n✅ Predictions saved to MongoDB with multi-class probabilities!")
+print(f"\nPredictions saved to MongoDB with multi-class probabilities!")
 print(f"Binary HIGH-risk accuracy: {binary_acc*100:.1f}%")
