@@ -128,8 +128,23 @@ class AuthenticatedMLAPITests:
         """Test clustering APIs with authentication"""
         print("\n=== AUTHENTICATED CLUSTERING TESTS ===")
         
+        # Get actual userID from authenticated user
+        try:
+            me_response = requests.get(
+                f"{self.base_url}/api/users/me/",
+                headers=self.headers,
+                timeout=5
+            )
+            if me_response.status_code == 200:
+                user_data = me_response.json()
+                actual_user_id = user_data.get('userID')
+            else:
+                actual_user_id = 'USR-WAIZ-001'  # fallback
+        except:
+            actual_user_id = 'USR-WAIZ-001'  # fallback
+            
         # Test analyze endpoint
-        analyze_data = {'userID': 'USR-WAIZ-001'}
+        analyze_data = {'userID': actual_user_id}
         try:
             response = requests.post(
                 f"{self.base_url}/api/ml/clustering/analyze/",
@@ -170,8 +185,23 @@ class AuthenticatedMLAPITests:
         """Test anomaly detection APIs with authentication"""
         print("\n=== AUTHENTICATED ANOMALY TESTS ===")
         
+        # Get actual userID from authenticated user
+        try:
+            me_response = requests.get(
+                f"{self.base_url}/api/users/me/",
+                headers=self.headers,
+                timeout=5
+            )
+            if me_response.status_code == 200:
+                user_data = me_response.json()
+                actual_user_id = user_data.get('userID')
+            else:
+                actual_user_id = 'USR-WAIZ-001'  # fallback
+        except:
+            actual_user_id = 'USR-WAIZ-001'  # fallback
+            
         # Test detect endpoint
-        detect_data = {'userID': 'USR-WAIZ-001'}
+        detect_data = {'userID': actual_user_id}
         try:
             response = requests.post(
                 f"{self.base_url}/api/ml/anomaly/detect/",
@@ -246,6 +276,49 @@ class AuthenticatedMLAPITests:
         except Exception as e:
             print(f"  Exception: {e}")
     
+    def test_employee_access(self):
+        """Test employee account access to ML APIs"""
+        print("\n=== EMPLOYEE ACCESS TESTS ===")
+        
+        # Test employee login
+        employee_tester = AuthenticatedMLAPITests()
+        if employee_tester.login("trainingemployee102@training.com", "StrongPass123!"):
+            print("✓ Employee login successful")
+            
+            # Test employee access to my-score (should work)
+            try:
+                response = requests.get(
+                    f"{self.base_url}/api/ml/risk/my-score/",
+                    headers=employee_tester.headers,
+                    timeout=10
+                )
+                print(f"Employee My Risk Score: {response.status_code}")
+                if response.status_code == 200:
+                    data = response.json()
+                    print(f"  Success: {data.get('success')}")
+                else:
+                    print(f"  Error: {response.text[:200]}")
+            except Exception as e:
+                print(f"  Exception: {e}")
+            
+            # Test employee access to admin endpoint (should fail)
+            try:
+                response = requests.post(
+                    f"{self.base_url}/api/ml/risk/batch/",
+                    json={'userIDs': ['USR-001']},
+                    headers=employee_tester.headers,
+                    timeout=10
+                )
+                print(f"Employee Batch Access: {response.status_code}")
+                if response.status_code == 403:
+                    print("  ✓ Correctly blocked employee from admin endpoint")
+                else:
+                    print(f"  ? Unexpected response: {response.status_code}")
+            except Exception as e:
+                print(f"  Exception: {e}")
+        else:
+            print("✗ Employee login failed")
+    
     def run_all_tests(self):
         """Run all authenticated tests"""
         print("AUTHENTICATED ML API TESTS")
@@ -261,6 +334,7 @@ class AuthenticatedMLAPITests:
         self.test_clustering_apis()
         self.test_anomaly_apis()
         self.test_admin_only_endpoints()
+        self.test_employee_access()
         
         print("\n" + "=" * 50)
         print("AUTHENTICATED TESTS COMPLETED")
