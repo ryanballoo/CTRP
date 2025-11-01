@@ -561,32 +561,37 @@ def get_organization_risk_overview(request):
         low_count = medium_count = high_count = 0
         
         for user in org_users:
-            user_risks = risk_repo.get_risks_by_user(user['userID'])
-            latest_risk = user_risks[0] if user_risks else None
+            # Use risk score from user document (seeded data) or risk_scores collection
+            user_risk_score = user.get('risk_score', 0) * 100 if user.get('risk_score') else 0  # Convert 0-1 to 0-100
+            user_risk_level = user.get('risk_level', 'LOW')
             
-            current_score = latest_risk.get('score') if latest_risk else 0
-            current_level = latest_risk.get('riskLevel') if latest_risk else 'LOW'
+            # Fallback to risk_scores collection if no seeded data
+            if user_risk_score == 0:
+                user_risks = risk_repo.get_risks_by_user(user['userID'])
+                latest_risk = user_risks[0] if user_risks else None
+                user_risk_score = latest_risk.get('score', 0) if latest_risk else 0
+                user_risk_level = latest_risk.get('riskLevel', 'LOW') if latest_risk else 'LOW'
             
             # Count risk levels for distribution
-            if current_level == 'HIGH':
+            if user_risk_level == 'HIGH':
                 high_count += 1
-            elif current_level == 'MEDIUM':
+            elif user_risk_level == 'MEDIUM':
                 medium_count += 1
             else:
                 low_count += 1
             
-            if current_score > 0:
-                total_scores.append(current_score)
+            if user_risk_score > 0:
+                total_scores.append(user_risk_score)
             
             risk_overview.append({
                 "userID": user['userID'],
                 "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or user.get('email', '').split('@')[0],
                 "department": user.get('department'),
                 "role": user.get('role'),
-                "current_risk_score": current_score,
-                "current_risk_level": current_level,
-                "last_assessment": latest_risk.get('updateTime') if latest_risk else None,
-                "total_assessments": len(user_risks)
+                "current_risk_score": user_risk_score,
+                "current_risk_level": user_risk_level,
+                "last_assessment": user.get('training_data_generated_at').strftime('%Y-%m-%d') if user.get('training_data_generated_at') else None,
+                "total_assessments": 1 if user_risk_score > 0 else 0
             })
         
         # Calculate distribution percentages
@@ -647,17 +652,24 @@ def get_dashboard_data(request):
         total_scores = []
         
         for user in org_users:
-            user_risks = risk_repo.get_risks_by_user(user['userID'])
-            if user_risks:
-                latest_risk = user_risks[0]
-                score = latest_risk.get('score', 0)
-                level = latest_risk.get('riskLevel', 'LOW')
+            # Use risk score from user document (seeded data) or risk_scores collection
+            user_risk_score = user.get('risk_score', 0) * 100 if user.get('risk_score') else 0  # Convert 0-1 to 0-100
+            user_risk_level = user.get('risk_level', 'LOW')
+            
+            # Fallback to risk_scores collection if no seeded data
+            if user_risk_score == 0:
+                user_risks = risk_repo.get_risks_by_user(user['userID'])
+                if user_risks:
+                    latest_risk = user_risks[0]
+                    user_risk_score = latest_risk.get('score', 0)
+                    user_risk_level = latest_risk.get('riskLevel', 'LOW')
+            
+            if user_risk_score > 0:
+                total_scores.append(user_risk_score)
                 
-                total_scores.append(score)
-                
-                if level == 'HIGH':
+                if user_risk_level == 'HIGH':
                     high_count += 1
-                elif level == 'MEDIUM':
+                elif user_risk_level == 'MEDIUM':
                     medium_count += 1
                 else:
                     low_count += 1
@@ -665,11 +677,14 @@ def get_dashboard_data(request):
         total_users = len(org_users)
         overall_risk = round(sum(total_scores) / len(total_scores), 1) if total_scores else 0
         
-        # Calculate distribution percentages
+        # Calculate distribution percentages and counts
         distribution = {
             "low": round((low_count / total_users) * 100, 1) if total_users > 0 else 0,
             "medium": round((medium_count / total_users) * 100, 1) if total_users > 0 else 0,
-            "high": round((high_count / total_users) * 100, 1) if total_users > 0 else 0
+            "high": round((high_count / total_users) * 100, 1) if total_users > 0 else 0,
+            "low_count": low_count,
+            "medium_count": medium_count,
+            "high_count": high_count
         }
         
         # Determine overall level
