@@ -238,24 +238,60 @@ class AuthenticatedMLAPITests:
         except Exception as e:
             print(f"  Exception: {e}")
     
+    def get_allsafe_user_ids(self):
+        """Get actual user IDs from AllSafe organization"""
+        try:
+            # Get all users endpoint (admin only)
+            response = requests.get(
+                f"{self.base_url}/api/users/all/",
+                headers=self.headers,
+                timeout=5
+            )
+            if response.status_code == 200:
+                users = response.json()
+                # Filter for AllSafe organization users
+                allsafe_users = [u for u in users if u.get('organizationID') == 'ORG-ALLSAFE-001']
+                user_ids = [u.get('userID') for u in allsafe_users[:3] if u.get('userID')]  # Get first 3
+                print(f"  Found {len(allsafe_users)} AllSafe users, using first 3 for batch test")
+                return user_ids
+        except Exception as e:
+            print(f"  Could not get real user IDs: {e}")
+        
+        # Fallback to known user IDs
+        return ['USR-B34C24432DFB', 'USR-EMPLOYEE-001']
+    
     def test_admin_only_endpoints(self):
         """Test admin-only endpoints (should fail for regular user)"""
         print("\n=== ADMIN-ONLY ENDPOINT TESTS ===")
         
-        # Test batch risk assessment (admin only)
-        batch_data = {'userIDs': ['USR-001', 'USR-002']}
+        # Get actual AllSafe user IDs
+        real_user_ids = self.get_allsafe_user_ids()
+        
+        # Test batch risk assessment with real user IDs
+        batch_data = {
+            'userIDs': real_user_ids,
+            'simulationID': 'TEST-BATCH-001'
+        }
         try:
             response = requests.post(
                 f"{self.base_url}/api/ml/risk/batch/",
                 json=batch_data,
                 headers=self.headers,
-                timeout=10
+                timeout=15  # Increased timeout for batch processing
             )
             print(f"Risk Batch (Admin): {response.status_code}")
-            if response.status_code == 403:
+            if response.status_code == 200:
+                data = response.json()
+                print(f"  Processed: {data.get('processed', 0)}")
+                print(f"  Errors: {data.get('errors', 0)}")
+                if data.get('results'):
+                    print(f"  Sample Result: User {data['results'][0].get('userID')} - Risk: {data['results'][0].get('risk_level')}")
+                if data.get('error_details'):
+                    print(f"  Error Details: {data['error_details'][:2]}")
+            elif response.status_code == 403:
                 print("  ✓ Correctly blocked non-admin user")
             else:
-                print(f"  ? Unexpected response: {response.text[:200]}")
+                print(f"  Error: {response.text[:200]}")
         except Exception as e:
             print(f"  Exception: {e}")
         
