@@ -66,7 +66,7 @@ print(classification_report(y_test, y_pred))
 # Save trained model
 os.makedirs("ml/artifacts/risk_scoring", exist_ok=True)
 joblib.dump(model, "ml/artifacts/risk_scoring/risk_scoring_model.pkl")
-print("✅ Model saved as ml/artifacts/risk_scoring/risk_scoring_model.pkl")
+print("Model saved as ml/artifacts/risk_scoring/risk_scoring_model.pkl")
 
 # Save predictions to MongoDB with terminal output
 print("\nSaving predictions to MongoDB...")
@@ -105,4 +105,4 @@ print(f"\nValidation Summary:")
 print(f"Correct predictions: {correct_predictions}/{total_predictions}")
 print(f"Overall accuracy: {accuracy:.3f} ({accuracy*100:.1f}%)")
 
-print("✅ Risk Scoring Model Training Complete!")
+print("Risk Scoring Model Training Complete!")
