@@ -5,7 +5,7 @@ from django.conf import settings  # use Django settings
 
 SECRET = settings.SECRET_KEY
 
-def create_token(user_id: str, role: str, email: str = None, expires_hours: int = 1) -> str:
+def create_token(user_id: str, role: str, email: str = None, organizationID: str = None, expires_hours: int = 1) -> str:
     payload = {
         "user_id": user_id,  # Keep for backward compatibility with auth middleware
         "userID": user_id,   # Add for test compatibility 
@@ -15,6 +15,8 @@ def create_token(user_id: str, role: str, email: str = None, expires_hours: int 
     }
     if email:
         payload["email"] = email
+    if organizationID:
+        payload["organizationID"] = organizationID
     token = jwt.encode(payload, SECRET, algorithm="HS256")
     # PyJWT >= 2 returns str
     return token
