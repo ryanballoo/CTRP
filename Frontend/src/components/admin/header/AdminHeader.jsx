@@ -26,6 +26,16 @@ function AdminHeader() {
           Dashboard
         </Link>
         <Link
+          to="/admin/phishing"
+          className={`text-lg transition-colors ${
+            location.pathname === '/admin/phishing'
+              ? 'text-white'
+              : 'text-gray-300 hover:text-white'
+          }`}
+        >
+          AI Phishing
+        </Link>
+        <Link
           to="/admin/alerts"
           className={`text-lg transition-colors ${
             location.pathname === '/admin/alerts'

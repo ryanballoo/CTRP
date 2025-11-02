@@ -22,6 +22,15 @@ def trigger_simulation(request):
     simType = data.get("type")
     targetUsers = data.get("targetUsers", [])
     
+    # Check organizationID for all target users
+    from database.models.users import users as user_repo
+    admin_org = getattr(request.user, 'organizationID', None)
+    if admin_org:
+        for user_id in targetUsers:
+            user = user_repo.get_user_by_userID(user_id)
+            if not user or user.get('organizationID') != admin_org:
+                return Response({"error": f"Access denied for user {user_id} - different organization"}, status=status.HTTP_403_FORBIDDEN)
+    
     # Auto-generate simulation ID if not provided
     simID = data.get("simulationID")
     if not simID:
@@ -58,6 +67,15 @@ def assign_simulation(request):
     simType = data.get("type", "GENERAL")
     targetUsers = data.get("targetUsers", [])
     launchTime = datetime.utcnow()
+    
+    # Check organizationID for all target users
+    from database.models.users import users as user_repo
+    admin_org = getattr(request.user, 'organizationID', None)
+    if admin_org:
+        for user_id in targetUsers:
+            user = user_repo.get_user_by_userID(user_id)
+            if not user or user.get('organizationID') != admin_org:
+                return Response({"error": f"Access denied for user {user_id} - different organization"}, status=status.HTTP_403_FORBIDDEN)
     
     # Auto-generate simulation ID if not provided
     simID = data.get("simulationID")

@@ -103,6 +103,100 @@ def deleteSimulation(simulationID: str) -> bool:
     result = db[collectionName].delete_one({"simulationID": simulationID})
     return result.deleted_count > 0 
 
+#----Bulk Delete Functions for User/Organization Cleanup-----
+def delete_simulations_by_user(userID: str) -> int:
+    """Delete all simulations for a specific user"""
+    if db is None:
+        print("Database connection is None, cannot delete simulations by user")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"userID": userID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting simulations for user {userID}: {e}")
+        return 0
+
+def delete_simulations_by_organization(organizationID: str) -> int:
+    """Delete all simulations for a specific organization"""
+    if db is None:
+        print("Database connection is None, cannot delete simulations by organization")
+        return 0
+    try:
+        res = db[collectionName].delete_many({"organizationID": organizationID})
+        return res.deleted_count
+    except Exception as e:
+        print(f"Error deleting simulations for organization {organizationID}: {e}")
+        return 0 
+
+#----Phishing-Specific Helper Functions-----
+def get_phishing_simulations_by_organization(organizationID: str) -> List[Dict[str, Any]]:
+    """Get all phishing simulations for a specific organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    return list(db[collectionName].find({
+        "type": "phishing",
+        "organizationID": organizationID
+    }, {"_id": 0}))
+
+def get_approved_phishing_simulations(organizationID: str) -> List[Dict[str, Any]]:
+    """Get all approved phishing simulations for an organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    return list(db[collectionName].find({
+        "type": "phishing",
+        "organizationID": organizationID,
+        "generationData.approved": True
+    }, {"_id": 0}))
+
+def update_phishing_approval(simulationID: str, adminUserID: str, approved: bool = True) -> bool:
+    """Update phishing email approval status"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    from datetime import datetime, timezone
+    
+    update_fields = {
+        "generationData.approved": approved,
+        "generationData.approvedBy": adminUserID if approved else None,
+        "generationData.approvedAt": datetime.now(timezone.utc).isoformat() if approved else None,
+        "updatedAt": datetime.now(timezone.utc).isoformat()
+    }
+    
+    result = db[collectionName].update_one(
+        {
+            "simulationID": simulationID,
+            "type": "phishing"
+        },
+        {"$set": update_fields}
+    )
+    return result.modified_count > 0
+
+def count_phishing_simulations_by_status(organizationID: str) -> Dict[str, int]:
+    """Count phishing simulations by approval status for an organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    
+    pipeline = [
+        {"$match": {"type": "phishing", "organizationID": organizationID}},
+        {
+            "$group": {
+                "_id": "$generationData.approved",
+                "count": {"$sum": 1}
+            }
+        }
+    ]
+    
+    results = list(db[collectionName].aggregate(pipeline))
+    counts = {"approved": 0, "pending": 0, "total": 0}
+    
+    for result in results:
+        if result["_id"] is True:
+            counts["approved"] = result["count"]
+        else:
+            counts["pending"] = result["count"]
+    
+    counts["total"] = counts["approved"] + counts["pending"]
+    return counts
+
 #run for testing 
 if __name__ == "__main__":
     if db is None:

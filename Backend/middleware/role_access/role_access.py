@@ -48,8 +48,36 @@ class RoleBasedAccessMiddleware:
 
             # --- CASBIN POLICY CHECK ---
             obj = request.path.strip("/")          # Resource
-            act = request.method.lower()           # Action
-            allowed = enforcer.enforce(user_role.lower(), obj, "access")
+            act = "access"                         # Use consistent action
+            
+            # Debug output
+            print(f"🔐 RBAC Check: Role={user_role}, Resource={obj}, Action={act}")
+            
+            # Reload policy to ensure latest changes are picked up
+            enforcer.load_policy()
+            
+            # Check permission with original case first (SECURITYADMIN), then lowercase fallback
+            allowed = enforcer.enforce(user_role, obj, act)
+            print(f"🔐 RBAC Result (original case): {user_role}, {obj}, {act} ---> {allowed}")
+            
+            if not allowed:
+                allowed = enforcer.enforce(user_role.lower(), obj, act)
+                print(f"🔐 RBAC Result (lowercase): {user_role.lower()}, {obj}, {act} ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/users/, try parent permission
+            if not allowed and obj.startswith("api/users/"):
+                allowed = enforcer.enforce(user_role, "api/users", act) or enforcer.enforce(user_role.lower(), "api/users", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/users' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/ml/phishing/, try parent permission
+            if not allowed and obj.startswith("api/ml/phishing/"):
+                allowed = enforcer.enforce(user_role, "api/ml/phishing", act) or enforcer.enforce(user_role.lower(), "api/ml/phishing", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/ml/phishing' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/simulations/, try parent permission
+            if not allowed and obj.startswith("api/simulations/"):
+                allowed = enforcer.enforce(user_role, "api/simulations", act) or enforcer.enforce(user_role.lower(), "api/simulations", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/simulations' ---> {allowed}")
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)

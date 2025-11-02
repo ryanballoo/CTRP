@@ -5,10 +5,12 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser, FileUploadParser
 from django.views.decorators.csrf import csrf_exempt
-from users.serializers import UserRegisterSerializer, UserLoginSerializer, AdminSignupSerializer
+from users.serializers import UserRegisterSerializer, UserLoginSerializer, AdminSignupSerializer, EmployeeDeletionSerializer, AdminAccountDeletionSerializer
 from database.models.users import users as user_repo
 from database.models.survey_responses import survey_responses as survey_repo
 from database.models.risk_scores import risk_scores as risk_repo
+from database.models.simulations import simulations as simulations_repo
+from database.models.activity_logs.deletion_audit import log_employee_deletion, log_admin_deletion
 from utils.security import hash_password, verify_password
 from utils.jwt_service import create_token
 from utils.jwt_auth import CustomJWTAuthentication
@@ -593,4 +595,622 @@ def import_employees(request):
         return Response({
             "error": "CSV processing failed",
             "message": f"An error occurred while processing the CSV file: {str(e)}"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ----------------- EMPLOYEE MANAGEMENT -----------------
+@api_view(["GET"])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def employee_list(request):
+    """
+    Employee List API for Admin Dashboard
+    
+    Returns a list of all employees under the authenticated admin's organization.
+    Supports filtering by department and search functionality.
+    
+    Query Parameters:
+    - department: Filter by specific department
+    - search: Search in name or email fields
+    - status: Filter by account status (ACTIVE, INACTIVE, DISABLED)
+    
+    Returns:
+    - List of employees with display-optimized data
+    - Total count and filtering information
+    - Pagination support (future enhancement)
+    """
+    
+    # Verify admin permissions
+    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
+        return Response({
+            "error": "Insufficient permissions",
+            "message": "Only SECURITYADMIN users can access employee data"
+        }, status=status.HTTP_403_FORBIDDEN)
+    
+    try:
+        # Get admin's organizationID for filtering
+        admin_user = request.user
+        admin_id = admin_user.user_id
+        
+        # First, get admin's organizationID from user record
+        admin_data = user_repo.get_user_by_userID(admin_id)
+        if not admin_data:
+            return Response({
+                "error": "Admin user not found",
+                "message": "Could not locate admin user data"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        organization_id = admin_data.get('organizationID')
+        
+        # Fallback to survey-based organization lookup for backward compatibility
+        if not organization_id:
+            try:
+                admin_survey = survey_repo.get_survey_by_user(admin_id)
+                if admin_survey and admin_survey.get('organizationID'):
+                    organization_id = admin_survey.get('organizationID')
+                else:
+                    logger.error(f"No organization found for admin {admin_id}")
+                    return Response({
+                        "error": "Organization not found",
+                        "message": "No organization associated with this admin account"
+                    }, status=status.HTTP_404_NOT_FOUND)
+            except Exception as e:
+                logger.error(f"Error fetching admin organization: {e}")
+                return Response({
+                    "error": "Organization lookup failed",
+                    "message": "Could not determine admin's organization"
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        # Build query filters
+        query = {
+            "organizationID": organization_id,
+            "role": "EMPLOYEE"
+        }
+        
+        # Apply query parameters
+        department_filter = request.GET.get('department')
+        if department_filter:
+            query['department'] = department_filter
+        
+        status_filter = request.GET.get('status')
+        if status_filter:
+            query['status'] = status_filter.upper()
+        
+        search_term = request.GET.get('search')
+        if search_term:
+            # MongoDB text search on name and email fields
+            search_regex = {"$regex": search_term, "$options": "i"}
+            query["$or"] = [
+                {"firstName": search_regex},
+                {"lastName": search_regex},
+                {"email": search_regex}
+            ]
+        
+        # Get employees from database
+        try:
+            employees_collection = user_repo.get_users_collection()
+            employees = list(employees_collection.find(query, {
+                "_id": 1,
+                "userID": 1,
+                "firstName": 1,
+                "lastName": 1,
+                "email": 1,
+                "department": 1,
+                "role": 1,
+                "status": 1,
+                "accountCreation": 1,
+                "lastLogin": 1,
+                "individualRisk": 1,
+                "organizationID": 1,
+                "createdByAdmin": 1
+            }).sort("accountCreation", -1))  # Most recent first
+            
+            # Convert MongoDB ObjectId to string for JSON serialization
+            for employee in employees:
+                if '_id' in employee:
+                    employee['_id'] = str(employee['_id'])
+            
+        except Exception as e:
+            logger.error(f"Database query failed for admin {admin_id}: {e}")
+            return Response({
+                "error": "Database query failed",
+                "message": "Could not retrieve employee data"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        # Serialize employee data
+        from users.employee_serializers import EmployeeListSerializer
+        serializer = EmployeeListSerializer(employees, many=True)
+        
+        # Get ALL unique departments for filter options (not just from filtered results)
+        # This ensures dropdown always shows all available departments
+        try:
+            all_departments_query = {
+                "organizationID": organization_id,
+                "role": "EMPLOYEE",
+                "department": {"$exists": True, "$ne": None, "$ne": ""}
+            }
+            all_employees_cursor = employees_collection.find(all_departments_query, {"department": 1})
+            all_departments = list(set([emp.get('department') for emp in all_employees_cursor if emp.get('department')]))
+            all_departments.sort()
+        except Exception as e:
+            logger.warning(f"Could not fetch all departments for admin {admin_id}: {e}")
+            # Fallback to departments from current results
+            all_departments = list(set([emp.get('department') for emp in employees if emp.get('department')]))
+            all_departments.sort()
+        
+        # Response with metadata
+        response_data = {
+            "success": True,
+            "data": {
+                "employees": serializer.data,
+                "total_count": len(employees),
+                "organization_id": organization_id,
+                "filters": {
+                    "departments": all_departments,
+                    "applied_filters": {
+                        "department": department_filter,
+                        "status": status_filter,
+                        "search": search_term
+                    }
+                }
+            }
+        }
+        
+        logger.info(f"Employee list retrieved successfully for admin {admin_id}: {len(employees)} employees")
+        return Response(response_data, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in employee_list for admin {admin_id}: {e}")
+        return Response({
+            "error": "Employee list retrieval failed",
+            "message": "An unexpected error occurred while retrieving employee data"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ============================================================================
+# EMPLOYEE DELETION ENDPOINT
+# ============================================================================
+
+@csrf_exempt
+@api_view(["DELETE"])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def delete_employee_accounts(request):
+    """
+    Employee Deletion API for SECURITYADMIN
+    
+    Deletes multiple employee accounts under the authenticated admin's organization.
+    Includes comprehensive audit logging and cascading data cleanup.
+    
+    Requires:
+    - SECURITYADMIN role authentication
+    - Valid JWT token
+    - Organization-scoped permission validation
+    
+    Request Body:
+    {
+        "employeeIDs": ["USR-001", "USR-002", ...]
+    }
+    
+    Returns:
+    - Deletion success summary
+    - Failed deletion details if any
+    - Comprehensive audit trail
+    """
+    
+    # Verify admin permissions
+    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
+        return Response({
+            "error": "Insufficient permissions",
+            "message": "Only SECURITYADMIN users can delete employee accounts"
+        }, status=status.HTTP_403_FORBIDDEN)
+    
+    try:
+        # Validate request data
+        serializer = EmployeeDeletionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                "error": "Invalid request data",
+                "details": serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        employee_ids = serializer.validated_data['employeeIDs']
+        admin_user = request.user
+        admin_id = admin_user.user_id
+        
+        # Get admin's organizationID for validation
+        admin_data = user_repo.get_user_by_userID(admin_id)
+        if not admin_data:
+            return Response({
+                "error": "Admin user not found",
+                "message": "Could not locate admin user data"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        organization_id = admin_data.get('organizationID')
+        if not organization_id:
+            # Fallback to survey-based organization lookup
+            admin_survey = survey_repo.get_survey_by_user(admin_id)
+            if admin_survey and admin_survey.get('organizationID'):
+                organization_id = admin_survey.get('organizationID')
+            else:
+                return Response({
+                    "error": "Organization not found",
+                    "message": "No organization associated with this admin account"
+                }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Validate employee ownership and gather data for deletion
+        employees_collection = user_repo.get_users_collection()
+        employees_to_delete = []
+        validation_errors = []
+        
+        for employee_id in employee_ids:
+            employee = employees_collection.find_one({
+                "userID": employee_id,
+                "organizationID": organization_id,
+                "role": "EMPLOYEE"
+            })
+            
+            if not employee:
+                validation_errors.append({
+                    "employeeID": employee_id,
+                    "error": "Employee not found or does not belong to your organization"
+                })
+            else:
+                employees_to_delete.append(employee)
+        
+        # Return validation errors if any
+        if validation_errors:
+            return Response({
+                "error": "Employee validation failed",
+                "message": "Some employees could not be validated for deletion",
+                "validation_errors": validation_errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Perform cascading deletions
+        deletion_results = []
+        failed_deletions = []
+        successful_employee_ids = []
+        
+        for employee in employees_to_delete:
+            employee_id = employee['userID']
+            employee_email = employee.get('email', 'unknown')
+            employee_name = f"{employee.get('firstName', '')} {employee.get('lastName', '')}".strip()
+            
+            try:
+                # Start deletion process
+                deletion_success = True
+                cleanup_results = {
+                    "user_account": False,
+                    "survey_responses": False,
+                    "risk_scores": False,
+                    "simulations": False
+                }
+                
+                # 1. Delete user account
+                if user_repo.delete_user(employee_id):
+                    cleanup_results["user_account"] = True
+                    logger.info(f"Deleted user account for {employee_id}")
+                else:
+                    deletion_success = False
+                    logger.error(f"Failed to delete user account for {employee_id}")
+                
+                # 2. Delete survey responses
+                try:
+                    if survey_repo.delete_survey(employee_id):
+                        cleanup_results["survey_responses"] = True
+                        logger.info(f"Deleted survey responses for {employee_id}")
+                    else:
+                        logger.warning(f"No survey responses found for {employee_id}")
+                        cleanup_results["survey_responses"] = True  # Not an error if none exist
+                except Exception as e:
+                    logger.warning(f"Error deleting survey responses for {employee_id}: {e}")
+                    # Continue with other deletions
+                
+                # 3. Delete risk scores (using repository function)
+                try:
+                    deleted_risks = risk_repo.delete_risks_by_user(employee_id)
+                    if deleted_risks >= 0:  # 0 is valid if no risks exist
+                        cleanup_results["risk_scores"] = True
+                        logger.info(f"Deleted {deleted_risks} risk scores for {employee_id}")
+                    else:
+                        logger.warning(f"Failed to delete risk scores for {employee_id}")
+                except Exception as e:
+                    logger.warning(f"Error deleting risk scores for {employee_id}: {e}")
+                
+                # 4. Delete simulations (using repository function)
+                try:
+                    deleted_sims = simulations_repo.delete_simulations_by_user(employee_id)
+                    if deleted_sims >= 0:  # 0 is valid if no simulations exist
+                        cleanup_results["simulations"] = True
+                        logger.info(f"Deleted {deleted_sims} simulations for {employee_id}")
+                    else:
+                        logger.warning(f"Failed to delete simulations for {employee_id}")
+                except Exception as e:
+                    logger.warning(f"Error deleting simulations for {employee_id}: {e}")
+                
+                if deletion_success and cleanup_results["user_account"]:
+                    deletion_results.append({
+                        "employeeID": employee_id,
+                        "email": employee_email,
+                        "name": employee_name,
+                        "status": "deleted",
+                        "cleanup_results": cleanup_results
+                    })
+                    successful_employee_ids.append(employee_id)
+                    logger.info(f"Successfully deleted employee {employee_id} by admin {admin_id}")
+                else:
+                    failed_deletions.append({
+                        "employeeID": employee_id,
+                        "email": employee_email,
+                        "name": employee_name,
+                        "error": "Primary account deletion failed",
+                        "cleanup_results": cleanup_results
+                    })
+                    
+            except Exception as e:
+                logger.error(f"Unexpected error deleting employee {employee_id}: {e}")
+                failed_deletions.append({
+                    "employeeID": employee_id,
+                    "email": employee_email,
+                    "name": employee_name,
+                    "error": f"Deletion failed: {str(e)}"
+                })
+        
+        # Log bulk deletion audit after all individual deletions
+        try:
+            audit_result = log_employee_deletion(
+                admin_id=admin_id,
+                employee_ids=employee_ids,
+                deleted_count=len(successful_employee_ids),
+                skipped_count=len(failed_deletions),
+                additional_data={
+                    "organization_id": organization_id,
+                    "deletion_results": deletion_results,
+                    "failed_deletions": failed_deletions
+                }
+            )
+            logger.info(f"Logged employee deletion audit: {audit_result}")
+        except Exception as e:
+            logger.error(f"Failed to log deletion audit: {e}")
+        
+        # Prepare response
+        total_requested = len(employee_ids)
+        total_successful = len(deletion_results)
+        total_failed = len(failed_deletions)
+        
+        response_data = {
+            "success": total_failed == 0,
+            "message": f"Deleted {total_successful} of {total_requested} employee accounts",
+            "summary": {
+                "total_requested": total_requested,
+                "successful_deletions": total_successful,
+                "failed_deletions": total_failed,
+                "organization_id": organization_id,
+                "deleted_by_admin": admin_id
+            },
+            "deletion_results": deletion_results
+        }
+        
+        if failed_deletions:
+            response_data["failed_deletions"] = failed_deletions
+        
+        # Include audit ID if available
+        if 'audit_result' in locals() and audit_result:
+            response_data["audit_id"] = audit_result
+        
+        response_status = status.HTTP_200_OK if total_failed == 0 else status.HTTP_207_MULTI_STATUS
+        return Response(response_data, status=response_status)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in delete_employee_accounts for admin {admin_id}: {e}")
+        return Response({
+            "error": "Employee deletion failed",
+            "message": "An unexpected error occurred during employee deletion"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ============================================================================
+# ADMIN ACCOUNT DELETION ENDPOINT
+# ============================================================================
+
+@csrf_exempt
+@api_view(["DELETE"])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def delete_admin_account(request):
+    """
+    Admin Account Self-Deletion API
+    
+    Allows SECURITYADMIN to delete their own account along with the entire organization.
+    This is a destructive operation that removes all associated data.
+    
+    Requires:
+    - SECURITYADMIN role authentication
+    - Valid confirmation string in request body
+    - Self-deletion only (admin can only delete their own account)
+    
+    Request Body:
+    {
+        "confirmation": "DELETE_MY_ACCOUNT"
+    }
+    
+    Returns:
+    - Deletion confirmation with audit details
+    - Complete cleanup summary
+    """
+    
+    # Verify admin permissions
+    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
+        return Response({
+            "error": "Insufficient permissions",
+            "message": "Only SECURITYADMIN users can delete admin accounts"
+        }, status=status.HTTP_403_FORBIDDEN)
+    
+    try:
+        # Validate request data
+        serializer = AdminAccountDeletionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                "error": "Invalid confirmation",
+                "details": serializer.errors,
+                "required_confirmation": "DELETE_MY_ACCOUNT"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        admin_user = request.user
+        admin_id = admin_user.user_id
+        
+        # Get admin's complete data and organization
+        admin_data = user_repo.get_user_by_userID(admin_id)
+        if not admin_data:
+            return Response({
+                "error": "Admin user not found",
+                "message": "Could not locate admin user data"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        admin_email = admin_data.get('email', 'unknown')
+        admin_name = f"{admin_data.get('firstName', '')} {admin_data.get('lastName', '')}".strip()
+        organization_id = admin_data.get('organizationID')
+        
+        if not organization_id:
+            # Fallback to survey-based organization lookup
+            admin_survey = survey_repo.get_survey_by_user(admin_id)
+            if admin_survey and admin_survey.get('organizationID'):
+                organization_id = admin_survey.get('organizationID')
+            else:
+                return Response({
+                    "error": "Organization not found",
+                    "message": "No organization associated with this admin account"
+                }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Get all employees in the organization for cleanup
+        employees_collection = user_repo.get_users_collection()
+        organization_employees = list(employees_collection.find({
+            "organizationID": organization_id,
+            "role": "EMPLOYEE"
+        }, {"userID": 1, "email": 1, "firstName": 1, "lastName": 1}))
+        
+        # Start comprehensive deletion process
+        cleanup_summary = {
+            "organization_employees_deleted": 0,
+            "admin_account_deleted": False,
+            "survey_responses_deleted": 0,
+            "risk_scores_deleted": 0,
+            "simulations_deleted": 0,
+            "organization_data_deleted": False
+        }
+        
+        deletion_errors = []
+        
+        # 1. Delete all organization employees first
+        for employee in organization_employees:
+            employee_id = employee['userID']
+            try:
+                if user_repo.delete_user(employee_id):
+                    cleanup_summary["organization_employees_deleted"] += 1
+                    logger.info(f"Deleted employee {employee_id} during organization cleanup")
+                
+                # Clean up employee-related data
+                try:
+                    survey_repo.delete_survey(employee_id)
+                    risk_repo.delete_risks_by_user(employee_id)
+                    simulations_repo.delete_simulations_by_user(employee_id)
+                except Exception as e:
+                    logger.warning(f"Error cleaning up data for employee {employee_id}: {e}")
+                    
+            except Exception as e:
+                logger.error(f"Error deleting employee {employee_id}: {e}")
+                deletion_errors.append(f"Employee {employee_id}: {str(e)}")
+        
+        # 2. Delete admin's survey responses
+        try:
+            if survey_repo.delete_survey(admin_id):
+                cleanup_summary["survey_responses_deleted"] = 1
+            
+            # Also clean up organization-wide survey data
+            org_surveys = survey_repo.delete_surveys_by_organization(organization_id)
+            cleanup_summary["survey_responses_deleted"] += org_surveys
+            
+        except Exception as e:
+            logger.warning(f"Error deleting survey responses: {e}")
+            deletion_errors.append(f"Survey cleanup: {str(e)}")
+        
+        # 3. Delete risk scores for organization
+        try:
+            org_risks = risk_repo.delete_risks_by_organization(organization_id)
+            cleanup_summary["risk_scores_deleted"] = org_risks
+        except Exception as e:
+            logger.warning(f"Error deleting risk scores: {e}")
+            deletion_errors.append(f"Risk scores cleanup: {str(e)}")
+        
+        # 4. Delete simulations for organization
+        try:
+            org_simulations = simulations_repo.delete_simulations_by_organization(organization_id)
+            cleanup_summary["simulations_deleted"] = org_simulations
+        except Exception as e:
+            logger.warning(f"Error deleting simulations: {e}")
+            deletion_errors.append(f"Simulations cleanup: {str(e)}")
+        
+        # 5. Delete admin account last
+        try:
+            if user_repo.delete_user(admin_id):
+                cleanup_summary["admin_account_deleted"] = True
+                logger.info(f"Successfully deleted admin account {admin_id}")
+            else:
+                deletion_errors.append("Admin account deletion failed")
+        except Exception as e:
+            logger.error(f"Error deleting admin account {admin_id}: {e}")
+            deletion_errors.append(f"Admin account: {str(e)}")
+        
+        # 6. Mark organization data as deleted
+        cleanup_summary["organization_data_deleted"] = True
+        
+        # Log comprehensive deletion audit
+        try:
+            audit_id = log_admin_deletion(
+                admin_id=admin_id,
+                organization_id=organization_id,
+                deleted_counts={
+                    "employees": cleanup_summary["organization_employees_deleted"],
+                    "admin": 1 if cleanup_summary["admin_account_deleted"] else 0,
+                    "surveys": cleanup_summary["survey_responses_deleted"],
+                    "risks": cleanup_summary["risk_scores_deleted"],
+                    "simulations": cleanup_summary["simulations_deleted"]
+                },
+                additional_data={
+                    "admin_email": admin_email,
+                    "admin_name": admin_name,
+                    "cleanup_summary": cleanup_summary,
+                    "deletion_errors": deletion_errors
+                }
+            )
+            logger.info(f"Logged admin deletion audit: {audit_id}")
+        except Exception as e:
+            logger.error(f"Failed to log admin deletion audit: {e}")
+            audit_id = None
+        
+        # Prepare response
+        deletion_successful = cleanup_summary["admin_account_deleted"] and len(deletion_errors) == 0
+        
+        response_data = {
+            "success": deletion_successful,
+            "message": "Admin account and organization data deleted successfully" if deletion_successful 
+                      else "Admin account deletion completed with some errors",
+            "organization_id": organization_id,
+            "cleanup_summary": cleanup_summary,
+            "audit_id": audit_id
+        }
+        
+        if deletion_errors:
+            response_data["deletion_errors"] = deletion_errors
+        
+        response_status = status.HTTP_200_OK if deletion_successful else status.HTTP_207_MULTI_STATUS
+        
+        logger.info(f"Admin account deletion completed for {admin_id} - Organization {organization_id}")
+        return Response(response_data, status=response_status)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in delete_admin_account for admin {admin_id}: {e}")
+        return Response({
+            "error": "Admin account deletion failed",
+            "message": "An unexpected error occurred during admin account deletion"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

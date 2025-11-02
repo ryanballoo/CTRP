@@ -3,12 +3,38 @@ p, SECURITYADMIN, api/admin/dashboard, access
 p, SECURITYADMIN, api/manage-users, access
 p, SECURITYADMIN, api/assign-simulation, access
 p, SECURITYADMIN, api/users/import-employees, access
+p, SECURITYADMIN, api/users/employees, access
+p, SECURITYADMIN, api/users/employees/delete, access
+p, SECURITYADMIN, api/users/admin/delete, access
 p, SECURITYADMIN, api/users, access
+p, SECURITYADMIN, api/ml, access
+p, SECURITYADMIN, api/ml/risk/predict, access
+p, SECURITYADMIN, api/ml/risk/batch, access
+p, SECURITYADMIN, api/ml/risk/train, access
+p, SECURITYADMIN, api/ml/risk/history, access
+p, SECURITYADMIN, api/ml/risk/status, access
+p, SECURITYADMIN, api/ml/risk/comprehensive, access
+p, SECURITYADMIN, api/ml/risk/simulation-impact, access
+p, SECURITYADMIN, api/ml/risk/organization-overview, access
+p, SECURITYADMIN, api/ml/risk/dashboard-data, access
+p, SECURITYADMIN, api/ml/phishing, access
+p, SECURITYADMIN, api/ml/phishing/test-connection, access
+p, SECURITYADMIN, api/ml/phishing/health-check, access
+p, SECURITYADMIN, api/ml/phishing/generate, access
+p, SECURITYADMIN, api/ml/phishing/templates, access
+p, SECURITYADMIN, api/ml/phishing/list, access
+p, SECURITYADMIN, api/ml/phishing/approve, access
+p, SECURITYADMIN, api/simulations, access
+p, SECURITYADMIN, api/simulations/edit, access
+p, SECURITYADMIN, api/simulations/launch, access
+p, SECURITYADMIN, api/ml/phishing/launch, access
 
 p, EMPLOYEE, api/dashboard, access
 p, EMPLOYEE, api/training, access
 p, EMPLOYEE, api/simulations, access
 p, EMPLOYEE, api/profile, access
+p, EMPLOYEE, api/ml/risk/history, access
+p, EMPLOYEE, api/ml/risk/my-score, access
 
 # ---- Role Assignments (optional for testing) ----
 # g, alice, SECURITYADMIN

@@ -8,4 +8,11 @@ urlpatterns = [
     path("me/", views.me, name="me"),
     path("admin-signup/", views.admin_signup, name="admin_signup"),
     path("import-employees/", views.import_employees, name="import_employees"),
+    
+    # Employee Management
+    path("employees/", views.employee_list, name="employee_list"),
+    
+    # Deletion Endpoints
+    path("employees/delete/", views.delete_employee_accounts, name="delete_employee_accounts"),
+    path("admin/delete/", views.delete_admin_account, name="delete_admin_account"),
 ]
