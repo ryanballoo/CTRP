@@ -7,7 +7,7 @@ import {
   ChartBarIcon,
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
 
 const RiskAnalysisModal = ({ isOpen, onClose }) => {
@@ -44,7 +44,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
       .sort((a, b) => b.current_risk_score - a.current_risk_score);
   }, [riskData]);
 
-  // Department risk averages
+  // Department risk averages with color coding
   const departmentRiskData = useMemo(() => {
     if (!riskData?.organization_risk_overview) return [];
     
@@ -59,12 +59,20 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
       deptMap[dept].employees.push(emp);
     });
 
-    return Object.entries(deptMap).map(([dept, data]) => ({
-      department: dept,
-      avgRisk: Math.round(data.total / data.count),
-      employeeCount: data.count,
-      employees: data.employees
-    })).sort((a, b) => b.avgRisk - a.avgRisk);
+    return Object.entries(deptMap).map(([dept, data]) => {
+      const avgRisk = Math.round(data.total / data.count);
+      const riskLevel = avgRisk >= 70 ? 'High' : avgRisk >= 40 ? 'Medium' : 'Low';
+      const fill = avgRisk >= 70 ? '#EF4444' : avgRisk >= 40 ? '#F59E0B' : '#10B981';
+      
+      return {
+        department: dept,
+        avgRisk,
+        employeeCount: data.count,
+        employees: data.employees,
+        riskLevel,
+        fill
+      };
+    }).sort((a, b) => b.avgRisk - a.avgRisk);
   }, [riskData]);
 
   // Risk trends (mock data for now)
@@ -132,7 +140,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                       <td className="px-6 py-4 text-gray-300">{employee.department}</td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          {employee.current_risk_score}/100
+                          {Math.round(employee.current_risk_score)}/100
                         </span>
                       </td>
                       <td className="px-6 py-4 text-gray-300 text-sm">{employee.last_assessment || 'N/A'}</td>
@@ -162,11 +170,28 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                 <XAxis dataKey="department" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" domain={[0, 100]} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
-                  labelStyle={{ color: '#F3F4F6' }}
-                  formatter={(value, name) => [`${value}/100`, 'Average Risk Score']}
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload;
+                      return (
+                        <div className="bg-gray-800 border border-gray-600 rounded p-2 shadow-lg">
+                          <p className="text-gray-300 text-sm mb-1">{label}</p>
+                          <p style={{ color: data.fill }} className="font-medium">
+                            {`${data.avgRisk}/100 (${data.riskLevel} Risk)`}
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
-                <Bar dataKey="avgRisk" fill="#EF4444" />
+                <Bar 
+                  dataKey="avgRisk" 
+                  shape={(props) => {
+                    const { fill, ...rest } = props;
+                    return <rect {...rest} fill={props.payload.fill} />;
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -226,7 +251,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
           <h4 className="text-lg font-semibold text-white mb-4">Risk Score Trends (Last 6 Months)</h4>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={riskTrends}>
+              <LineChart data={riskTrends}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                 <XAxis dataKey="month" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
@@ -234,8 +259,15 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                   contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                   labelStyle={{ color: '#F3F4F6' }}
                 />
-                <Bar dataKey="avgRisk" fill="#3B82F6" name="Average Risk Score" />
-              </BarChart>
+                <Line 
+                  type="monotone" 
+                  dataKey="avgRisk" 
+                  stroke="#3B82F6" 
+                  strokeWidth={3}
+                  dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                  name="Average Risk Score" 
+                />
+              </LineChart>
             </ResponsiveContainer>
           </div>
         </div>

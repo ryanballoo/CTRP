@@ -1,41 +1,52 @@
-import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
-import { EyeIcon } from '@heroicons/react/24/outline';
+import React, { useState, useEffect } from 'react';
+import { EyeIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { getEmployeeList } from '../../../services/employeeService';
 
 const UserProgressWidget = ({ data, loading, onViewDetails }) => {
-  // Use passed data or fallback to static data
-  const progressData = data?.userProgress?.modules || [
-    { name: 'Email Security', completed: 75, color: '#0ea5e9' },
-    { name: 'Password Mgmt', completed: 60, color: '#f97316' },
-    { name: 'Phishing Awareness', completed: 45, color: '#0ea5e9' },
-    { name: 'Data Protection', completed: 30, color: '#f97316' }
-  ];
-
-  // Map data to chart format
-  const chartData = progressData.map((item, index) => ({
-    name: item.name,
-    completed: item.completed,
-    color: index % 2 === 0 ? '#0ea5e9' : '#f97316'
-  }));
-
-  const averageProgress = data?.userProgress?.averageProgress || 
-    Math.round(chartData.reduce((sum, item) => sum + item.completed, 0) / chartData.length);
+  const [employeeCount, setEmployeeCount] = useState(0);
+  
+  useEffect(() => {
+    const fetchEmployeeCount = async () => {
+      try {
+        const response = await getEmployeeList();
+        console.log('Employee data structure:', response.data.data);
+        setEmployeeCount(response.data?.data?.employees?.length || 0);
+      } catch (error) {
+        console.error('Failed to fetch employee count:', error);
+        setEmployeeCount(0);
+      }
+    };
+    
+    fetchEmployeeCount();
+  }, []);
+  
+  // Real data from organization - employees only
+  const overallCompletionRate = 0; // No training completion data available
+  const activeUsers = employeeCount;
+  const completedAllUsers = 0; // No completion tracking available
+  const inProgressUsers = 0; // No progress tracking available
+  const upcomingDeadlines = 0; // No deadline tracking available
 
   if (loading) {
     return (
       <div className="bg-gray-700 p-6 rounded-lg">
         <h3 className="text-lg font-semibold text-white mb-4">User Progress</h3>
         <div className="animate-pulse">
-          <div className="h-4 bg-gray-600 rounded mb-4"></div>
+          <div className="h-20 bg-gray-600 rounded mb-4"></div>
           <div className="space-y-3">
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="h-8 bg-gray-600 rounded"></div>
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-12 bg-gray-600 rounded"></div>
             ))}
           </div>
         </div>
       </div>
     );
   }
+
+  // Progress ring calculation
+  const circumference = 2 * Math.PI * 45;
+  const strokeDasharray = circumference;
+  const strokeDashoffset = circumference - (overallCompletionRate / 100) * circumference;
 
   return (
     <div 
@@ -48,51 +59,94 @@ const UserProgressWidget = ({ data, loading, onViewDetails }) => {
           <EyeIcon className="w-5 h-5 text-gray-400 group-hover:text-blue-400 transition-colors" />
         )}
       </div>
-      <p className="text-gray-300 text-sm mb-6">
-        Track the completion of training modules and overall progress of users.
-        {onViewDetails && <span className="text-blue-400 ml-1">Click for details →</span>}
-      </p>
       
-      <div className="h-40">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={progressData}
-            layout="horizontal"
-            margin={{ top: 5, right: 30, left: 80, bottom: 5 }}
-          >
-            <XAxis 
-              type="number" 
-              domain={[0, 100]}
-              tick={{ fill: '#d1d5db', fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis 
-              type="category" 
-              dataKey="name"
-              tick={{ fill: '#d1d5db', fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              width={70}
-            />
-            <Bar dataKey="completed" radius={[0, 4, 4, 0]}>
-              {progressData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      
-      {/* Progress Summary */}
-      <div className="mt-4 text-sm text-gray-300">
-        <div className="flex justify-between">
-          <span>Average Progress:</span>
-          <span className="text-blue-400 font-semibold">
-            {averageProgress}%
-          </span>
+      {/* Overall Completion Rate with Progress Ring */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center space-x-4">
+          <div className="relative w-20 h-20">
+            <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 100 100">
+              <circle
+                cx="50"
+                cy="50"
+                r="45"
+                stroke="#374151"
+                strokeWidth="8"
+                fill="none"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="45"
+                stroke="#10B981"
+                strokeWidth="8"
+                fill="none"
+                strokeDasharray={strokeDasharray}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+                className="transition-all duration-1000 ease-out"
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-lg font-bold text-white">{overallCompletionRate}%</span>
+            </div>
+          </div>
+          <div>
+            <p className="text-sm text-gray-300">Overall Completion Rate</p>
+            <p className="text-xs text-gray-400">Training modules completed organization-wide</p>
+          </div>
         </div>
       </div>
+      
+      {/* Active vs Completed Users */}
+      <div className="bg-gray-800 rounded-lg p-3 mb-4">
+        <div className="flex items-center space-x-2 mb-2">
+          <UserIcon className="w-4 h-4 text-blue-400" />
+          <span className="text-sm font-medium text-white">User Status</span>
+        </div>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+              <span className="text-blue-400">Active</span>
+            </div>
+            <span className="text-blue-400 font-medium">{activeUsers}</span>
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+              <span className="text-green-400">Completed</span>
+            </div>
+            <span className="text-green-400 font-medium">{completedAllUsers}</span>
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+              <span className="text-yellow-400">In Progress</span>
+            </div>
+            <span className="text-yellow-400 font-medium">{inProgressUsers}</span>
+          </div>
+        </div>
+      </div>
+      
+      {/* Upcoming Deadlines */}
+      <div className="bg-gray-800 rounded-lg p-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <ClockIcon className="w-4 h-4 text-orange-400" />
+            <span className="text-sm font-medium text-white">Deadlines</span>
+          </div>
+          <div className="text-center">
+            <div className="text-lg font-bold text-orange-400">{upcomingDeadlines}</div>
+            <div className="text-xs text-gray-400">this week</div>
+          </div>
+        </div>
+      </div>
+      
+      {onViewDetails && (
+        <p className="text-xs text-blue-400 mt-3 text-center">
+          Click for detailed progress analysis →
+        </p>
+      )}
     </div>
   );
 };

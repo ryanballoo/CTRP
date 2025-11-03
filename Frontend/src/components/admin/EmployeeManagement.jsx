@@ -10,6 +10,7 @@ import {
   TrashIcon
 } from '@heroicons/react/24/outline';
 import { getEmployeeList, deleteEmployees } from '../../services/employeeService';
+import { riskService } from '../../services/riskService';
 import ConfirmDeleteModal from './modals/ConfirmDeleteModal';
 import { toast } from 'react-hot-toast';
 
@@ -56,12 +57,33 @@ const EmployeeManagement = () => {
         status: selectedStatus
       };
       
-      const response = await getEmployeeList(params);
+      // Fetch both employee list and risk data
+      const [employeeResponse, riskResponse] = await Promise.all([
+        getEmployeeList(params),
+        riskService.getOrganizationRiskOverview().catch(() => ({ organization_risk_overview: [] }))
+      ]);
       
-      if (response.data.success) {
-        setEmployees(response.data.data.employees);
-        setTotalCount(response.data.data.total_count);
-        setDepartments(response.data.data.filters.departments);
+      if (employeeResponse.data.success) {
+        let employees = employeeResponse.data.data.employees;
+        
+        // Merge risk data with employee data
+        if (riskResponse.organization_risk_overview) {
+          const riskMap = new Map();
+          riskResponse.organization_risk_overview.forEach(emp => {
+            if (emp.userID) {
+              riskMap.set(emp.userID, emp.current_risk_score);
+            }
+          });
+          
+          employees = employees.map(emp => ({
+            ...emp,
+            current_risk_score: riskMap.get(emp.userID) || emp.individualRisk || 0
+          }));
+        }
+        
+        setEmployees(employees);
+        setTotalCount(employeeResponse.data.data.total_count);
+        setDepartments(employeeResponse.data.data.filters.departments);
       } else {
         throw new Error('Failed to fetch employee data');
       }
@@ -111,8 +133,8 @@ const EmployeeManagement = () => {
 
   // Risk level display
   const getRiskBadge = (employee) => {
-    const riskScore = employee.individualRisk;
-    if (riskScore === null || riskScore === undefined) {
+    const riskScore = employee.current_risk_score;
+    if (riskScore === null || riskScore === undefined || riskScore === 0) {
       return <span className="text-gray-400 text-sm">Not assessed</span>;
     }
     
@@ -130,7 +152,7 @@ const EmployeeManagement = () => {
     
     return (
       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.className}`}>
-        {config.text} ({risk.toFixed(1)})
+        {config.text} ({Math.round(risk)})
       </span>
     );
   };
