@@ -37,32 +37,23 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     }
   };
 
-  // Use real API data or fallback to mock data
+  // Use real API data where available, N/A for unavailable data
   const detailedUserData = useMemo(() => {
     if (riskData?.organization_risk_overview?.length) {
       return riskData.organization_risk_overview.map((emp, index) => ({
         id: index + 1,
         name: emp.name || emp.userID || `User ${index + 1}`,
         department: emp.department || 'N/A',
-        progress: Math.floor(Math.random() * 30) + 60, // Mock progress for now
-        completedModules: Math.floor(Math.random() * 5) + 15,
-        totalModules: 20,
-        lastActivity: emp.last_assessment || new Date().toISOString().split('T')[0],
+        progress: 'N/A', // No progress API available
+        completedModules: 'N/A', // No module completion API available
+        totalModules: 'N/A', // No total modules API available
+        lastActivity: emp.last_assessment || 'N/A',
         riskScore: Math.round(emp.current_risk_score || 0)
       }));
     }
     
-    // Fallback mock data
-    return [
-      { id: 1, name: 'Alice Johnson', department: 'IT', progress: 95, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 21 },
-      { id: 2, name: 'Bob Smith', department: 'HR', progress: 87, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 32 },
-      { id: 3, name: 'Carol Davis', department: 'Finance', progress: 92, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 28 },
-      { id: 4, name: 'David Wilson', department: 'Sales', progress: 76, completedModules: 15, totalModules: 20, lastActivity: '2024-09-13', riskScore: 45 },
-      { id: 5, name: 'Eva Brown', department: 'Marketing', progress: 89, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 29 },
-      { id: 6, name: 'Frank Miller', department: 'Operations', progress: 82, completedModules: 16, totalModules: 20, lastActivity: '2024-09-12', riskScore: 37 },
-      { id: 7, name: 'Grace Lee', department: 'IT', progress: 94, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 23 },
-      { id: 8, name: 'Henry Kim', department: 'Legal', progress: 88, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 31 }
-    ];
+    // Return empty array if no data
+    return [];
   }, [riskData]);
 
   // Department summary data
@@ -80,19 +71,13 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     return Object.entries(summary).map(([dept, stats]) => ({
       department: dept,
       users: stats.totalUsers,
-      avgProgress: Math.round(stats.totalProgress / stats.totalUsers),
+      avgProgress: 'N/A',
       avgRiskScore: (stats.totalRiskScore / stats.totalUsers).toFixed(1)
     }));
   }, [detailedUserData]);
 
-  // Progress trend data (mock historical data)
-  const progressTrendData = [
-    { week: 'Week 1', IT: 45, HR: 42, Finance: 48, Sales: 40, Marketing: 44, Operations: 41, Legal: 46 },
-    { week: 'Week 2', IT: 58, HR: 55, Finance: 61, Sales: 52, Marketing: 57, Operations: 54, Legal: 59 },
-    { week: 'Week 3', IT: 72, HR: 68, Finance: 75, Sales: 65, Marketing: 71, Operations: 67, Legal: 73 },
-    { week: 'Week 4', IT: 85, HR: 80, Finance: 87, Sales: 76, Marketing: 83, Operations: 79, Legal: 85 },
-    { week: 'Current', IT: 94, HR: 87, Finance: 92, Sales: 76, Marketing: 89, Operations: 82, Legal: 88 }
-  ];
+  // No historical progress data available - empty array
+  const progressTrendData = [];
 
   // Risk distribution data (calculated from actual user data)
   const riskDistribution = useMemo(() => {
@@ -204,7 +189,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
             <h4 className="text-sm font-medium text-gray-300">Avg Progress</h4>
           </div>
           <p className="text-2xl font-bold text-white mt-2">
-            {Math.round(detailedUserData.reduce((sum, user) => sum + user.progress, 0) / detailedUserData.length)}%
+            N/A
           </p>
         </div>
         
@@ -334,18 +319,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                   </td>
                   <td className="px-4 py-3 text-gray-300">{user.department}</td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="bg-gray-700 rounded-full h-2 w-16">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${user.progress}%` }}
-                        />
-                      </div>
-                      <span className="text-white text-sm">{user.progress}%</span>
-                    </div>
+                    <span className="text-gray-400 text-sm">N/A</span>
                   </td>
                   <td className="px-4 py-3 text-gray-300">
-                    {user.completedModules}/{user.totalModules}
+                    N/A
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
@@ -404,15 +381,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                   <td className="px-6 py-4 text-white font-medium">{dept.department}</td>
                   <td className="px-6 py-4 text-gray-300">{dept.users}</td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="bg-gray-700 rounded-full h-2 w-16">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${dept.avgProgress}%` }}
-                        />
-                      </div>
-                      <span className="text-white text-sm">{dept.avgProgress}%</span>
-                    </div>
+                    <span className="text-gray-400 text-sm">N/A</span>
                   </td>
                   <td className="px-6 py-4">
                     <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
@@ -432,25 +401,11 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     <div className="space-y-6">
       <div className="bg-gray-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Progress Trends by Department</h4>
-        <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={progressTrendData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="week" stroke="#9CA3AF" />
-              <YAxis stroke="#9CA3AF" />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
-                labelStyle={{ color: '#F3F4F6' }}
-              />
-              <Line type="monotone" dataKey="IT" stroke="#3B82F6" strokeWidth={2} />
-              <Line type="monotone" dataKey="HR" stroke="#10B981" strokeWidth={2} />
-              <Line type="monotone" dataKey="Finance" stroke="#F59E0B" strokeWidth={2} />
-              <Line type="monotone" dataKey="Sales" stroke="#EF4444" strokeWidth={2} />
-              <Line type="monotone" dataKey="Marketing" stroke="#8B5CF6" strokeWidth={2} />
-              <Line type="monotone" dataKey="Operations" stroke="#06B6D4" strokeWidth={2} />
-              <Line type="monotone" dataKey="Legal" stroke="#F97316" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="h-80 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-gray-400 text-lg mb-2">No Historical Data Available</p>
+            <p className="text-gray-500 text-sm">Progress trend data is not currently tracked</p>
+          </div>
         </div>
       </div>
     </div>
