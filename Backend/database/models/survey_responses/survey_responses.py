@@ -92,6 +92,10 @@ def create_survey_response(
     userID: str,
     organizationID: str = None ) -> str:
 
+    #ensure unique organization name
+    if is_duplicate_organization(organizationName):
+        raise ValueError(f"An organization with the name '{organizationName}' already exists. Please use a unique name.")
+
     if dedicatedSecurityTeam not in securityTeam:
         raise ValueError("dedicatedSecurityTeam must be Yes, No or Outsourced")
     if incidentLast12Months not in yesNo:
