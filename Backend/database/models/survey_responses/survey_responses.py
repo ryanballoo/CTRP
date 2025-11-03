@@ -8,6 +8,7 @@ import importlib.util
 import sys 
 import os
 from datetime import datetime
+from pymongo.collation import Collation
 from typing import Optional, Dict, Any, List
 
 #path to mongoConnection.py
@@ -65,7 +66,15 @@ def init_survey_responses_collection() -> None:
 
 #meaningful indexes 
 surveys = db[collectionName]
-surveys.create_index("organizationName", name = "ix_orgName")
+
+#Check and drop the existing index on organizationName if it exists
+index_info = surveys.index_information()
+if "ix_orgName" in index_info:
+        surveys.drop_index("ix_orgName")
+
+#Create a case-insensitive index on organizationName
+surveys.create_index([("organizationName", "text")], name="ix_orgName_ci")
+#surveys.create_index("organizationName", name = "ix_orgName")
 surveys.create_index("username", unique=True, name="ix_username")
 surveys.create_index("userID", unique=True, name="ix_userID")
 
@@ -73,7 +82,9 @@ surveys.create_index("userID", unique=True, name="ix_userID")
 
 #check if an organization name already exisst in the survey responses collection
 def is_duplicate_organization(organizationName: str) -> bool:
-    existing = db[collectionName].find_one({"organizationName": organizationName})
+    existing = db[collectionName].find_one({
+        "$text": {"$search": f"\"{organizationName}\""}
+    })
     return existing is not None
 
 #-----CRUD OPERATIONS-----
@@ -169,7 +180,7 @@ if __name__ == "__main__":
     #demo insert
     try:
         demoID = create_survey_response(
-            organizationName="CyberNest",
+            organizationName="cybernest",
             industryType="Technology",
             numEmployees=180,
             location="Dubai, UAE",
