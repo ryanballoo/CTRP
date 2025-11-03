@@ -1,11 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { EyeIcon } from '@heroicons/react/24/outline';
+import { getEmployeeList } from '../../../services/employeeService';
 
 const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
+  const [employeeCount, setEmployeeCount] = useState(0);
+  
+  useEffect(() => {
+    const fetchEmployeeCount = async () => {
+      try {
+        const response = await getEmployeeList();
+        setEmployeeCount(response.data?.data?.employees?.length || 0);
+      } catch (error) {
+        console.error('Failed to fetch employee count:', error);
+        setEmployeeCount(0);
+      }
+    };
+    
+    fetchEmployeeCount();
+  }, []);
+  
   // Use real risk distribution data or fallback to mock data
   const riskScores = data?.riskScores;
-  const totalUsers = data?.metrics?.activeUsers || 0;
+  const totalUsers = employeeCount;
   
   const riskData = riskScores ? [
     { 
@@ -105,7 +122,7 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
       {/* Risk Summary Stats */}
       <div className="mt-4 space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-gray-300">Total Users:</span>
+          <span className="text-gray-300">Total Employees:</span>
           <span className="text-white font-semibold">
             {totalUsers || riskData.reduce((sum, item) => sum + item.count, 0)}
           </span>

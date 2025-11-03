@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { riskService } from '../services/riskService';
+import { getEmployeeList } from '../services/employeeService';
 
 // Mock API service - COMMENTED OUT - Using real API data only
 // const mockApiService = {
@@ -45,8 +46,40 @@ export const useDashboardData = (initialInterval = 30000) => {
       try {
         const dashboardData = await riskService.getDashboardData();
         const organizationData = await riskService.getOrganizationRiskOverview();
+        const employeeResponse = await getEmployeeList();
+        const employeeCount = employeeResponse.data?.data?.employees?.length || 0;
         
-
+        // Filter out security admin from organization risk overview
+        const employeesOnly = organizationData.organization_risk_overview?.filter(user => 
+          user.role === 'EMPLOYEE' || (!user.role && user.userID !== 'admin')
+        ) || [];
+        
+        // Recalculate risk scores excluding security admin
+        const recalculateRiskDistribution = (employees) => {
+          if (!employees.length) return { low: 0, medium: 0, high: 0, low_count: 0, medium_count: 0, high_count: 0 };
+          
+          let lowCount = 0, mediumCount = 0, highCount = 0;
+          employees.forEach(emp => {
+            const riskScore = emp.current_risk_score || 0;
+            if (riskScore <= 30) lowCount++;
+            else if (riskScore <= 70) mediumCount++;
+            else highCount++;
+          });
+          
+          const total = employees.length;
+          return {
+            low: total > 0 ? (lowCount / total * 100) : 0,
+            medium: total > 0 ? (mediumCount / total * 100) : 0,
+            high: total > 0 ? (highCount / total * 100) : 0,
+            low_count: lowCount,
+            medium_count: mediumCount,
+            high_count: highCount
+          };
+        };
+        
+        const employeeRiskDistribution = recalculateRiskDistribution(employeesOnly);
+        const avgRiskScore = employeesOnly.length > 0 ? 
+          Math.round(employeesOnly.reduce((sum, emp) => sum + (emp.current_risk_score || 0), 0) / employeesOnly.length) : 0;
         
         // The API returns data directly, not nested under data property
         result = {
@@ -54,7 +87,7 @@ export const useDashboardData = (initialInterval = 30000) => {
             modules: [],
             averageProgress: 0,
             totalModules: 0,
-            activeUsers: organizationData.total_users || 0
+            activeUsers: employeeCount
           },
           systemAlerts: dashboardData.systemAlerts || {
             totalAlerts: 0,
@@ -63,23 +96,16 @@ export const useDashboardData = (initialInterval = 30000) => {
             alertTypes: { phishing: 0, malware: 0, dataBreach: 0, suspicious: 0 }
           },
           riskScores: {
-            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
-            level: organizationData.riskScores?.level || dashboardData.riskScores?.level || 'Medium',
-            distribution: {
-              low: organizationData.riskScores?.distribution?.low || dashboardData.riskScores?.distribution?.low || 0,
-              medium: organizationData.riskScores?.distribution?.medium || dashboardData.riskScores?.distribution?.medium || 0,
-              high: organizationData.riskScores?.distribution?.high || dashboardData.riskScores?.distribution?.high || 0,
-              low_count: Math.round((organizationData.riskScores?.distribution?.low || 0) * (organizationData.total_users || 0) / 100),
-              medium_count: Math.round((organizationData.riskScores?.distribution?.medium || 0) * (organizationData.total_users || 0) / 100),
-              high_count: Math.round((organizationData.riskScores?.distribution?.high || 0) * (organizationData.total_users || 0) / 100)
-            },
+            overallRisk: avgRiskScore,
+            level: avgRiskScore <= 30 ? 'Low' : avgRiskScore <= 70 ? 'Medium' : 'High',
+            distribution: employeeRiskDistribution,
             trend: 'stable',
             recommendations: organizationData.recommendations || []
           },
           metrics: {
-            activeUsers: organizationData.total_users || dashboardData.metrics?.activeUsers || 0,
+            activeUsers: employeeCount,
             recentAlerts: dashboardData.systemAlerts?.totalAlerts || 0,
-            overallRisk: organizationData.riskScores?.overallRisk || dashboardData.riskScores?.overallRisk || 0,
+            overallRisk: avgRiskScore,
             simulationsToday: dashboardData.metrics?.simulationsToday || 0,
             trainingCompleted: dashboardData.metrics?.trainingCompleted || 0,
             lastUpdated: new Date().toISOString()

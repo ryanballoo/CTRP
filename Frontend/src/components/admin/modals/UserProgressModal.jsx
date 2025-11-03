@@ -7,7 +7,7 @@ import {
   ArrowTrendingUpIcon,
   ArrowTrendingDownIcon
 } from '@heroicons/react/24/outline';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { riskService } from '../../../services/riskService';
 
 const UserProgressModal = ({ isOpen, onClose, data }) => {
@@ -37,19 +37,21 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     }
   };
 
-  // Use real API data where available, N/A for unavailable data
+  // Use real API data where available, N/A for unavailable data - EXCLUDE SECURITY ADMIN
   const detailedUserData = useMemo(() => {
     if (riskData?.organization_risk_overview?.length) {
-      return riskData.organization_risk_overview.map((emp, index) => ({
-        id: index + 1,
-        name: emp.name || emp.userID || `User ${index + 1}`,
-        department: emp.department || 'N/A',
-        progress: 'N/A', // No progress API available
-        completedModules: 'N/A', // No module completion API available
-        totalModules: 'N/A', // No total modules API available
-        lastActivity: emp.last_assessment || 'N/A',
-        riskScore: Math.round(emp.current_risk_score || 0)
-      }));
+      return riskData.organization_risk_overview
+        .filter(emp => emp.role === 'EMPLOYEE' || (!emp.role && emp.userID !== 'admin'))
+        .map((emp, index) => ({
+          id: index + 1,
+          name: emp.name || emp.userID || `User ${index + 1}`,
+          department: emp.department || 'N/A',
+          progress: 'N/A', // No progress API available
+          completedModules: 'N/A', // No module completion API available
+          totalModules: 'N/A', // No total modules API available
+          lastActivity: emp.last_assessment || 'N/A',
+          riskScore: Math.round(emp.current_risk_score || 0)
+        }));
     }
     
     // Return empty array if no data
@@ -76,23 +78,20 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     }));
   }, [detailedUserData]);
 
-  // No historical progress data available - empty array
-  const progressTrendData = [];
+
 
   // Risk distribution data (calculated from actual user data)
   const riskDistribution = useMemo(() => {
     const riskCounts = {
       low: 0,
       medium: 0,
-      high: 0,
-      critical: 0
+      high: 0
     };
 
     detailedUserData.forEach(user => {
       if (user.riskScore <= 30) riskCounts.low++;
-      else if (user.riskScore <= 50) riskCounts.medium++;
-      else if (user.riskScore <= 70) riskCounts.high++;
-      else riskCounts.critical++;
+      else if (user.riskScore <= 70) riskCounts.medium++;
+      else riskCounts.high++;
     });
 
     const totalUsers = detailedUserData.length;
@@ -109,7 +108,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
     if (riskCounts.medium > 0) {
       distribution.push({
-        range: 'Medium (30-50)',
+        range: 'Medium (30-70)',
         count: riskCounts.medium,
         color: '#F59E0B',
         percentage: (riskCounts.medium / totalUsers) * 100
@@ -118,19 +117,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
     if (riskCounts.high > 0) {
       distribution.push({
-        range: 'High (50-70)',
+        range: 'High (70-100)',
         count: riskCounts.high,
         color: '#EF4444',
         percentage: (riskCounts.high / totalUsers) * 100
-      });
-    }
-
-    if (riskCounts.critical > 0) {
-      distribution.push({
-        range: 'Critical (70-100)',
-        count: riskCounts.critical,
-        color: '#DC2626',
-        percentage: (riskCounts.critical / totalUsers) * 100
       });
     }
 
@@ -207,50 +197,53 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       {/* Risk Distribution Chart */}
       <div className="bg-gray-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Risk Distribution</h4>
-        <div className="h-64">
+        <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={riskDistribution}
                 cx="50%"
                 cy="50%"
-                innerRadius={40}
-                outerRadius={80}
+                innerRadius={30}
+                outerRadius={70}
+                paddingAngle={2}
                 dataKey="count"
-                label={({ range, count, percentage }) => `${range}: ${count} (${percentage.toFixed(0)}%)`}
-                labelLine={false}
               >
                 {riskDistribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
               <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#1F2937', 
-                  border: '1px solid #374151',
-                  borderRadius: '6px'
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-gray-800 p-3 rounded-lg shadow-lg border border-gray-600">
+                        <p className="text-white font-semibold">{data.range}</p>
+                        <p className="text-gray-300 text-sm">{data.count} users ({data.percentage.toFixed(0)}%)</p>
+                      </div>
+                    );
+                  }
+                  return null;
                 }}
-                labelStyle={{ color: '#F3F4F6' }}
-                formatter={(value, name, props) => [
-                  `${value} users (${props.payload.percentage.toFixed(0)}%)`, 
-                  props.payload.range
-                ]}
+              />
+              <Legend 
+                content={({ payload }) => (
+                  <div className="flex justify-center space-x-4 mt-4">
+                    {payload.map((entry, index) => (
+                      <div key={index} className="flex items-center">
+                        <div 
+                          className="w-3 h-3 rounded-full mr-2"
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        <span className="text-gray-300 text-xs">{riskDistribution[index]?.range}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               />
             </PieChart>
           </ResponsiveContainer>
-        </div>
-        
-        {/* Legend */}
-        <div className="flex justify-center space-x-6 mt-4">
-          {riskDistribution.map((entry, index) => (
-            <div key={index} className="flex items-center space-x-2">
-              <div 
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-gray-300 text-sm">{entry.range}</span>
-            </div>
-          ))}
         </div>
       </div>
     </div>

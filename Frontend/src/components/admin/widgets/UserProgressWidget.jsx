@@ -1,14 +1,31 @@
-import React from 'react';
-import { EyeIcon, UserIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import React, { useState, useEffect } from 'react';
+import { EyeIcon, UserIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { getEmployeeList } from '../../../services/employeeService';
 
 const UserProgressWidget = ({ data, loading, onViewDetails }) => {
-  // Mock data for demonstration - replace with real API data when available
-  const totalUsers = data?.organization_risk_overview?.length || 0;
-  const overallCompletionRate = 78; // Mock: 78% completion rate
-  const activeUsers = 45; // Mock: Users currently engaged
-  const completedAllUsers = 35; // Mock: Users who completed all modules
-  const inProgressUsers = 10; // Mock: Users with partial completion
-  const upcomingDeadlines = 3; // Mock: Modules due this week
+  const [employeeCount, setEmployeeCount] = useState(0);
+  
+  useEffect(() => {
+    const fetchEmployeeCount = async () => {
+      try {
+        const response = await getEmployeeList();
+        console.log('Employee data structure:', response.data.data);
+        setEmployeeCount(response.data?.data?.employees?.length || 0);
+      } catch (error) {
+        console.error('Failed to fetch employee count:', error);
+        setEmployeeCount(0);
+      }
+    };
+    
+    fetchEmployeeCount();
+  }, []);
+  
+  // Real data from organization - employees only
+  const overallCompletionRate = 0; // No training completion data available
+  const activeUsers = employeeCount;
+  const completedAllUsers = 0; // No completion tracking available
+  const inProgressUsers = 0; // No progress tracking available
+  const upcomingDeadlines = 0; // No deadline tracking available
 
   if (loading) {
     return (
@@ -81,37 +98,46 @@ const UserProgressWidget = ({ data, loading, onViewDetails }) => {
       </div>
       
       {/* Active vs Completed Users */}
-      <div className="bg-gray-800 rounded-lg p-4 mb-4">
-        <div className="flex items-center space-x-2 mb-3">
+      <div className="bg-gray-800 rounded-lg p-3 mb-4">
+        <div className="flex items-center space-x-2 mb-2">
           <UserIcon className="w-4 h-4 text-blue-400" />
           <span className="text-sm font-medium text-white">User Status</span>
         </div>
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-            <span className="text-blue-400 font-medium">{activeUsers} Active</span>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+              <span className="text-blue-400">Active</span>
+            </div>
+            <span className="text-blue-400 font-medium">{activeUsers}</span>
           </div>
-          <div className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span className="text-green-400 font-medium">{completedAllUsers} Completed All</span>
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+              <span className="text-green-400">Completed</span>
+            </div>
+            <span className="text-green-400 font-medium">{completedAllUsers}</span>
           </div>
-          <div className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-            <span className="text-yellow-400 font-medium">{inProgressUsers} In Progress</span>
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+              <span className="text-yellow-400">In Progress</span>
+            </div>
+            <span className="text-yellow-400 font-medium">{inProgressUsers}</span>
           </div>
         </div>
       </div>
       
       {/* Upcoming Deadlines */}
-      <div className="bg-gray-800 rounded-lg p-4">
+      <div className="bg-gray-800 rounded-lg p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <ClockIcon className="w-4 h-4 text-orange-400" />
-            <span className="text-sm font-medium text-white">Upcoming Deadlines</span>
+            <span className="text-sm font-medium text-white">Deadlines</span>
           </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-lg font-bold text-orange-400">{upcomingDeadlines}</span>
-            <span className="text-xs text-gray-400">due this week</span>
+          <div className="text-center">
+            <div className="text-lg font-bold text-orange-400">{upcomingDeadlines}</div>
+            <div className="text-xs text-gray-400">this week</div>
           </div>
         </div>
       </div>
