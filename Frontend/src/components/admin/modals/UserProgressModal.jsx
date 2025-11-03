@@ -16,7 +16,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [sortOrder, setSortOrder] = useState('desc');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [riskData, setRiskData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
