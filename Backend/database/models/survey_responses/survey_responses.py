@@ -1,4 +1,5 @@
 #Date started: 28/09/2025
+#Last changed: 03/11/2025
 #Author: Gamuchirai Sambaza
 #Student Number : 21698787
 #Purpose: Survey Responses collection to store the answers from the security survey at sign up 
@@ -67,6 +68,13 @@ surveys = db[collectionName]
 surveys.create_index("organizationName", name = "ix_orgName")
 surveys.create_index("username", unique=True, name="ix_username")
 surveys.create_index("userID", unique=True, name="ix_userID")
+
+#----VALIDATION Functions-----
+
+#check if an organization name already exisst in the survey responses collection
+def is_duplicate_organization(organizationName: str) -> bool:
+    existing = db[collectionName].find_one({"organizationName": organizationName})
+    return existing is not None
 
 #-----CRUD OPERATIONS-----
 
