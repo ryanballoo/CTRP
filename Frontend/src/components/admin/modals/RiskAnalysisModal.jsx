@@ -132,7 +132,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                       <td className="px-6 py-4 text-gray-300">{employee.department}</td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          {employee.current_risk_score}/100
+                          {Math.round(employee.current_risk_score)}/100
                         </span>
                       </td>
                       <td className="px-6 py-4 text-gray-300 text-sm">{employee.last_assessment || 'N/A'}</td>
