@@ -7,7 +7,7 @@ import {
   ChartBarIcon,
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
 
 const RiskAnalysisModal = ({ isOpen, onClose }) => {
@@ -226,7 +226,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
           <h4 className="text-lg font-semibold text-white mb-4">Risk Score Trends (Last 6 Months)</h4>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={riskTrends}>
+              <LineChart data={riskTrends}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                 <XAxis dataKey="month" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
@@ -234,8 +234,15 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                   contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                   labelStyle={{ color: '#F3F4F6' }}
                 />
-                <Bar dataKey="avgRisk" fill="#3B82F6" name="Average Risk Score" />
-              </BarChart>
+                <Line 
+                  type="monotone" 
+                  dataKey="avgRisk" 
+                  stroke="#3B82F6" 
+                  strokeWidth={3}
+                  dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                  name="Average Risk Score" 
+                />
+              </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
