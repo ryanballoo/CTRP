@@ -44,7 +44,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
       .sort((a, b) => b.current_risk_score - a.current_risk_score);
   }, [riskData]);
 
-  // Department risk averages
+  // Department risk averages with color coding
   const departmentRiskData = useMemo(() => {
     if (!riskData?.organization_risk_overview) return [];
     
@@ -59,12 +59,20 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
       deptMap[dept].employees.push(emp);
     });
 
-    return Object.entries(deptMap).map(([dept, data]) => ({
-      department: dept,
-      avgRisk: Math.round(data.total / data.count),
-      employeeCount: data.count,
-      employees: data.employees
-    })).sort((a, b) => b.avgRisk - a.avgRisk);
+    return Object.entries(deptMap).map(([dept, data]) => {
+      const avgRisk = Math.round(data.total / data.count);
+      const riskLevel = avgRisk >= 70 ? 'High' : avgRisk >= 40 ? 'Medium' : 'Low';
+      const fill = avgRisk >= 70 ? '#EF4444' : avgRisk >= 40 ? '#F59E0B' : '#10B981';
+      
+      return {
+        department: dept,
+        avgRisk,
+        employeeCount: data.count,
+        employees: data.employees,
+        riskLevel,
+        fill
+      };
+    }).sort((a, b) => b.avgRisk - a.avgRisk);
   }, [riskData]);
 
   // Risk trends (mock data for now)
@@ -162,11 +170,28 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                 <XAxis dataKey="department" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" domain={[0, 100]} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
-                  labelStyle={{ color: '#F3F4F6' }}
-                  formatter={(value, name) => [`${value}/100`, 'Average Risk Score']}
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload;
+                      return (
+                        <div className="bg-gray-800 border border-gray-600 rounded p-2 shadow-lg">
+                          <p className="text-gray-300 text-sm mb-1">{label}</p>
+                          <p style={{ color: data.fill }} className="font-medium">
+                            {`${data.avgRisk}/100 (${data.riskLevel} Risk)`}
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
-                <Bar dataKey="avgRisk" fill="#EF4444" />
+                <Bar 
+                  dataKey="avgRisk" 
+                  shape={(props) => {
+                    const { fill, ...rest } = props;
+                    return <rect {...rest} fill={props.payload.fill} />;
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
