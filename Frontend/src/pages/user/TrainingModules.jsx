@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
 import Sidebar from "../../components/user/Sidebar";
 import ModuleCard from "../../components/user/training/ModuleCard";
 import { trainingModulesService } from "../../services/trainingModules";
@@ -8,6 +9,10 @@ function TrainingModules() {
   const [userProgress, setUserProgress] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  //added states for showing the slide
+  const [activeModule, setActiveModule] = useState(null);
+  const [showTrainingSliide, setShowTrainingSlide] = useState(false);
 
   useEffect(() => {
     loadModulesAndProgress();
@@ -94,13 +99,17 @@ function TrainingModules() {
               </div>
 
               {/* Modules grid */}
-              {modules.length > 0 ? (
+              {modules.length > 0 && !showTrainingSlide ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {modules.map(module => (
                     <ModuleCard
                       key={module.id}
                       module={module}
                       progress={userProgress[module.id] || {}}
+                      onClick={() => {
+                        setActiveModule(module);
+                        setShowTrainingSlide(true);
+                      }}
                     />
                   ))}
                 </div>
@@ -124,7 +133,27 @@ function TrainingModules() {
                   </div>
                   <h3 className="text-xl font-semibold text-white mb-2">No Training Modules Available</h3>
                   <p className="text-gray-400">Check back later for new training content.</p>
-                </div>
+                </div> 
+                
+              )}
+              
+              {showTrainingSlide && activeModule && (
+                <div className="mt-10">
+                  <button
+                    onClick={() => setShowTrainingSlide(false)}
+                    className="mb-4 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded"
+                  >
+                    <- Back to Modules
+                  </button>
+                  
+                  //embedding fill-in-the-blank quiz
+                  <FillBlankSlide
+                    onSubmit={(isCorrect) => {
+                      console.log("Answer correctness:", isCorrect);
+                      //Later: integrate with backend/user progress tracking 
+                    }}
+                  />
+                 </div>
               )}
             </>
           )}
