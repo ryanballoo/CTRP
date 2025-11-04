@@ -27,7 +27,7 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
           <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden">
             <div
               className="bg-green-500 h-full transition-all duration-500"
-              style={{ width: ${(score / total) * 100}% }}
+              style={{ width: `${(score / total) * 100}%` }}
             ></div>
           </div>
           <p className="text-gray-400 mt-2 text-sm">

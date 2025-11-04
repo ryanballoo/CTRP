@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
 import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
+import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen"
 import Sidebar from "../../components/user/Sidebar";
 import ModuleCard from "../../components/user/training/ModuleCard";
 import { trainingModulesService } from "../../services/trainingModules";
@@ -135,7 +136,7 @@ function TrainingModules() {
                     />
                   ))}
                 </div>
-              ) : (
+              ) : !showTrainingSlide ? (
                 /* Empty state */
                 <div className="text-center py-12">
                   <div className="text-gray-500 mb-4">
@@ -156,31 +157,31 @@ function TrainingModules() {
                   <h3 className="text-xl font-semibold text-white mb-2">No Training Modules Available</h3>
                   <p className="text-gray-400">Check back later for new training content.</p>
                 </div> 
-              )
+              
             ) : (
-              //training slide flow
+              /*training slide flow*/
               <div className="mt-10">
                 <button
                     onClick={handleRestart}
                     className="mb-4 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded"
                 >
-                    <- Back to Modules
+                    ? Back to Modules
                 </button>
                   
-                //slide 1 : fill in the blank
+                {/*slide 1 : fill in the blank*/}
                 {currentSlide === 1 && (
                     <FillBlankSlide
                       onSubmit={handleSlideSubmit}
                     />
                 )}
 
-                //slide 2 : multiple choice quiz
+                {/*slide 2 : multiple choice quiz*/}
                 {currentSlide === 2 && (
                       <QuizSlide onSubmit={handleSlideSubmit} />
 
                 )}
 
-                //slide 3: result screen 
+                {/*slide 3: result screen*/} 
                 {currentSlide === 3 && (
                   <ResultScreen 
                   score={score}
