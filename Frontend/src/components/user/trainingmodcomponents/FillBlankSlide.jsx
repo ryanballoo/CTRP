@@ -1,7 +1,7 @@
 //File: Frontend/src/components/user/trainingmodcomponents/FillBlankSlide.jsx
 import React, { useState } from "react";
 
-const FillBlankSide = ({ question, correctAnswer, onSubmit }) => {
+const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 	const [userAnswer, setUserAnswer] = useState("");
 	const [feedback, setFeedback] = useState("");
 
@@ -45,7 +45,7 @@ const FillBlankSide = ({ question, correctAnswer, onSubmit }) => {
 
 		   {feedback && (
 			  <p
-			   className={`mt-6 text-lg font-medium ${feedback.includes"\u2713" ? "text-green-600" : "text-red-600"}`}
+			   className={`mt-6 text-lg font-medium ${feedback.includes("\u2713") ? "text-green-600" : "text-red-600"}`}
 			  >
 			   {feedback}
 			  </p>
