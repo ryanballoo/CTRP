@@ -25,6 +25,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [selectedTraining, setSelectedTraining] = useState('');
+  const [userSearchTerm, setUserSearchTerm] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -636,22 +637,40 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         {assignmentType === 'individual' && (
           <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
             <h4 className="text-lg font-semibold text-white mb-4">Select Users ({selectedUsers.length} selected)</h4>
+            
+            {/* Search Bar */}
+            <div className="mb-4">
+              <input
+                type="text"
+                placeholder="Search users by name or department..."
+                value={userSearchTerm}
+                onChange={(e) => setUserSearchTerm(e.target.value)}
+                className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white placeholder-gray-400"
+              />
+            </div>
+            
             <div className="max-h-64 overflow-y-auto">
               <div className="space-y-2">
-                {detailedUserData.map(user => (
-                  <div key={user.id} className="flex items-center space-x-3 p-2 hover:bg-gray-700 rounded">
-                    <input
-                      type="checkbox"
-                      id={`user-${user.id}`}
-                      checked={selectedUsers.includes(user.id)}
-                      onChange={() => handleUserSelection(user.id)}
-                      className="text-blue-600"
-                    />
-                    <label htmlFor={`user-${user.id}`} className="text-white flex-1 cursor-pointer">
-                      {user.name} - {user.department}
-                    </label>
-                  </div>
-                ))}
+                {detailedUserData
+                  .filter(user => 
+                    user.name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+                    user.department.toLowerCase().includes(userSearchTerm.toLowerCase())
+                  )
+                  .map(user => (
+                    <div key={user.id} className="flex items-center space-x-3 p-2 hover:bg-gray-700 rounded">
+                      <input
+                        type="checkbox"
+                        id={`user-${user.id}`}
+                        checked={selectedUsers.includes(user.id)}
+                        onChange={() => handleUserSelection(user.id)}
+                        className="text-blue-600"
+                      />
+                      <label htmlFor={`user-${user.id}`} className="text-white flex-1 cursor-pointer">
+                        {user.name} - {user.department}
+                      </label>
+                    </div>
+                  ))
+                }
               </div>
             </div>
           </div>
