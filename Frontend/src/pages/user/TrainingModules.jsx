@@ -11,10 +11,12 @@ function TrainingModules() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  //added states for showing the slide
+  //state for Training flow
   const [activeModule, setActiveModule] = useState(null);
-  const [showTrainingSliide, setShowTrainingSlide] = useState(false);
-  const [currentSlide, setCurrentSlide] = useState(1); //1 = FillBlankSlide, 2 = QuizSlide
+  const [showTrainingSlide, setShowTrainingSlide] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(1); //1 = FillBlankSlide, 2 = QuizSlide, 3 = Result
+  const [score, setScore] = useState(0);
+  const [totalSlides] = useState(2); //total number of sides in the module for now
 
   useEffect(() => {
     loadModulesAndProgress();
@@ -42,6 +44,22 @@ function TrainingModules() {
     } finally {
       setLoading(false);
     }
+  };
+
+  //-----handle quiz navigation-----
+  const handleSlideSubmit = (isCorrect) => {
+    if (isCorrect) setScore((prev) => prev + 1);
+
+    if (currentSlide === 1) {
+        setCurrentSlide(2); //move to quiz
+    } 
+      else if (currentSlide === 2) { setCurrentSlide(3); //show result screen
+    }
+  };
+
+  const handleRestart = () => {
+      setCurrentSlide(1);
+      setShowTrainingSlide(false);
   };
 
   return (
@@ -111,6 +129,8 @@ function TrainingModules() {
                       onClick={() => {
                         setActiveModule(module);
                         setShowTrainingSlide(true);
+                        setCurrentSlide(1);
+                        setScore(0);
                       }}
                     />
                   ))}
@@ -136,44 +156,47 @@ function TrainingModules() {
                   <h3 className="text-xl font-semibold text-white mb-2">No Training Modules Available</h3>
                   <p className="text-gray-400">Check back later for new training content.</p>
                 </div> 
-                
-              )}
-              
-              {showTrainingSlide && activeModule && (
-                <div className="mt-10">
-                  <button
-                    onClick={() => setShowTrainingSlide(false)}
+              )
+            ) : (
+              //training slide flow
+              <div className="mt-10">
+                <button
+                    onClick={handleRestart}
                     className="mb-4 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded"
-                  >
+                >
                     <- Back to Modules
-                  </button>
+                </button>
                   
-                  //conditional rendering for slides
-                  {currentSlide == 1 && (
+                //slide 1 : fill in the blank
+                {currentSlide === 1 && (
                     <FillBlankSlide
-                      onSubmit={(isCorrect) => {
-                          console.log("Fill-in-the-blank correctness:", isCorrect);
-                          //proceed to next slide regardless of correctness
-                          setCurrentSlide(2);
-                      }}
+                      onSubmit={handleSlideSubmit}
                     />
-                  )}
+                )}
 
-                  {currentSlide == 2 && (
-                      <QuizSlide
-                        onSubmit={(isCorrect) => {
-                            console.log("Quiz correctness:", isCorrect);
-                            //when done, go back to module list  or show "completed" message
-                            setTimeout(() => {
-                                alert("You completed the phishing awareness module!");
-                                setShowTrainingSlide(false);
-                                setCurrentSlide(1); //reset for next module
-                            }, 500);
-                        }}
+                //slide 2 : multiple choice quiz
+                {currentSlide === 2 && (
+                      <QuizSlide onSubmit={handleSlideSubmit} />
+
+                )}
+
+                //slide 3: result screen 
+                {currentSlide === 3 && (
+                  <ResultScreen 
+                  score={score}
+                  total={totalSlides}
+                  onReviewMistakes={() => {
+                      console.log("Reviewing mistakes...");
+                      setCurrentSlide(1); //restart for now 
+                  }}
+                  onNextModule{() => {
+                      console.log("Next module...");
+                      handleRestart();
+                  }}
                   />
+                )}
 
-                  )}
-                </div>
+               </div>
               )}
             </>
           )}
