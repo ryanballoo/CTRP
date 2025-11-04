@@ -5,10 +5,12 @@ import {
   BuildingOfficeIcon,
   ChartBarIcon,
   ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon
+  ArrowTrendingDownIcon,
+  AcademicCapIcon
 } from '@heroicons/react/24/outline';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
+import { getModules } from '../../../services/trainingModules';
 
 const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -19,6 +21,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [, setLoading] = useState(false);
   const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
   const [trendFilter, setTrendFilter] = useState('all'); // all or specific department
+  const [assignmentType, setAssignmentType] = useState('all'); // all, department, individual
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [selectedTraining, setSelectedTraining] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -160,7 +166,8 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     { id: 'overview', name: 'Overview', icon: ChartBarIcon },
     { id: 'users', name: 'User Details', icon: UserIcon },
     { id: 'departments', name: 'Departments', icon: BuildingOfficeIcon },
-    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon }
+    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon },
+    { id: 'assign', name: 'Assign Training', icon: AcademicCapIcon }
   ];
 
   const renderOverviewTab = () => (
@@ -513,6 +520,169 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     </div>
   );
 
+  const renderAssignTab = () => {
+    const availableTrainings = getModules().map(module => ({
+      id: module.id,
+      name: module.title
+    }));
+
+    const handleUserSelection = (userId) => {
+      setSelectedUsers(prev => 
+        prev.includes(userId) 
+          ? prev.filter(id => id !== userId)
+          : [...prev, userId]
+      );
+    };
+
+    const handleAssignTraining = () => {
+      if (!selectedTraining) {
+        alert('Please select a training module');
+        return;
+      }
+
+      let targetDescription = '';
+      if (assignmentType === 'all') {
+        targetDescription = 'all users';
+      } else if (assignmentType === 'department') {
+        targetDescription = `${selectedDepartment} department`;
+      } else {
+        targetDescription = `${selectedUsers.length} selected users`;
+      }
+
+      alert(`Training "${availableTrainings.find(t => t.id == selectedTraining)?.name}" assigned to ${targetDescription}`);
+    };
+
+    return (
+      <div className="space-y-1">
+        {/* Training Selection */}
+        <div className="bg-gray-800 rounded-lg p-6">
+          <h4 className="text-lg font-semibold text-white mb-4">Select Training Module</h4>
+          <select
+            value={selectedTraining}
+            onChange={(e) => setSelectedTraining(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+          >
+            <option value="">Choose a training module...</option>
+            {availableTrainings.map(training => (
+              <option key={training.id} value={training.id}>{training.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Assignment Type Selection */}
+        <div className="bg-gray-800 rounded-lg p-6">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Target</h4>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-all"
+                name="assignmentType"
+                value="all"
+                checked={assignmentType === 'all'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-all" className="text-white">All Users ({detailedUserData.length} employees)</label>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-department"
+                name="assignmentType"
+                value="department"
+                checked={assignmentType === 'department'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-department" className="text-white">Specific Department</label>
+            </div>
+            
+            {assignmentType === 'department' && (
+              <div className="ml-6">
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  className="bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+                >
+                  <option value="">Select department...</option>
+                  {departments.filter(dept => dept !== 'all').map(dept => {
+                    const deptUserCount = detailedUserData.filter(user => user.department === dept).length;
+                    return (
+                      <option key={dept} value={dept}>{dept} ({deptUserCount} users)</option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-individual"
+                name="assignmentType"
+                value="individual"
+                checked={assignmentType === 'individual'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-individual" className="text-white">Individual Users</label>
+            </div>
+          </div>
+        </div>
+
+        {/* Individual User Selection */}
+        {assignmentType === 'individual' && (
+          <div className="bg-gray-800 rounded-lg p-6">
+            <h4 className="text-lg font-semibold text-white mb-4">Select Users ({selectedUsers.length} selected)</h4>
+            <div className="max-h-64 overflow-y-auto">
+              <div className="space-y-2">
+                {detailedUserData.map(user => (
+                  <div key={user.id} className="flex items-center space-x-3 p-2 hover:bg-gray-700 rounded">
+                    <input
+                      type="checkbox"
+                      id={`user-${user.id}`}
+                      checked={selectedUsers.includes(user.id)}
+                      onChange={() => handleUserSelection(user.id)}
+                      className="text-blue-600"
+                    />
+                    <label htmlFor={`user-${user.id}`} className="text-white flex-1 cursor-pointer">
+                      {user.name} - {user.department}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Assignment Summary & Action */}
+        <div className="bg-gray-800 rounded-lg p-6">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Summary</h4>
+          <div className="space-y-2 text-gray-300 mb-4">
+            <p><strong>Training:</strong> {selectedTraining ? availableTrainings.find(t => t.id === selectedTraining)?.name : 'None selected'}</p>
+            <p><strong>Target:</strong> {
+              assignmentType === 'all' ? `All users (${detailedUserData.length} employees)` :
+              assignmentType === 'department' ? (selectedDepartment ? 
+                `${selectedDepartment} department (${detailedUserData.filter(user => user.department === selectedDepartment).length} users)` : 
+                'No department selected') :
+              `${selectedUsers.length} individual users`
+            }</p>
+          </div>
+          
+          <button
+            onClick={handleAssignTraining}
+            disabled={!selectedTraining || (assignmentType === 'department' && !selectedDepartment) || (assignmentType === 'individual' && selectedUsers.length === 0)}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-lg transition-colors"
+          >
+            Assign Training
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <Modal
       isOpen={isOpen}
@@ -547,6 +717,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           {activeTab === 'users' && renderUsersTab()}
           {activeTab === 'departments' && renderDepartmentsTab()}
           {activeTab === 'trends' && renderTrendsTab()}
+          {activeTab === 'assign' && renderAssignTab()}
         </div>
       </div>
     </Modal>
