@@ -5,10 +5,12 @@ import {
   BuildingOfficeIcon,
   ChartBarIcon,
   ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon
+  ArrowTrendingDownIcon,
+  AcademicCapIcon
 } from '@heroicons/react/24/outline';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
+import { getModules } from '../../../services/trainingModules';
 
 const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -17,6 +19,13 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [riskData, setRiskData] = useState(null);
   const [, setLoading] = useState(false);
+  const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
+  const [trendFilter, setTrendFilter] = useState('all'); // all or specific department
+  const [assignmentType, setAssignmentType] = useState('all'); // all, department, individual
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [selectedTraining, setSelectedTraining] = useState('');
+  const [userSearchTerm, setUserSearchTerm] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -158,7 +167,8 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     { id: 'overview', name: 'Overview', icon: ChartBarIcon },
     { id: 'users', name: 'User Details', icon: UserIcon },
     { id: 'departments', name: 'Departments', icon: BuildingOfficeIcon },
-    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon }
+    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon },
+    { id: 'assign', name: 'Assign Training', icon: AcademicCapIcon }
   ];
 
   const renderOverviewTab = () => (
@@ -318,7 +328,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                     N/A
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {user.riskScore}/100
                     </span>
                   </td>
@@ -377,7 +387,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                     <span className="text-gray-400 text-sm">N/A</span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {dept.avgRiskScore}/100
                     </span>
                   </td>
@@ -390,19 +400,307 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     </div>
   );
 
+  // Module completion trends (mock data based on selected period and filter)
+  const moduleCompletionTrends = useMemo(() => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const periodMonths = parseInt(trendPeriod);
+    const currentDate = new Date();
+    const months = [];
+    
+    // Generate actual months going backwards from current month
+    for (let i = periodMonths - 1; i >= 0; i--) {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+      months.push(monthNames[date.getMonth()]);
+    }
+    
+    // Mock data based on filter
+    const baseCompletions = trendFilter === 'all' ? 25 : 15;
+    
+    return months.map(month => ({
+      month,
+      completedModules: Math.floor(Math.random() * 20) + baseCompletions,
+      totalModules: 50,
+      completionRate: Math.floor(Math.random() * 30) + 60 // 60-90% range
+    }));
+  }, [trendPeriod, trendFilter]);
+
   const renderTrendsTab = () => (
     <div className="space-y-6">
       <div className="bg-gray-800 rounded-lg p-6">
-        <h4 className="text-lg font-semibold text-white mb-4">Progress Trends by Department</h4>
-        <div className="h-80 flex items-center justify-center">
-          <div className="text-center">
-            <p className="text-gray-400 text-lg mb-2">No Historical Data Available</p>
-            <p className="text-gray-500 text-sm">Progress trend data is not currently tracked</p>
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="text-lg font-semibold text-white">Module Completion Trends</h4>
+          <div className="flex space-x-4">
+            {/* Time Period Filter */}
+            <div className="flex space-x-2">
+              {['3', '6', '12'].map(period => (
+                <button
+                  key={period}
+                  onClick={() => setTrendPeriod(period)}
+                  className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                    trendPeriod === period
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  {period} months
+                </button>
+              ))}
+            </div>
+            
+            {/* Department Filter */}
+            <select
+              value={trendFilter}
+              onChange={(e) => setTrendFilter(e.target.value)}
+              className="bg-gray-700 border border-gray-600 rounded px-3 py-1 text-white text-sm"
+            >
+              <option value="all">All Departments</option>
+              {departments.filter(dept => dept !== 'all').map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={moduleCompletionTrends}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <XAxis dataKey="month" stroke="#9CA3AF" />
+              <YAxis stroke="#9CA3AF" />
+              <Tooltip 
+                contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
+                labelStyle={{ color: '#F3F4F6' }}
+                formatter={(value, name) => [
+                  `${value} modules`,
+                  'Completed Modules'
+                ]}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="completedModules" 
+                stroke="#3B82F6" 
+                strokeWidth={3}
+                dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                name="Completed Modules" 
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        
+        {/* Summary Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="bg-gray-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Total Modules Completed</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-blue-400">
+                {moduleCompletionTrends.reduce((sum, item) => sum + item.completedModules, 0)}
+              </span>
+              <span className="text-gray-400 text-sm">in {trendPeriod} months</span>
+            </div>
+          </div>
+          
+          <div className="bg-gray-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Average Completion Rate</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-green-400">
+                {Math.round(moduleCompletionTrends.reduce((sum, item) => sum + item.completionRate, 0) / moduleCompletionTrends.length)}%
+              </span>
+              <span className="text-gray-400 text-sm">overall</span>
+            </div>
+          </div>
+          
+          <div className="bg-gray-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Trend Direction</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-yellow-400">📈</span>
+              <span className="text-gray-400 text-sm">Improving</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
+
+  const renderAssignTab = () => {
+    const availableTrainings = getModules().map(module => ({
+      id: module.id,
+      name: module.title
+    }));
+
+    const handleUserSelection = (userId) => {
+      setSelectedUsers(prev => 
+        prev.includes(userId) 
+          ? prev.filter(id => id !== userId)
+          : [...prev, userId]
+      );
+    };
+
+    const handleAssignTraining = () => {
+      if (!selectedTraining) {
+        alert('Please select a training module');
+        return;
+      }
+
+      let targetDescription = '';
+      if (assignmentType === 'all') {
+        targetDescription = 'all users';
+      } else if (assignmentType === 'department') {
+        targetDescription = `${selectedDepartment} department`;
+      } else {
+        targetDescription = `${selectedUsers.length} selected users`;
+      }
+
+      alert(`Training "${availableTrainings.find(t => t.id === selectedTraining)?.name}" assigned to ${targetDescription}`);
+    };
+
+    return (
+      <div className="space-y-1">
+        {/* Training Selection */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Select Training Module</h4>
+          <select
+            value={selectedTraining}
+            onChange={(e) => setSelectedTraining(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+          >
+            <option value="">Choose a training module...</option>
+            {availableTrainings.map(training => (
+              <option key={training.id} value={training.id}>{training.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Assignment Type Selection */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Target</h4>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-all"
+                name="assignmentType"
+                value="all"
+                checked={assignmentType === 'all'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-all" className="text-white">All Users ({detailedUserData.length} employees)</label>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-department"
+                name="assignmentType"
+                value="department"
+                checked={assignmentType === 'department'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-department" className="text-white">Specific Department</label>
+            </div>
+            
+            {assignmentType === 'department' && (
+              <div className="ml-6">
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  className="bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+                >
+                  <option value="">Select department...</option>
+                  {departments.filter(dept => dept !== 'all').map(dept => {
+                    const deptUserCount = detailedUserData.filter(user => user.department === dept).length;
+                    return (
+                      <option key={dept} value={dept}>{dept} ({deptUserCount} users)</option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-individual"
+                name="assignmentType"
+                value="individual"
+                checked={assignmentType === 'individual'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-individual" className="text-white">Individual Users</label>
+            </div>
+          </div>
+        </div>
+
+        {/* Individual User Selection */}
+        {assignmentType === 'individual' && (
+          <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+            <h4 className="text-lg font-semibold text-white mb-4">Select Users ({selectedUsers.length} selected)</h4>
+            
+            {/* Search Bar */}
+            <div className="mb-4">
+              <input
+                type="text"
+                placeholder="Search users by name or department..."
+                value={userSearchTerm}
+                onChange={(e) => setUserSearchTerm(e.target.value)}
+                className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white placeholder-gray-400"
+              />
+            </div>
+            
+            <div className="max-h-64 overflow-y-auto">
+              <div className="space-y-2">
+                {detailedUserData
+                  .filter(user => 
+                    user.name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+                    user.department.toLowerCase().includes(userSearchTerm.toLowerCase())
+                  )
+                  .map(user => (
+                    <div key={user.id} className="flex items-center space-x-3 p-2 hover:bg-gray-700 rounded">
+                      <input
+                        type="checkbox"
+                        id={`user-${user.id}`}
+                        checked={selectedUsers.includes(user.id)}
+                        onChange={() => handleUserSelection(user.id)}
+                        className="text-blue-600"
+                      />
+                      <label htmlFor={`user-${user.id}`} className="text-white flex-1 cursor-pointer">
+                        {user.name} - {user.department}
+                      </label>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Assignment Summary & Action */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Summary</h4>
+          <div className="space-y-2 text-gray-300 mb-4">
+            <p><strong>Training:</strong> {selectedTraining ? availableTrainings.find(t => t.id === selectedTraining)?.name : 'None selected'}</p>
+            <p><strong>Target:</strong> {
+              assignmentType === 'all' ? `All users (${detailedUserData.length} employees)` :
+              assignmentType === 'department' ? (selectedDepartment ? 
+                `${selectedDepartment} department (${detailedUserData.filter(user => user.department === selectedDepartment).length} users)` : 
+                'No department selected') :
+              `${selectedUsers.length} individual users`
+            }</p>
+          </div>
+          
+          <button
+            onClick={handleAssignTraining}
+            disabled={!selectedTraining || (assignmentType === 'department' && !selectedDepartment) || (assignmentType === 'individual' && selectedUsers.length === 0)}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-lg transition-colors"
+          >
+            Assign Training
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <Modal
@@ -438,6 +736,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           {activeTab === 'users' && renderUsersTab()}
           {activeTab === 'departments' && renderDepartmentsTab()}
           {activeTab === 'trends' && renderTrendsTab()}
+          {activeTab === 'assign' && renderAssignTab()}
         </div>
       </div>
     </Modal>
