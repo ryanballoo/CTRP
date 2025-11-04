@@ -15,6 +15,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
   const [riskData, setRiskData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
 
   useEffect(() => {
     if (isOpen) {
@@ -75,15 +76,25 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
     }).sort((a, b) => b.avgRisk - a.avgRisk);
   }, [riskData]);
 
-  // Risk trends (mock data for now)
+  // Risk trends with actual dates
   const riskTrends = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const periodMonths = parseInt(trendPeriod);
+    const currentDate = new Date();
+    const months = [];
+    
+    // Generate actual months going backwards from current month
+    for (let i = periodMonths - 1; i >= 0; i--) {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+      months.push(monthNames[date.getMonth()]);
+    }
+    
     return months.map(month => ({
       month,
       avgRisk: Math.floor(Math.random() * 20) + 30, // 30-50 range
       highRiskCount: Math.floor(Math.random() * 5) + 2 // 2-7 range
     }));
-  }, []);
+  }, [trendPeriod]);
 
   const tabs = [
     { id: 'high-risk', name: 'High Risk Users', icon: ExclamationTriangleIcon },
@@ -248,7 +259,24 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
     return (
       <div className="space-y-6">
         <div className="bg-gray-800 rounded-lg p-6">
-          <h4 className="text-lg font-semibold text-white mb-4">Risk Score Trends (Last 6 Months)</h4>
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-lg font-semibold text-white">Risk Score Trends</h4>
+            <div className="flex space-x-2">
+              {['3', '6', '12'].map(period => (
+                <button
+                  key={period}
+                  onClick={() => setTrendPeriod(period)}
+                  className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                    trendPeriod === period
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  {period} months
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={riskTrends}>
