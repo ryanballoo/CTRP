@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
+import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import Sidebar from "../../components/user/Sidebar";
 import ModuleCard from "../../components/user/training/ModuleCard";
 import { trainingModulesService } from "../../services/trainingModules";
@@ -13,6 +14,7 @@ function TrainingModules() {
   //added states for showing the slide
   const [activeModule, setActiveModule] = useState(null);
   const [showTrainingSliide, setShowTrainingSlide] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(1); //1 = FillBlankSlide, 2 = QuizSlide
 
   useEffect(() => {
     loadModulesAndProgress();
@@ -146,14 +148,32 @@ function TrainingModules() {
                     <- Back to Modules
                   </button>
                   
-                  //embedding fill-in-the-blank quiz
-                  <FillBlankSlide
-                    onSubmit={(isCorrect) => {
-                      console.log("Answer correctness:", isCorrect);
-                      //Later: integrate with backend/user progress tracking 
-                    }}
+                  //conditional rendering for slides
+                  {currentSlide == 1 && (
+                    <FillBlankSlide
+                      onSubmit={(isCorrect) => {
+                          console.log("Fill-in-the-blank correctness:", isCorrect);
+                          //proceed to next slide regardless of correctness
+                          setCurrentSlide(2);
+                      }}
+                    />
+                  )}
+
+                  {currentSlide == 2 && (
+                      <QuizSlide
+                        onSubmit={(isCorrect) => {
+                            console.log("Quiz correctness:", isCorrect);
+                            //when done, go back to module list  or show "completed" message
+                            setTimeout(() => {
+                                alert("You completed the phishing awareness module!");
+                                setShowTrainingSlide(false);
+                                setCurrentSlide(1); //reset for next module
+                            }, 500);
+                        }}
                   />
-                 </div>
+
+                  )}
+                </div>
               )}
             </>
           )}
