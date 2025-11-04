@@ -1,6 +1,6 @@
 import React from "react";
 
-function Step4Review({ formData, onSubmit }) {
+function Step4Review({ formData, onSubmit, setFormData, isLoading }) {
   const handleSubmit = () => {
     // Placeholder function for form submission
     console.log('Form submitted with data:', formData);
@@ -101,29 +101,43 @@ function Step4Review({ formData, onSubmit }) {
       </div>
 
       {/* Terms and Conditions */}
-      <div className="bg-[#2a2a2a] rounded-lg p-4 border border-[#3a3a3a]">
-        <label className="flex items-start space-x-3">
-          <input
-            type="checkbox"
-            className="w-4 h-4 text-blue-600 bg-[#2a2a2a] border-[#3a3a3a] rounded focus:ring-blue-500 mt-1"
-            required
+      <div className="mt-6">
+        <label className="flex items-start space-x-2">
+        <input
+          type="checkbox"
+        checked={formData.agreedToTerms || false}
+        onChange={(e) => setFormData({ ...formData, agreedToTerms: e.target.checked })}
+        className="mt-1 h-4 w-4 accent-blue-600 cursor-pointer"
           />
-          <span className="text-gray-300 text-sm">
-            I agree to the Terms and Conditions and Privacy Policy of CyberNest Academy. 
-            I understand that this information will be used to set up our organization's 
-            cybersecurity training account.
-          </span>
-        </label>
+      <span className="text-sm text-gray-700">
+        I agree to the{" "}
+      <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+        Terms and Conditions
+        </a>{" "}
+      and{" "}
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+        Privacy Policy
+      </a>{" "}
+      of CyberNest Academy. I understand that this information will be used to set up our organization's
+      cybersecurity training account.
+        </span>
+      </label>
       </div>
+
 
       {/* Submit Button */}
       <div className="pt-4">
         <button
           onClick={handleSubmit}
-          className="w-full bg-green-600 text-white py-3 px-6 rounded-md hover:bg-green-700 transition font-medium"
+          disabled={!formData.agreedToTerms}
+          className={`w-full py-3 px-4 rounded-lg text-white font-semibold transition 
+         ${formData.agreedToTerms 
+        ? 'bg-blue-600 hover:bg-blue-700 cursor-pointer' 
+        : 'bg-gray-400 cursor-not-allowed'}`}
         >
-          Create Organization Account
+          {isLoading ? 'Submitting...' : 'Submit'}
         </button>
+
         <p className="text-gray-400 text-xs text-center mt-2">
           By clicking submit, you confirm that all information provided is accurate.
         </p>
