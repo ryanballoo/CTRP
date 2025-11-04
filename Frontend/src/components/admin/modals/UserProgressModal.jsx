@@ -555,7 +555,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     return (
       <div className="space-y-1">
         {/* Training Selection */}
-        <div className="bg-gray-800 rounded-lg p-6">
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
           <h4 className="text-lg font-semibold text-white mb-4">Select Training Module</h4>
           <select
             value={selectedTraining}
@@ -570,7 +570,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         </div>
 
         {/* Assignment Type Selection */}
-        <div className="bg-gray-800 rounded-lg p-6">
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
           <h4 className="text-lg font-semibold text-white mb-4">Assignment Target</h4>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
@@ -634,7 +634,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
         {/* Individual User Selection */}
         {assignmentType === 'individual' && (
-          <div className="bg-gray-800 rounded-lg p-6">
+          <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
             <h4 className="text-lg font-semibold text-white mb-4">Select Users ({selectedUsers.length} selected)</h4>
             <div className="max-h-64 overflow-y-auto">
               <div className="space-y-2">
@@ -658,7 +658,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         )}
 
         {/* Assignment Summary & Action */}
-        <div className="bg-gray-800 rounded-lg p-6">
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
           <h4 className="text-lg font-semibold text-white mb-4">Assignment Summary</h4>
           <div className="space-y-2 text-gray-300 mb-4">
             <p><strong>Training:</strong> {selectedTraining ? availableTrainings.find(t => t.id === selectedTraining)?.name : 'None selected'}</p>
