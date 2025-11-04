@@ -1,4 +1,4 @@
-//File: Frontend/src/components/user/FillBlankSide.jsx
+//File: Frontend/src/components/user/trainingmodcomponents/FillBlankSlide.jsx
 import React, { useState } from "react";
 
 const FillBlankSide = ({ question, correctAnswer, onSubmit }) => {
