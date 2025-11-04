@@ -318,7 +318,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                     N/A
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {user.riskScore}/100
                     </span>
                   </td>
@@ -377,7 +377,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                     <span className="text-gray-400 text-sm">N/A</span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {dept.avgRiskScore}/100
                     </span>
                   </td>
