@@ -550,7 +550,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         targetDescription = `${selectedUsers.length} selected users`;
       }
 
-      alert(`Training "${availableTrainings.find(t => t.id == selectedTraining)?.name}" assigned to ${targetDescription}`);
+      alert(`Training "${availableTrainings.find(t => t.id === selectedTraining)?.name}" assigned to ${targetDescription}`);
     };
 
     return (
