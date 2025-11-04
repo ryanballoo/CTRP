@@ -189,7 +189,7 @@ function TrainingModules() {
                       console.log("Reviewing mistakes...");
                       setCurrentSlide(1); //restart for now 
                   }}
-                  onNextModule{() => {
+                  onNextModule={() => {
                       console.log("Next module...");
                       handleRestart();
                   }}
