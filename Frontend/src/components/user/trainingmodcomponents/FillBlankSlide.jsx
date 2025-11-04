@@ -1,0 +1,58 @@
+//File: Frontend/src/components/user/FillBlankSide.jsx
+import React, { useState } from "react";
+
+const FillBlankSide = ({ question, correctAnswer, onSubmit }) => {
+	const [userAnswer, setUserAnswer] = useState("");
+	const [feedback, setFeedback] = useState("");
+
+	const handleSubmit = (e) => {
+		e.preventDefault();
+
+		//normalize both strings for comparison (ignore case & space)
+		const isCorrect = 
+		  userAnswer.trim().toLowerCase() == correctAnswer.trim().toLowerCase();
+
+		if (isCorrect) {
+			setFeedback("Correct! Phishing emails often create urgency to trick you. ");
+		} else { setFeedback ("Not quite - phishing emails often create a sense of *urgency*. "); }
+
+		//if parent wants to handle scoring
+		if (onSubmit) onSubmit(isCorrect);
+
+	};
+
+	return (
+		<div className="flex flex-col items-center justify-center min-h-[70vh] p-6 bg-gray-50 rounded-lg shadow-md">
+		  <h2 className="text-xl front-semibold text-gray-800 mb-6 text-center">
+		  {question}
+		  </h2>
+
+		  <form onSubmit={handleSubmit} className="flex flex-col items-center space-y-4">
+		    <input
+		    type="text"
+			placeholder="Type your answer..."
+			value={userAnswer}
+			onChange={(e) => setUserAnswer(e.target.value)}
+			className="border border-gray-300 rounded-md px-4 py-2 focus: outline-none focus:ring-2 focus:ring-blue-400 w-64 text-center"
+		    />
+		    <button
+		    type="submit"
+			className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-md transition"
+		    >
+		      Submit 
+		    </button>
+		   </form>
+
+		   {feedback && (
+			  <p
+			   className={'mt-6 text-lg font-medium ${feedback.includes"\u2713" ? "text-green-600" : "text-red-600"}'}
+			  >
+			   {feedback}
+			  </p>
+		    )}
+	     </div>
+	   );
+
+};
+
+export default FillBlankSlide;
