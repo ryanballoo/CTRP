@@ -10,7 +10,7 @@ function RiskScore() {
   const [loading, setLoading] = useState(true);
   const [trendLoading, setTrendLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [trendError, setTrendError] = useState(null);
+  const [, setTrendError] = useState(null);
   const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
 
   useEffect(() => {
@@ -21,7 +21,7 @@ function RiskScore() {
     if (riskData) {
       fetchRiskTrends();
     }
-  }, [trendPeriod, riskData]);
+  }, [trendPeriod, riskData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchRiskScore = async () => {
     try {

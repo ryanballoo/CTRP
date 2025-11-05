@@ -16,8 +16,9 @@ function TrainingModules() {
   const [activeModule, setActiveModule] = useState(null);
   const [showTrainingSlide, setShowTrainingSlide] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(1); //1 = FillBlankSlide, 2 = QuizSlide, 3 = Result
+  // eslint-disable-next-line no-unused-vars
   const [score, setScore] = useState(0);
-  const [totalSlides] = useState(2); //total number of sides in the module for now
+  const [,] = useState(2); //total number of sides in the module for now
 
   useEffect(() => {
     loadModulesAndProgress();
