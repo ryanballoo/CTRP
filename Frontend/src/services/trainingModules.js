@@ -150,7 +150,7 @@ const MOCK_MODULES = [
      estimatedTime: 15,
      difficulty: "Beginner",
      category: "Email Security",
-     colour: "purple",
+     color: "purple",
 
      slideFlow: [
        {
