@@ -166,7 +166,7 @@ function TrainingModules() {
                 {/*dynamic slide rendering*/}
                 {activeModule && activeModule.slideFlow && (
                     (() => {
-                        const currentSlideData = activeModules.slideFlow[currentSlide - 1];
+                        const currentSlideData = activeModule.slideFlow[currentSlide - 1];
 
                         if(!currentSlideData) return <p className="text-white">No more slides available.</p>;
 
@@ -175,6 +175,7 @@ function TrainingModules() {
                               return (
                                   <FillBlankSlide
                                     question={currentSlideData.question}
+                                    correctAnswer={currentSlideData.correctAnswer}
                                     onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
                                   />
                               );

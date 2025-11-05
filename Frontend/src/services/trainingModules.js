@@ -157,7 +157,7 @@ const MOCK_MODULES = [
          id: 1,
          type: "fill-blank",
          question: "Phishing emails often create a sense of ______ to trick you.",
-         answer: "urgency"
+         correctAnswer: "urgency"
        },
        {
          id: 2,

@@ -10,11 +10,11 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
 		//normalize both strings for comparison (ignore case & space)
 		const isCorrect = 
-		  userAnswer.trim().toLowerCase() == correctAnswer.trim().toLowerCase();
+		  userAnswer.trim().toLowerCase() === (correctAnswer || "").trim().toLowerCase();
 
 		if (isCorrect) {
 			setFeedback("Correct! Phishing emails often create urgency to trick you. ");
-		} else { setFeedback ("Not quite - phishing emails often create a sense of *urgency*. "); }
+		} else { setFeedback ("Not quite - phishing emails often create a sense of urgency."); }
 
 		//if parent wants to handle scoring
 		if (onSubmit) onSubmit(isCorrect);
@@ -23,7 +23,7 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
 	return (
 		<div className="flex flex-col items-center justify-center min-h-[70vh] p-6 bg-gray-50 rounded-lg shadow-md">
-		  <h2 className="text-xl front-semibold text-gray-800 mb-6 text-center">
+		  <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
 		  {question}
 		  </h2>
 

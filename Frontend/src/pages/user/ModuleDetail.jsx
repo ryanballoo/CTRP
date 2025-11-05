@@ -5,6 +5,9 @@ import Sidebar from "../../components/user/Sidebar";
 import ModuleHeader from "../../components/user/training/ModuleHeader";
 import LessonView from "../../components/user/training/LessonView";
 import QuizView from "../../components/user/training/QuizView";
+import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
+import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
+import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
 const ModuleDetail = () => {
@@ -15,6 +18,19 @@ const ModuleDetail = () => {
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const [currentSlide, setCurrentSlide] = useState(1);
+  const [score, setScore] = useState(0);
+
+  const handleNextSlide = (isCorrect) => {
+   if (isCorrect) setScore((prev) => prev + 1);
+   setCurrentSlide((prev) => prev + 1);
+  };
+
+  const handleRestartSlides = () => {
+   setCurrentSlide(1);
+   setScore(0);
+  };
 
   // Mock user ID - in real app this would come from auth context
   const userId = 'user-123';
@@ -212,6 +228,16 @@ const ModuleDetail = () => {
             >
               Quiz
             </button>
+            <button
+              onClick={() => setCurrentView('interactive')}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                currentView === 'interactive'
+                  ? `${colorTheme.bg} ${colorTheme.text}`
+                  : 'bg-[#1a1a1a] text-gray-300 hover:text-white'
+              }`}
+            >
+              Interactive
+            </button>
           </div>
 
           {/* Content area */}
@@ -245,6 +271,56 @@ const ModuleDetail = () => {
                 colorTheme={colorTheme}
               />
             )}
+
+            {currentView === 'interactive' && module.slideFlow && (
+              <div>
+                <h2 className="text-2xl font-bold text-white mb-6">
+                  Interactive: {module.title}
+                </h2>
+
+            {/* Load the current slide */}
+            {(() => {
+              const currentSlideData = module.slideFlow[currentSlide - 1];
+
+              if (!currentSlideData) return (
+                <p className="text-gray-400">No slides available.</p>
+              );
+
+              switch (currentSlideData.type) {
+                case "fill-blank":
+                  return (
+                    <FillBlankSlide
+                      question={currentSlideData.question}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                    />
+                  );
+
+                case "quiz":
+                  return (
+                    <QuizSlide
+                       question={currentSlideData.question}
+                       options={currentSlideData.options}
+                       correctAnswer={currentSlideData.correctAnswer}
+                       onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                    />
+                );
+
+                case "result":
+                  return (
+                    <ResultScreen
+                      message={currentSlideData.message}
+                      scoreSummary={currentSlideData.scoreSummary}
+                      onNextModule={handleRestartSlides}
+                    />
+                  );
+
+                default:
+                  return <p className="text-gray-400">Unknown slide type.</p>;
+              }
+            })()}
+          </div>
+        )}
+
           </div>
         </div>
       </div>
