@@ -170,8 +170,17 @@ const MOCK_MODULES = [
 	 ],
          correctAnswer: 1
        },
+
+       // Slide 3: Phishing Image Quiz (NEW - appears after fill-blank and MCQ)
+    {
+      id: 3, 
+      type: "phishing-images",
+      totalImages: 7
+    },
+
+
        {
-         id: 3,
+         id: 4,
          type: "result",
          message: "Congratulations! You completed the interactive phishing images and questions module!",
          scoreSummary: "You correctly answered 8 out of 10 slides.",
