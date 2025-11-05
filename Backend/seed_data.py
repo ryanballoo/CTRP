@@ -27,7 +27,7 @@ db = mongoModule.db
 collection = db["users"]
 
 # ---- Config ----
-target_org = "ORG-9E12E50C0B"  # AllSafe
+target_org = "ORG-04A0BA22DD"  # AllSafe
 target_role = "EMPLOYEE"
 
 CAPS = {
@@ -180,7 +180,7 @@ for user in employees:
 
     features_update = {
         **features,
-        "risk_score": round(risk_score, 3),
+        "-": round(risk_score, 3),
         "risk_level": risk_level,
         "prob_low": prob_low,
         "prob_medium": prob_medium,
