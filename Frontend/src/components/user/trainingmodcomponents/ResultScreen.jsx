@@ -7,7 +7,7 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
       {/* Header section */}
       <div className="w-full max-w-3xl text-center mb-8">
         <h1 className="text-3xl font-bold text-blue-400 mb-4">
-          ?? Congratulations!
+          Congratulations!
         </h1>
         <h2 className="text-2xl font-semibold mb-2">
           You completed the <span className="text-yellow-400">Phishing Awareness</span> module!
@@ -32,9 +32,9 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
           </div>
           <p className="text-gray-400 mt-2 text-sm">
             {(score / total) * 100 >= 80
-              ? "Excellent job!"
+              ?  "Excellent job!"
               : (score / total) * 100 >= 50
-              ? "Good effort — review areas to improve."
+              ?  "Good effort — review areas to improve."
               : "Keep practicing! You can do better next time."}
           </p>
         </div>
@@ -52,7 +52,7 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
             onClick={onNextModule}
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-300"
           >
-            Continue to Next Module ?
+            Continue to Next Module 
           </button>
         </div>
       </div>

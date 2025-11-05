@@ -9,11 +9,11 @@ const QuizSlide = ({ onSubmit }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (selectedOption === correctAnswer) {
-      setFeedback("? Correct! Phishing emails often use urgency or requests for credentials.");
+    if (selectedOption == correctAnswer) {
+      setFeedback("Correct! Phishing emails often use urgency or requests for credentials.");
       onSubmit(true);
     } else {
-      setFeedback("? Incorrect. Think about what scammers ask you to do quickly or urgently.");
+      setFeedback("Incorrect. Think about what scammers ask you to do quickly or urgently.");
       onSubmit(false);
     }
   };
@@ -34,7 +34,7 @@ const QuizSlide = ({ onSubmit }) => {
               type="radio"
               name="quizOption"
               value="Personalized greeting"
-              checked={selectedOption === "Personalized greeting"}
+              checked={selectedOption == "Personalized greeting"}
               onChange={(e) => setSelectedOption(e.target.value)}
               className="mr-3"
             />
@@ -46,7 +46,7 @@ const QuizSlide = ({ onSubmit }) => {
               type="radio"
               name="quizOption"
               value="Urgent request for credentials"
-              checked={selectedOption === "Urgent request for credentials"}
+              checked={selectedOption == "Urgent request for credentials"}
               onChange={(e) => setSelectedOption(e.target.value)}
               className="mr-3"
             />
@@ -58,7 +58,7 @@ const QuizSlide = ({ onSubmit }) => {
               type="radio"
               name="quizOption"
               value="Message from a known sender"
-              checked={selectedOption === "Message from a known sender"}
+              checked={selectedOption == "Message from a known sender"}
               onChange={(e) => setSelectedOption(e.target.value)}
               className="mr-3"
             />
