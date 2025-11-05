@@ -51,10 +51,10 @@ function TrainingModules() {
   const handleSlideSubmit = (isCorrect) => {
     if (isCorrect) setScore((prev) => prev + 1);
 
-    if (currentSlide === 1) {
+    if (currentSlide == 1) {
         setCurrentSlide(2); //move to quiz
     } 
-      else if (currentSlide === 2) { setCurrentSlide(3); //show result screen
+      else if (currentSlide == 2) { setCurrentSlide(3); //show result screen
     }
   };
 
@@ -169,20 +169,20 @@ function TrainingModules() {
                 </button>
                   
                 {/*slide 1 : fill in the blank*/}
-                {currentSlide === 1 && (
+                {currentSlide == 1 && (
                     <FillBlankSlide
                       onSubmit={handleSlideSubmit}
                     />
                 )}
 
                 {/*slide 2 : multiple choice quiz*/}
-                {currentSlide === 2 && (
+                {currentSlide == 2 && (
                       <QuizSlide onSubmit={handleSlideSubmit} />
 
                 )}
 
                 {/*slide 3: result screen*/} 
-                {currentSlide === 3 && (
+                {currentSlide == 3 && (
                   <ResultScreen 
                   score={score}
                   total={totalSlides}
