@@ -190,6 +190,29 @@ function TrainingModules() {
                                     onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
                                   />
                               );
+
+                              case "phishing-images":  // ← NEW: This appears AFTER fill-blank and MCQ
+                                return (
+                                      <PhishingImageSlide
+                                    onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                    onNext={() => {
+                                   if (currentImageIndex < currentSlideData.totalImages - 1) {
+                                  setCurrentImageIndex(currentImageIndex + 1);
+                                    } else {
+                                        // All images completed, move to result screen
+                                          setCurrentSlide(currentSlide + 1);
+                                                    }
+                               }}
+                               onBack={() => {
+                                      if (currentImageIndex > 0) {
+                                  setCurrentImageIndex(currentImageIndex - 1);
+                               }
+                                      }}
+                                    currentIndex={currentImageIndex}
+                                    totalImages={currentSlideData.totalImages}
+                                          />
+                                );
+
     
                             case "result":
                               return (
