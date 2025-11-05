@@ -1,16 +1,23 @@
 import React, { useState } from "react";
+import nonphishing1 from "../../../assets/training-images/nonphishing1.png";
+import nonphishing2 from "../../../assets/training-images/nonphishing2.png";
+import nonphishing3 from "../../../assets/training-images/nonphishing3.png";
+import phishing1 from "../../../assets/training-images/phishing1.png";
+import phishing2 from "../../../assets/training-images/phishing2.png";
+import phishing3 from "../../../assets/training-images/phishing3.png";
+import phishing4 from "../../../assets/training-images/phishing4.png";
 
 const PhishingImageSlide = ({ onSubmit, onNext, onBack, currentIndex, totalImages }) => {
   // Image data - 3 legitimate, 4 phishing (7 total)
   const images = [
-    { id: 1, src: "/images/nonphishing1.png", type: "legitimate", explanation: "This is a legitimate email from a trusted company with proper branding and no urgency tactics." },
-    { id: 2, src: "/images/nonphishing2.png", type: "legitimate", explanation: "Legitimate newsletter with clear unsubscribe option and professional formatting." },
-    { id: 3, src: "/images/nonphishing3.png", type: "legitimate", explanation: "Official communication with proper sender information and no suspicious links." },
-    { id: 4, src: "/images/phishing1.png", type: "phishing", explanation: "Phishing attempt: Urgent language, suspicious sender address, and request for personal information." },
-    { id: 5, src: "/images/phishing2.png", type: "phishing", explanation: "Phishing email: Generic greeting, fake security alert, and pressure to act immediately." },
-    { id: 6, src: "/images/phishing3.png", type: "phishing", explanation: "Phishing: Poor grammar, fake invoice attachment, and unusual sender domain." },
-    { id: 7, src: "/images/phishing4.png", type: "phishing", explanation: "Phishing attempt: Fake package delivery notification with suspicious tracking link." }
-  ];
+  { id: 1, src: nonphishing1, type: "legitimate", explanation: "..." },
+  { id: 2, src: nonphishing2, type: "legitimate", explanation: "..." },
+  { id: 3, src: nonphishing3, type: "legitimate", explanation: "..." },
+  { id: 4, src: phishing1, type: "phishing", explanation: "..." },
+  { id: 5, src: phishing2, type: "phishing", explanation: "..." },
+  { id: 6, src: phishing3, type: "phishing", explanation: "..." },
+  { id: 7, src: phishing4, type: "phishing", explanation: "..." }
+];
 
   const [selectedAnswer, setSelectedAnswer] = useState("");
   const [showHint, setShowHint] = useState(false);
