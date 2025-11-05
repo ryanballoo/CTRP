@@ -135,13 +135,78 @@ const MOCK_MODULES = [
       questions: [
         {
           id: 1,
-          question: "What is the first step in incident response?",
-          options: ["Containment", "Preparation", "Detection", "Recovery"],
-          correctAnswer: 1,
-          explanation: "Preparation is the first phase of incident response, involving planning and readiness."
+          question: "Which of these is a common sign of a phishing email?",
+          options: ["Generic greeting", "Urgent action required", "Suspicious links", "All of the above"],
+          correctAnswer: 3,
+          explanation: "All of these are red flags that may indicate a phishing attempt."
         }
       ]
     }
+  },
+  {
+     id: 4,
+     title: "Is this email phishing or legitimate?",
+     description: "An interactive version of phishing awareness with an image to point out what is real and additional questions",
+     estimatedTime: 15,
+     difficulty: "Beginner",
+     category: "Email Security",
+     colour: "purple",
+
+     slideFlow: [
+       {
+         id: 1,
+         type: "fill-blank",
+         question: "Phishing emails often create a sense of ______ to trick you.",
+         answer: "urgency"
+       },
+       {
+         id: 2,
+         type: "quiz",
+         question: "Which of the following is a red flag for phishing?",
+         options: [
+           "Personalized greeting",
+           "Urgent request for credentials",
+           "Message from a known sender"
+	 ],
+         correctAnswer: 1
+       },
+       {
+         id: 3,
+         type: "result",
+         message: "Congratulations! You completed the interactive phishing images and questions module!",
+         scoreSummary: "You correctly answered 8 out of 10 slides.",
+         buttons: ["Review Mistakes", "Continue to Next Module"]
+       }
+     ],
+     
+     lessons: [
+       {
+         id: 1,
+         title: "Phishing Basics Refresher",
+         content: "This module tests your ability to recognize phishing signs and patterns through short interactive tasks.",
+         type: "text",
+         duration: 2
+       }
+     ],
+    
+     quiz: {
+       questions: [
+         {
+           id: 1,
+           question: "Which of these is a common sign of a phishing email?",
+           options: [
+             "Generic greeting",
+             "Urgent action required",
+             "Suspicious links",
+             "All of the above"
+           ],
+           correctAnswer: 1,
+           explanation:
+             "All of these are red flags that may indicate a phishing attempt, however the best answer is the urgent action required as it is most common."
+         }
+       ]
+     }
+
   }
 ];
 
@@ -319,4 +384,4 @@ export const trainingModulesService = {
   getProgress,
   markLessonComplete,
   saveQuizResults
-};
+}; 
