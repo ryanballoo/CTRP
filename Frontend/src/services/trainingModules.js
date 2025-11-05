@@ -203,7 +203,18 @@ const MOCK_MODULES = [
            correctAnswer: 1,
            explanation:
              "All of these are red flags that may indicate a phishing attempt, however the best answer is the urgent action required as it is most common."
+         },
+         {
+           id: 2,
+           question: "Which of the following is a red flag for phishing?",
+           options: [
+           "Personalized greeting",
+           "Urgent request for credentials",
+           "Message from a known sender"
+	 ],
+         correctAnswer: 1
          }
+
        ]
      }
 
