@@ -6,6 +6,11 @@ export const riskService = {
     return response.data;
   },
 
+  getMyRiskTrends: async (months = 6) => {
+    const response = await api.get(`/api/ml/risk/my-trends/?months=${months}`);
+    return response.data;
+  },
+
   getDashboardData: async () => {
     const response = await api.get('/api/ml/risk/dashboard-data/');
     return response.data;
