@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Sidebar from "../../components/user/Sidebar";
 import { riskService } from "../../services/riskService";
-import { ShieldExclamationIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { ShieldExclamationIcon, ClockIcon, ChartBarIcon } from '@heroicons/react/24/outline';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 function RiskScore() {
   const [riskData, setRiskData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
 
   useEffect(() => {
     fetchRiskScore();
@@ -23,6 +25,36 @@ function RiskScore() {
       setLoading(false);
     }
   };
+
+  // Generate mock risk trends data with actual dates
+  const riskTrends = useMemo(() => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const periodMonths = parseInt(trendPeriod);
+    const currentDate = new Date();
+    const months = [];
+    
+    // Generate actual months going backwards from current month
+    for (let i = periodMonths - 1; i >= 0; i--) {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+      months.push(monthNames[date.getMonth()]);
+    }
+    
+    // Generate realistic trend data based on current risk score
+    const currentScore = riskData?.current_risk?.risk_score || 45;
+    const baseScore = Math.max(20, Math.min(80, currentScore));
+    
+    return months.map((month, index) => {
+      // Create a slight upward or downward trend with some randomness
+      const trendFactor = (index - periodMonths / 2) * 2; // Creates a trend
+      const randomVariation = (Math.random() - 0.5) * 10; // ±5 points variation
+      const score = Math.max(15, Math.min(85, baseScore + trendFactor + randomVariation));
+      
+      return {
+        month,
+        riskScore: Math.round(score)
+      };
+    });
+  }, [trendPeriod, riskData]);
 
   const getRiskColor = (level) => {
     switch (level?.toUpperCase()) {
@@ -130,6 +162,80 @@ function RiskScore() {
                 <div className="mt-4 flex items-center text-gray-400">
                   <ClockIcon className="w-4 h-4 mr-2" />
                   <span>Last assessed: {formatDate(currentRisk.last_assessment)}</span>
+                </div>
+              </div>
+
+              {/* Risk Trend Chart */}
+              <div className="bg-[#1a1a1a] p-6 rounded-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center space-x-2">
+                    <ChartBarIcon className="w-5 h-5 text-blue-400" />
+                    <h3 className="text-lg font-semibold text-white">Your Risk Score Trends</h3>
+                  </div>
+                  <div className="flex space-x-2">
+                    {['3', '6', '12'].map(period => (
+                      <button
+                        key={period}
+                        onClick={() => setTrendPeriod(period)}
+                        className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                          trendPeriod === period
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                        }`}
+                      >
+                        {period} months
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={riskTrends}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                      <XAxis dataKey="month" stroke="#9CA3AF" />
+                      <YAxis stroke="#9CA3AF" domain={[0, 100]} />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
+                        labelStyle={{ color: '#F3F4F6' }}
+                        formatter={(value) => [`${value}/100`, 'Risk Score']}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="riskScore" 
+                        stroke="#3B82F6" 
+                        strokeWidth={3}
+                        dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                        name="Risk Score" 
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-blue-400">
+                      {riskTrends.length > 1 ? 
+                        (riskTrends[riskTrends.length - 1].riskScore > riskTrends[riskTrends.length - 2].riskScore ? '↑' : '↓') 
+                        : '→'
+                      }
+                      {riskTrends.length > 1 ? 
+                        Math.abs(riskTrends[riskTrends.length - 1].riskScore - riskTrends[riskTrends.length - 2].riskScore)
+                        : 0
+                      } pts
+                    </div>
+                    <div className="text-gray-400 text-sm">Monthly Change</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-green-400">
+                      {Math.min(...riskTrends.map(d => d.riskScore))}/100
+                    </div>
+                    <div className="text-gray-400 text-sm">Lowest Score</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-red-400">
+                      {Math.max(...riskTrends.map(d => d.riskScore))}/100
+                    </div>
+                    <div className="text-gray-400 text-sm">Highest Score</div>
+                  </div>
                 </div>
               </div>
 
