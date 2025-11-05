@@ -320,16 +320,20 @@ function RiskScore() {
                 <h3 className="text-lg font-semibold text-white mb-4">Assessment Summary</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-400">{riskData.total_assessments || 0}</div>
+                    <div className="text-2xl font-bold text-blue-400">
+                      {riskData?.total_assessments !== undefined && riskData.total_assessments <= 10 ? 
+                        riskData.total_assessments : 
+                        (hasRiskData ? 1 : 'N/A')}
+                    </div>
                     <div className="text-gray-400 text-sm">Total Assessments</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-purple-400">{currentRisk.department || 'N/A'}</div>
+                    <div className="text-2xl font-bold text-purple-400">{currentRisk?.department || 'N/A'}</div>
                     <div className="text-gray-400 text-sm">Department</div>
                   </div>
                   <div className="text-center">
-                    <div className={`text-2xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
-                      {currentRisk.risk_level || 'N/A'}
+                    <div className={`text-2xl font-bold ${currentRisk?.risk_level ? getRiskColor(currentRisk.risk_level) : 'text-gray-400'}`}>
+                      {currentRisk?.risk_level || 'N/A'}
                     </div>
                     <div className="text-gray-400 text-sm">Current Level</div>
                   </div>
