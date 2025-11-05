@@ -20,7 +20,7 @@ const ModuleDetail = () => {
   const [error, setError] = useState(null);
 
   const [currentSlide, setCurrentSlide] = useState(1);
-  const [score, setScore] = useState(0);
+  const [, setScore] = useState(0);
 
   const handleNextSlide = (isCorrect) => {
    if (isCorrect) setScore((prev) => prev + 1);
