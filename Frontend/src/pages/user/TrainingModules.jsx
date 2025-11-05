@@ -50,12 +50,7 @@ function TrainingModules() {
   //-----handle quiz navigation-----
   const handleSlideSubmit = (isCorrect) => {
     if (isCorrect) setScore((prev) => prev + 1);
-
-    if (currentSlide == 1) {
-        setCurrentSlide(2); //move to quiz
-    } 
-      else if (currentSlide == 2) { setCurrentSlide(3); //show result screen
-    }
+    setCurrentSlide((prev) => prev + 1);
   };
 
   const handleRestart = () => {
@@ -165,38 +160,50 @@ function TrainingModules() {
                     onClick={handleRestart}
                     className="mb-4 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded"
                 >
-                    ? Back to Modules
+                    Back to Modules
                 </button>
-                  
-                {/*slide 1 : fill in the blank*/}
-                {currentSlide == 1 && (
-                    <FillBlankSlide
-                      onSubmit={handleSlideSubmit}
-                    />
-                )}
+                
+                {/*dynamic slide rendering*/}
+                {activeModule && activeModule.slideFlow && (
+                    (() => {
+                        const currentSlideData = activeModules.slideFlow[currentSlide - 1];
 
-                {/*slide 2 : multiple choice quiz*/}
-                {currentSlide == 2 && (
-                      <QuizSlide onSubmit={handleSlideSubmit} />
+                        if(!currentSlideData) return <p className="text-white">No more slides available.</p>;
 
-                )}
+                        switch (currentSlideData.type) {
+                            case "fill-blank":
+                              return (
+                                  <FillBlankSlide
+                                    question={currentSlideData.question}
+                                    onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                  />
+                              );
 
-                {/*slide 3: result screen*/} 
-                {currentSlide == 3 && (
-                  <ResultScreen 
-                  score={score}
-                  total={totalSlides}
-                  onReviewMistakes={() => {
-                      console.log("Reviewing mistakes...");
-                      setCurrentSlide(1); //restart for now 
-                  }}
-                  onNextModule={() => {
-                      console.log("Next module...");
-                      handleRestart();
-                  }}
-                  />
-                )}
+                            case "quiz":
+                              return (
+                                  <QuizSlide
+                                    question={currentSlideData.question}
+                                    options={currentSlideData.options}
+                                    correctAnswer={currentSlideData.correctAnswer}
+                                    onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                  />
+                              );
+    
+                            case "result":
+                              return (
+                                  <ResultScreen
+                                    message={currentSlideData.message}
+                                    scoreSummary={currentSlideData.scoreSummary}
+                                    onNextModules={handleRestart}
+                                    onReviewMistakes={() => setCurrentSlide(1)}
+                                  />
+                              );
 
+                          default:
+                            return <p className="text-gray-400">Unkown slide type.</p>;
+                        }
+                    })()
+                )}  
                </div>
               )}
             </>
