@@ -18,7 +18,7 @@ const PhishingImageSlide = ({ onSubmit, onNext, onBack, currentIndex, totalImage
   const [isCorrect, setIsCorrect] = useState(false);
 
   const currentImage = images[currentIndex];
-  const progress = ((currentIndex + 1) / totalImages) * 100;
+  //const progress = ((currentIndex + 1) / totalImages) * 100;
 
   const handleSubmit = () => {
     if (!selectedAnswer) return;
