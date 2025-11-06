@@ -332,48 +332,13 @@ def get_model_status(request):
 @permission_classes([IsAuthenticated])
 def comprehensive_risk_assessment(request):
     """
-    Comprehensive risk assessment combining ML, behavioral, and historical analysis
-    
-    POST /api/ml/risk/comprehensive/
-    Body: {
-        "userID": "USR-123",
-        "include_recommendations": true
-    }
+    Comprehensive risk assessment - DISABLED
+    This endpoint has been disabled as the risk integration service has been removed.
     """
-    try:
-        from ..services.risk_integration_service import risk_integration_service
-        
-        data = request.data
-        user_id = data.get('userID')
-        
-        if not user_id:
-            return Response({
-                "error": "userID is required"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Get user data and check organizationID
-        user = user_repo.get_user_by_userID(user_id)
-        if not user:
-            return Response({
-                "error": "User not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
-            return Response({
-                "error": "Access denied - different organization"
-            }, status=status.HTTP_403_FORBIDDEN)
-        
-        # Get comprehensive risk assessment
-        assessment = risk_integration_service.assess_comprehensive_risk(user_id)
-        
-        return Response(assessment, status=status.HTTP_200_OK)
-        
-    except Exception as e:
-        logger.error(f"Error in comprehensive risk assessment: {e}")
-        return Response({
-            "error": "Comprehensive assessment failed",
-            "message": str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    return Response({
+        "error": "Comprehensive risk assessment disabled",
+        "message": "This feature has been temporarily disabled"
+    }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 @api_view(['POST'])
 @authentication_classes([CustomJWTAuthentication])
