@@ -4,9 +4,11 @@ import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen"
 import Sidebar from "../../components/user/Sidebar";
 import ModuleCard from "../../components/user/training/ModuleCard";
+import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
 import { trainingModulesService } from "../../services/trainingModules";
 
 function TrainingModules() {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [modules, setModules] = useState([]);
   const [userProgress, setUserProgress] = useState({});
   const [loading, setLoading] = useState(true);
@@ -169,6 +171,12 @@ function TrainingModules() {
                     (() => {
                         const currentSlideData = activeModule.slideFlow[currentSlide - 1];
 
+                        // ADD THIS FOR DEBUGGING:
+                    console.log("Current slide data:", currentSlideData);
+                    console.log("Current slide type:", currentSlideData?.type);
+                    console.log("Current slide number:", currentSlide);
+                    console.log("Total slides:", activeModule.slideFlow.length);
+
                         if(!currentSlideData) return <p className="text-white">No more slides available.</p>;
 
                         switch (currentSlideData.type) {
@@ -190,6 +198,29 @@ function TrainingModules() {
                                     onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
                                   />
                               );
+                          case "phishing-images":
+  return (
+    <PhishingImageSlide
+      onSubmit={(isCorrect) => {
+        if (isCorrect) setScore((prev) => prev + 1);
+        // Do NOT advance currentSlide here; let onNext handle it after feedback
+      }}
+      onNext={() => {
+        if (currentImageIndex < currentSlideData.totalImages - 1) {
+          setCurrentImageIndex(currentImageIndex + 1);
+        } else {
+          setCurrentSlide(currentSlide + 1);
+        }
+      }}
+      onBack={() => {
+        if (currentImageIndex > 0) {
+          setCurrentImageIndex(currentImageIndex - 1);
+        }
+      }}
+      currentIndex={currentImageIndex}
+      totalImages={currentSlideData.totalImages}
+    />
+  );
     
                             case "result":
                               return (
@@ -202,7 +233,8 @@ function TrainingModules() {
                               );
 
                           default:
-                            return <p className="text-gray-400">Unkown slide type.</p>;
+     
+                           return <p className="text-gray-400">Unknown slide type.</p>;
                         }
                     })()
                 )}  
