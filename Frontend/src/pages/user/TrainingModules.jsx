@@ -7,6 +7,7 @@ import ModuleCard from "../../components/user/training/ModuleCard";
 import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
 //training module 2 imports
 import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
+import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
 import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
 import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
 import { trainingModulesService } from "../../services/trainingModules";
@@ -242,6 +243,16 @@ function TrainingModules() {
                                   onNext={() => setCurrentSlide(currentSlide + 1)}
                                 />
                               );
+
+                            case "se-fill-blank":
+                              return (
+                                  <SEFillBlankSlide
+                                    question={currentSlideData.question}
+                                    correctAnswer={currentSlideData.correctAnswer}
+                                    onSubmit={(isCorrect) => handleSlideSubmit(1)}
+                                  />
+                              );
+
 
                             case "se-quiz":
                               return (

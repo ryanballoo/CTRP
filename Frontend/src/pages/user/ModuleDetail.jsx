@@ -12,6 +12,7 @@ import PhishingImageSlide from "../../components/user/trainingmodcomponents/Phis
 
 //training module 2 imports
 import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
+import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
 import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
 import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
 
@@ -351,6 +352,16 @@ const ModuleDetail = () => {
                  //Social Engineering Slides for Social Engineering Module
                 case "intro":
                   return( <SEIntroSlide onNext={() => setCurrentSlide(2)} />);
+
+                case "se-fill-blank":
+                  return (
+                      <SEFillBlankSlide
+                        question={currentSlideData.question}
+                        correctAnswer={currentSlideData.correctAnswer}
+                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
 
                 case "se-quiz":
                   return (

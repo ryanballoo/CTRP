@@ -241,6 +241,12 @@ const MOCK_MODULES = [
           { id: 1, type: "intro" },
           {
             id: 2,
+            type: "se-fill-blank",
+            question: "Social engineering relies heavily on exploiting human ______.",
+            correctAnswer: "trust"
+          },
+          {
+            id: 3,
             type: "se-quiz",
             question: "What is the main goal of social engineering attacks?",
             options: [
@@ -252,7 +258,7 @@ const MOCK_MODULES = [
             correctAnswer: 1
           },
           {
-            id: 3,
+            id: 4,
             type: "se-quiz",
             question: "Which of the following is a social engineering technique?",
             options: [
@@ -263,7 +269,7 @@ const MOCK_MODULES = [
             ],
             correctAnswer: 0
           },
-          { id: 4, type: "se-result" }
+          { id: 5, type: "se-result" }
 
       ],
 

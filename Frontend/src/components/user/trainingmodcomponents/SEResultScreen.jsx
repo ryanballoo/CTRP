@@ -13,7 +13,7 @@ const SEResultScreen = ({ score, total, onRestart, onNext }) => {
       </p>
       <p className="text-gray-400 mb-6">
         {passed
-          ? "Excellent work! You’ve got a strong understanding of social engineering tactics."
+          ? "Excellent work! You have a strong understanding of social engineering tactics."
           : "Review the material and try again to improve your awareness."}
       </p>
 
