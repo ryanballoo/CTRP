@@ -182,11 +182,6 @@ for user in employees:
         **features,
         "risk_score": round(risk_score, 3),
         "risk_level": risk_level,
-        "prob_low": prob_low,
-        "prob_medium": prob_medium,
-        "prob_high": prob_high,
-        "target_risk_assigned": target_risk,
-        "training_data_generated_at": datetime.utcnow()
     }
 
     collection.update_one({"_id": user["_id"]}, {"$set": features_update})
