@@ -79,9 +79,11 @@ def compute_risk_score(features):
 
 def risk_level_from_score(score):
     """Convert score to LOW/MEDIUM/HIGH"""
-    if score >= 0.7:
+    # Convert to 0-100 scale for comparison
+    score_100 = score * 100
+    if score_100 >= 70:
         return "HIGH"
-    elif score >= 0.4:
+    elif score_100 >= 40:
         return "MEDIUM"
     else:
         return "LOW"
@@ -180,13 +182,13 @@ for user in employees:
 
     features_update = {
         **features,
-        "risk_score": round(risk_score, 3),
+        "risk_score": round(risk_score * 100),  # Convert to 0-100 scale as whole number
         "risk_level": risk_level,
     }
 
     collection.update_one({"_id": user["_id"]}, {"$set": features_update})
 
-    print(f"🎯 {user.get('email','unknown')} → Target: {target_risk}, Computed: {risk_level} "
-          f"(Score: {risk_score:.3f}, P=[{prob_low},{prob_medium},{prob_high}])")
+    print(f"Target: {target_risk}, Computed: {risk_level} "
+          f"(Score: {risk_score:.3f}, P=[{prob_low},{prob_medium},{prob_high}]) - {user.get('email','unknown')}")
 
-print(f"\n✅ {len(employees)} employees updated with risk-aware features and probabilities.")
+print(f"\n{len(employees)} employees updated with risk-aware features and probabilities.")
