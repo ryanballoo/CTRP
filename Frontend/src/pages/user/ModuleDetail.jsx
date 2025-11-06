@@ -8,10 +8,13 @@ import QuizView from "../../components/user/training/QuizView";
 import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
 import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
+import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
+
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
 const ModuleDetail = () => {
   const { id } = useParams();
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [module, setModule] = useState(null);
   const [progress, setProgress] = useState({});
   const [currentView, setCurrentView] = useState('overview'); // 'overview', 'lesson', 'quiz'
@@ -304,6 +307,31 @@ const ModuleDetail = () => {
                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
                     />
                 );
+
+                // ADD THIS MISSING CASE:
+                  case "phishing-images":
+  return (
+    <PhishingImageSlide
+      onSubmit={(isCorrect) => {
+        if (isCorrect) setScore((prev) => prev + 1);
+        // Do NOT advance currentSlide here; let onNext handle it after feedback
+      }}
+      onNext={() => {
+        if (currentImageIndex < currentSlideData.totalImages - 1) {
+          setCurrentImageIndex(currentImageIndex + 1);
+        } else {
+          setCurrentSlide(currentSlide + 1);
+        }
+      }}
+      onBack={() => {
+        if (currentImageIndex > 0) {
+          setCurrentImageIndex(currentImageIndex - 1);
+        }
+      }}
+      currentIndex={currentImageIndex}
+      totalImages={currentSlideData.totalImages}
+    />
+  );
 
                 case "result":
                   return (
