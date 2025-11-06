@@ -77,7 +77,7 @@ const EmployeeManagement = () => {
           
           employees = employees.map(emp => ({
             ...emp,
-            current_risk_score: riskMap.get(emp.userID) || emp.individualRisk || 0
+            current_risk_score: riskMap.get(emp.userID) || emp.risk_score || 0
           }));
         }
         
