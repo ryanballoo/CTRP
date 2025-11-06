@@ -61,7 +61,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
     });
 
     return Object.entries(deptMap).map(([dept, data]) => {
-      const avgRisk = Math.round(data.total / data.count);
+      const avgRisk = data.total / data.count;
       const riskLevel = avgRisk >= 70 ? 'High' : avgRisk >= 40 ? 'Medium' : 'Low';
       const fill = avgRisk >= 70 ? '#EF4444' : avgRisk >= 40 ? '#F59E0B' : '#10B981';
       
@@ -151,7 +151,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
                       <td className="px-6 py-4 text-gray-300">{employee.department}</td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          {Math.round(employee.current_risk_score)}/100
+                          {employee.current_risk_score}/100
                         </span>
                       </td>
                       <td className="px-6 py-4 text-gray-300 text-sm">{employee.last_assessment || 'N/A'}</td>

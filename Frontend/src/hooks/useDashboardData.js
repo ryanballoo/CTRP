@@ -79,7 +79,7 @@ export const useDashboardData = (initialInterval = 30000) => {
         
         const employeeRiskDistribution = recalculateRiskDistribution(employeesOnly);
         const avgRiskScore = employeesOnly.length > 0 ? 
-          Math.round(employeesOnly.reduce((sum, emp) => sum + (emp.current_risk_score || 0), 0) / employeesOnly.length) : 0;
+          employeesOnly.reduce((sum, emp) => sum + (emp.current_risk_score || 0), 0) / employeesOnly.length : 0;
         
         // The API returns data directly, not nested under data property
         result = {

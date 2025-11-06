@@ -57,7 +57,7 @@ function RiskScore() {
     if (trendData?.trends && trendData.trends.length > 0) {
       return trendData.trends.map(item => ({
         month: item.month || new Date(item.date).toLocaleDateString('en-US', { month: 'short' }),
-        riskScore: Math.round(item.risk_score || 0)
+        riskScore: item.risk_score || 0
       }));
     }
     
@@ -66,7 +66,7 @@ function RiskScore() {
       const currentMonth = new Date().toLocaleDateString('en-US', { month: 'short' });
       return [{
         month: currentMonth,
-        riskScore: Math.round(riskData.current_risk.risk_score)
+        riskScore: riskData.current_risk.risk_score
       }];
     }
     
@@ -167,7 +167,7 @@ function RiskScore() {
                     <h2 className="text-2xl font-bold text-white mb-2">Current Risk Level</h2>
                     <div className="flex items-center space-x-4">
                       <span className={`text-4xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
-                        {Math.round(currentRisk.risk_score)}/100
+                        {currentRisk.risk_score}/100
                       </span>
                       <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk.risk_level)} border border-current`}>
                         {currentRisk.risk_level} RISK
@@ -236,7 +236,7 @@ function RiskScore() {
                     <div className="flex items-center justify-center h-full text-gray-400">
                       <div className="text-center">
                         <div className="text-6xl font-bold text-blue-400 mb-2">
-                          {Math.round(riskData.current_risk.risk_score)}
+                          {riskData.current_risk.risk_score}
                         </div>
                         <p className="text-lg text-white mb-1">Current Risk Score</p>
                         <p className="text-sm text-gray-500">Complete more assessments to see historical trends</p>
@@ -288,7 +288,7 @@ function RiskScore() {
                     </div>
                     <div className="text-center">
                       <div className="text-lg font-bold text-blue-400">
-                        {Math.round(riskData.current_risk.risk_score)}/100
+                        {riskData.current_risk.risk_score}/100
                       </div>
                       <div className="text-gray-400 text-sm">Current Score</div>
                     </div>
