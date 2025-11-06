@@ -29,19 +29,19 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
       name: 'Low Risk', 
       value: riskScores.distribution?.low || 0, 
       color: '#10b981', 
-      count: riskScores.distribution?.low_count || Math.round((riskScores.distribution?.low || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.low_count || ((riskScores.distribution?.low || 0) * totalUsers / 100) 
     },
     { 
       name: 'Medium Risk', 
       value: riskScores.distribution?.medium || 0, 
       color: '#f59e0b', 
-      count: riskScores.distribution?.medium_count || Math.round((riskScores.distribution?.medium || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.medium_count || ((riskScores.distribution?.medium || 0) * totalUsers / 100) 
     },
     { 
       name: 'High Risk', 
       value: riskScores.distribution?.high || 0, 
       color: '#ef4444', 
-      count: riskScores.distribution?.high_count || Math.round((riskScores.distribution?.high || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.high_count || ((riskScores.distribution?.high || 0) * totalUsers / 100) 
     }
   ] : [
     { name: 'Low Risk', value: 60, color: '#10b981', count: 85 },

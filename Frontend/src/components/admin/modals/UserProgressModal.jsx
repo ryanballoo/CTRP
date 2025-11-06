@@ -59,7 +59,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           completedModules: 'N/A', // No module completion API available
           totalModules: 'N/A', // No total modules API available
           lastActivity: emp.last_assessment || 'N/A',
-          riskScore: Math.round(emp.current_risk_score || 0)
+          riskScore: emp.current_risk_score || 0
         }));
     }
     

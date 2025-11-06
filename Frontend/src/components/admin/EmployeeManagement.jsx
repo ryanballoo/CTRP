@@ -77,7 +77,7 @@ const EmployeeManagement = () => {
           
           employees = employees.map(emp => ({
             ...emp,
-            current_risk_score: riskMap.get(emp.userID) || emp.individualRisk || 0
+            current_risk_score: riskMap.get(emp.userID) || emp.risk_score || 0
           }));
         }
         
@@ -152,7 +152,7 @@ const EmployeeManagement = () => {
     
     return (
       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.className}`}>
-        {config.text} ({Math.round(risk)})
+        {config.text} ({risk})
       </span>
     );
   };

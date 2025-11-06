@@ -530,7 +530,7 @@ def import_employees(request):
                         "department": department.strip(),
                         "role": "EMPLOYEE",
                         "status": "ACTIVE",
-                        "individualRisk": 0.0,  # Baseline risk for employees
+                        "risk_score": 0,  # Baseline risk for employees
                         "accountCreation": datetime.datetime.utcnow(),
                         "lastLogin": None,
                         # New organization linking fields
