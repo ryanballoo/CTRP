@@ -73,7 +73,7 @@ def predict_user_risk(request):
             userID=user_id,
             simulationID=simulation_id,
             department=user.get('department', 'Unknown'),
-            score=prediction['risk_score'] * 100,  # Convert to 0-100 scale
+            score=round(prediction['risk_score'] * 100),  # Convert to 0-100 scale as whole number
             riskLevel=prediction['risk_level'],
             flagged=prediction['risk_level'] == 'HIGH'
         )
@@ -153,7 +153,7 @@ def batch_risk_assessment(request):
                     userID=user_id,
                     simulationID=simulation_id,
                     department=user.get('department', 'Unknown'),
-                    score=prediction['risk_score'] * 100,
+                    score=round(prediction['risk_score'] * 100),
                     riskLevel=prediction['risk_level'],
                     flagged=prediction['risk_level'] == 'HIGH'
                 )
@@ -420,7 +420,7 @@ def assess_simulation_impact(request):
             userID=user_id,
             simulationID=simulation_id,
             department=user.get('department', 'Unknown'),
-            score=final_risk_score,
+            score=round(final_risk_score),
             riskLevel=risk_level,
             flagged=risk_level == "HIGH"
         )
