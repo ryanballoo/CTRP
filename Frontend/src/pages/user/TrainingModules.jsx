@@ -5,6 +5,10 @@ import ResultScreen from "../../components/user/trainingmodcomponents/ResultScre
 import Sidebar from "../../components/user/Sidebar";
 import ModuleCard from "../../components/user/training/ModuleCard";
 import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
+//training module 2 imports
+import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
+import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
+import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
 import { trainingModulesService } from "../../services/trainingModules";
 
 function TrainingModules() {
@@ -231,6 +235,36 @@ function TrainingModules() {
                                     onReviewMistakes={() => setCurrentSlide(1)}
                                   />
                               );
+
+                            case "se-intro":
+                              return (
+                                <SEIntroSlide
+                                  onNext={() => setCurrentSlide(currentSlide + 1)}
+                                />
+                              );
+
+                            case "se-quiz":
+                              return (
+                                <SEQuizSlide
+                                  question={currentSlideData.question}
+                                  options={currentSlideData.options}
+                                  correctAnswer={currentSlideData.correctAnswer}
+                                  onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                />
+                              );
+
+                            case "se-result":
+                              return (
+                                <SEResultScreen
+                                  score={score}
+                                  total={activeModule.slideFlow.length-1}
+                                  onRestart={handleRestart}
+                                  onNext={handleRestart}
+                                />
+                              );
+
+
+
 
                           default:
      
