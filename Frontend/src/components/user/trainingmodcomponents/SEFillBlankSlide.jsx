@@ -7,8 +7,12 @@ const SEFillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
   const handleSubmit = () => {
     const isCorrect = userAnswer.trim().toLowerCase() === (correctAnswer || "").trim().toLowerCase();
-    setFeedback(isCorrect ? "Correct!" : "Try again — think human psychology.");
-    onSubmit(isCorrect);
+    setFeedback(isCorrect ? "Correct!" : "Try again...think human psychology.");
+
+    /*give user 1.5 seconds to see feedback before moving to the next slide*/
+    setTimeout(() => {
+      onSubmit(isCorrect); 
+    }, 1500);
   };
 
   return (

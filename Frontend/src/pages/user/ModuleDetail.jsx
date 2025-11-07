@@ -301,6 +301,7 @@ const ModuleDetail = () => {
                   return (
                     <FillBlankSlide
                       question={currentSlideData.question}
+                      correctAnswer={currentSlideData.correctAnswer}
                       onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
                     />
                   );
