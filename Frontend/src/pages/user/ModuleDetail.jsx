@@ -10,6 +10,12 @@ import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
 import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
 
+//training module 2 imports
+import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
+import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
+import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
+import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
+
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
 const ModuleDetail = () => {
@@ -23,7 +29,8 @@ const ModuleDetail = () => {
   const [error, setError] = useState(null);
 
   const [currentSlide, setCurrentSlide] = useState(1);
-  const [, setScore] = useState(0);
+  const [score, setScore] = useState(0);
+  const [totalSlides, setTotalSlides] = useState(0);
 
   const handleNextSlide = (isCorrect) => {
    if (isCorrect) setScore((prev) => prev + 1);
@@ -294,6 +301,7 @@ const ModuleDetail = () => {
                   return (
                     <FillBlankSlide
                       question={currentSlideData.question}
+                      correctAnswer={currentSlideData.correctAnswer}
                       onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
                     />
                   );
@@ -340,6 +348,40 @@ const ModuleDetail = () => {
                       scoreSummary={currentSlideData.scoreSummary}
                       onNextModule={handleRestartSlides}
                     />
+                  );
+
+                 //Social Engineering Slides for Social Engineering Module
+                case "intro":
+                  return( <SEIntroSlide onNext={() => setCurrentSlide(2)} />);
+
+                case "se-fill-blank":
+                  return (
+                      <SEFillBlankSlide
+                        question={currentSlideData.question}
+                        correctAnswer={currentSlideData.correctAnswer}
+                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+
+                case "se-quiz":
+                  return (
+                      <SEQuizSlide
+                        question={currentSlideData.question}
+                        options={currentSlideData.options}
+                        correctAnswer={currentSlideData.correctAnswer}
+                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+                
+                case "se-result":
+                  return (
+                      <SEResultScreen
+                        score={score}
+                        total={totalSlides || module.slideFlow?.length - 2}
+                        onRestart={handleRestartSlides}
+                        onNext={handleRestartSlides}
+                      />
                   );
 
                 default:

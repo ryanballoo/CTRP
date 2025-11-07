@@ -156,7 +156,7 @@ const MOCK_MODULES = [
        {
          id: 1,
          type: "fill-blank",
-         question: "Phishing emails often create a sense of ______ to trick you.",
+         question: "Phishing emails often create a sense of _____ to trick you.",
          correctAnswer: "urgency"
        },
        {
@@ -225,6 +225,78 @@ const MOCK_MODULES = [
 
        ]
      }
+
+  },
+
+  {
+      id: 5,
+      title: "Social Enginnering Awareness",
+      description: "Recognize manipulation techniques used by attackers to exploit human trust.",
+      estimatedTime: 8,
+      difficulty: "Intermediate",
+      category: "Human Factors",
+      color: "orange",
+
+      slideFlow: [
+          { id: 1, type: "intro" },
+          {
+            id: 2,
+            type: "se-fill-blank",
+            question: "Social engineering relies heavily on exploiting human ______.",
+            correctAnswer: "trust"
+          },
+          {
+            id: 3,
+            type: "se-quiz",
+            question: "What is the main goal of social engineering attacks?",
+            options: [
+                "To exploit software vulnerabilities",
+                "To manipulate people into revealing information",
+                "To steal credit card details directly",
+                "To infect systems with viruses"
+            ],
+            correctAnswer: 1
+          },
+          {
+            id: 4,
+            type: "se-quiz",
+            question: "Which of the following is a social engineering technique?",
+            options: [
+                "Phishing",
+                "Brute-force password guessing",
+                "Malware injection",
+                "SQL injection"
+            ],
+            correctAnswer: 0
+          },
+          { id: 5, type: "se-result" }
+
+      ],
+
+      lessons: [
+          {
+            id: 1,
+            title: "What is Social Engineering?",
+            content: "Social engineering attacks human psychology rather than technical flaws.",
+            type: "text",
+            duration: 2
+          }
+      ],
+
+      quiz: {
+          questions: [
+              {
+                id: 1,
+                question: "What's the goal of social engineering?",
+                options: [
+                    "Exploit software",
+                    "Manipulate people into revealing confidential information",
+                    "Encrypt sensitive files"
+                ],
+                correctAnswer: 1
+              }
+          ]
+      }
 
   }
 ];

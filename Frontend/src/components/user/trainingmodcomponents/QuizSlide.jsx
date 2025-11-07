@@ -9,13 +9,18 @@ const QuizSlide = ({ onSubmit }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (selectedOption == correctAnswer) {
+    const isCorrect = selectedOption === correctAnswer;
+
+    if (isCorrect) {
       setFeedback("Correct! Phishing emails often use urgency or requests for credentials.");
-      onSubmit(true);
     } else {
       setFeedback("Incorrect. Think about what scammers ask you to do quickly or urgently.");
-      onSubmit(false);
     }
+
+    /*give user 1.5 seconds to see feedback before moving to the next slide*/
+    setTimeout(() => {
+    onSubmit(isCorrect); 
+    }, 2000);
   };
 
   return (
