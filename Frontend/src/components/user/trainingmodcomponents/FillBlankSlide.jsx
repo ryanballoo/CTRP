@@ -16,8 +16,10 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 			setFeedback("Correct! Phishing emails often create urgency to trick you. ");
 		} else { setFeedback ("Not quite - phishing emails often create a sense of urgency."); }
 
-		//if parent wants to handle scoring
-		if (onSubmit) onSubmit(isCorrect);
+		/give user 1.5 seconds to see feedback before moving to the next slide/
+        setTimeout(() => {
+        onSubmit(isCorrect); 
+        }, 1500);
 
 	};
 
@@ -45,9 +47,10 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
 		   {feedback && (
 			  <p
-			   className={`mt-6 text-lg font-medium ${feedback.includes("\u2713") ? "text-green-600" : "text-red-600"}`}
+			   className={`mt-6 text-lg font-medium ${
+				   feedback.toLowerCase().includes("correct") ? "text-green-600" : "text-red-600"}`}
 			  >
-			   {feedback}
+			  {feedback}
 			  </p>
 		    )}
 	     </div>
