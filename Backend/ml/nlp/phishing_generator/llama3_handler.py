@@ -27,7 +27,7 @@ class LLaMA3Handler:
                  ollama_host: str = "http://localhost:11434",
                  model_name: str = "llama3:8b",
                  max_retries: int = 3,
-                 timeout: int = 60):
+                 timeout: int = 180):
         """
         Initialize LLaMA 3 handler
         
