@@ -105,3 +105,72 @@ def track_simulation(request):
         assignments = get_all_assignments()
 
     return Response({"assignments": assignments}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def save_simulation_draft(request, simulation_id):
+    """Save simulation as draft without launching"""
+    try:
+        # Validate user role
+        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+            return Response({
+                "success": False,
+                "error": "Access denied - SECURITYADMIN role required"
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        # Get simulation details
+        from database.models.simulations.simulations import getSimulationByID, save_simulation_as_draft
+        
+        simulation = getSimulationByID(simulation_id)
+        if not simulation:
+            return Response({
+                'success': False,
+                'message': 'Simulation not found'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Parse draft parameters from request
+        draft_params = request.data if request.data else {}
+        
+        # Get targeting information
+        target_users = draft_params.get('target_users', [])
+        target_departments = draft_params.get('target_departments', [])
+        urgency_level = draft_params.get('urgency_level', 'medium')
+        
+        # Get generated content from simulation
+        generated_content = simulation.get('generatedContent', {})
+        
+        # Save as draft
+        success = save_simulation_as_draft(
+            simulation_id,
+            generated_content,
+            target_users,
+            target_departments,
+            urgency_level
+        )
+        
+        if success:
+            return Response({
+                'success': True,
+                'message': 'Simulation saved as draft successfully',
+                'simulationID': simulation_id,
+                'status': 'DRAFT',
+                'target_users': target_users,
+                'target_departments': target_departments,
+                'urgency_level': urgency_level
+            }, status=status.HTTP_200_OK)
+        else:
+            return Response({
+                'success': False,
+                'message': 'Failed to save simulation as draft'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error saving simulation {simulation_id} as draft: {str(e)}")
+        return Response({
+            'success': False,
+            'message': f'Failed to save draft: {str(e)}'
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

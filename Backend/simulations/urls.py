@@ -11,4 +11,5 @@ urlpatterns = [
     path('<str:simulation_id>/edit/', edit_simulation, name='edit_simulation'),
     path('<str:simulation_id>/edit/history/', get_edit_history, name='simulation_edit_history'),
     path('<str:simulation_id>/launch/', launch_simulation, name='simulation_launch'),
+    path('<str:simulation_id>/save-draft/', views.save_simulation_draft, name='save_simulation_draft'),
 ]
