@@ -216,6 +216,16 @@ def delete_user(userID: str) -> bool:
     result = get_users_collection().delete_one({"userID": userID})
     return result.deleted_count > 0
 
+# Additional utility methods for organization and department management
+def getUsersByOrganization(organizationID: str) -> List[Dict[str, Any]]:
+    """Get all users in a specific organization"""
+    collection = get_users_collection()
+    return list(collection.find({"organizationID": organizationID}, {"_id": 0}))
+
+def getUserByID(userID: str) -> Optional[Dict[str, Any]]:
+    """Alias for get_user_by_userID for backward compatibility"""
+    return get_user_by_userID(userID)
+
 # run the module 
 if __name__ == "__main__":
     if db is None:
