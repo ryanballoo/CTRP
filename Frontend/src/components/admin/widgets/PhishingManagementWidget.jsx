@@ -75,7 +75,7 @@ const PhishingManagementWidget = () => {
               subject: 'Urgent: Account Security Update Required',
               status: 'pending_approval',
               created_at: new Date().toISOString(),
-              risk_level: 'LOW'
+              urgency_level: 'LOW'
             }
           ]
         });
@@ -203,8 +203,8 @@ const PhishingManagementWidget = () => {
                       {email.subject || 'Untitled Email'}
                     </span>
                   </div>
-                  <span className={`text-xs flex-shrink-0 ${getRiskColor(email.risk_level)}`}>
-                    {email.risk_level}
+                  <span className={`text-xs flex-shrink-0 ${getRiskColor(email.urgency_level)}`}>
+                    {email.urgency_level}
                   </span>
                 </div>
                 <div className="text-xs text-gray-400 truncate">

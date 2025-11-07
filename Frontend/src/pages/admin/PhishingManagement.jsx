@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import PhishingGenerationModal from '../../components/admin/modals/PhishingGenerationModal';
 import SimulationEditModal from '../../components/admin/modals/SimulationEditModal';
+import SimulationLaunchModal from '../../components/admin/modals/SimulationLaunchModal';
 import phishingService from '../../services/phishingService';
 import { toast } from 'react-hot-toast';
 import { 
@@ -25,6 +26,8 @@ const PhishingManagement = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingSimulation, setEditingSimulation] = useState(null);
   const [editLoading, setEditLoading] = useState(false);
+  const [showLaunchModal, setShowLaunchModal] = useState(false);
+  const [launchingSimulation, setLaunchingSimulation] = useState(null);
   const [filters, setFilters] = useState({
     status: 'all',
     riskLevel: 'all'
@@ -51,9 +54,8 @@ const PhishingManagement = () => {
             subject: 'Urgent: Account Security Update Required',
             status: 'pending_approval',
             created_at: '2025-10-20T19:37:18.688895+00:00',
-            risk_level: 'LOW',
-            industry: 'technology',
-            urgency_level: 'high'
+            urgency_level: 'high',
+            industry: 'technology'
           }
         ]);
       }
@@ -78,18 +80,29 @@ const PhishingManagement = () => {
     }
   };
 
-  const handleLaunchSimulation = async (simulationId) => {
+  const handleLaunchSimulation = (simulationId) => {
+    // Find the simulation data
+    const simulation = phishingEmails.find(email => email.simulation_id === simulationId);
+    setLaunchingSimulation(simulation);
+    setShowLaunchModal(true);
+  };
+
+  const handleLaunchComplete = async (launchData) => {
     try {
       setLoading(true);
+      
+      // Use the launch data from the modal
       const launchParams = {
-        simulationId: simulationId,
-        launchType: 'immediate',
-        description: `Campaign for simulation ${simulationId}`
+        simulationId: launchingSimulation?.simulation_id,
+        ...launchData
       };
+      
       const result = await phishingService.launchSimulation(launchParams);
       if (result.success) {
         toast.success('Simulation launched successfully!');
         loadPhishingEmails(); // Refresh the list
+        setShowLaunchModal(false);
+        setLaunchingSimulation(null);
       } else {
         toast.error(result.message || 'Failed to launch simulation');
       }
@@ -108,13 +121,25 @@ const PhishingManagement = () => {
       const simulation = result.data.simulation;
       const generatedContent = simulation?.generationData?.generatedContent || {};
       
+      console.log('Simulation data for details view:', simulation);
+      console.log('Generated content:', generatedContent);
+      console.log('Sanitization report:', simulation?.generationData?.sanitizationReport);
+      
+      // Try multiple possible locations for urgency level
+      const urgencyLevel = simulation?.generationData?.sanitizationReport?.urgency_level 
+        || generatedContent?.metadata?.urgency_level
+        || simulation?.urgency_level
+        || 'MEDIUM'; // Default fallback
+      
+      console.log('Extracted urgency level:', urgencyLevel);
+      
       const transformedEmail = {
         simulation_id: simulation?.simulationID || simulationId,
         subject: generatedContent.subject || 'No subject available',
         body: generatedContent.body || 'No content available',
         content: generatedContent.body || 'No content available',
         status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
-        risk_level: simulation?.generationData?.sanitizationReport?.risk_level || 'UNKNOWN',
+        urgency_level: urgencyLevel,
         industry: generatedContent.metadata?.industry || simulation?.templateType || 'Unknown',
         created_at: simulation?.createdAt || new Date().toISOString(),
         // Include original nested data for debugging
@@ -216,7 +241,7 @@ const PhishingManagement = () => {
 
   const filteredEmails = Array.isArray(phishingEmails) ? phishingEmails.filter(email => {
     const statusMatch = filters.status === 'all' || email.status === filters.status;
-    const riskMatch = filters.riskLevel === 'all' || email.risk_level === filters.riskLevel;
+    const riskMatch = filters.riskLevel === 'all' || email.urgency_level === filters.riskLevel;
     return statusMatch && riskMatch;
   }) : [];
 
@@ -319,9 +344,8 @@ const PhishingManagement = () => {
                       
                       <div className="flex items-center space-x-4 text-sm text-gray-400">
                         <span>ID: {email.simulation_id}</span>
-                        <span>Risk: <span className={getRiskLevelColor(email.risk_level)}>{email.risk_level}</span></span>
+                        <span>Urgency: <span className={getRiskLevelColor(email.urgency_level)}>{email.urgency_level}</span></span>
                         <span>Industry: {email.industry}</span>
-                        <span>Urgency: {email.urgency_level}</span>
                         <span>{new Date(email.created_at).toLocaleDateString()}</span>
                         {email.is_edited && (
                           <span className="flex items-center text-blue-400">
@@ -413,9 +437,9 @@ const PhishingManagement = () => {
                       <p className="text-white">{selectedEmail?.status || 'Unknown'}</p>
                     </div>
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">Risk Level</label>
-                      <p className={getRiskLevelColor(selectedEmail?.risk_level)}>
-                        {selectedEmail?.risk_level || 'Unknown'}
+                      <label className="block text-sm text-gray-400 mb-1">Urgency Level</label>
+                      <p className={getRiskLevelColor(selectedEmail?.urgency_level)}>
+                        {selectedEmail?.urgency_level || 'Unknown'}
                       </p>
                     </div>
                     <div>
@@ -449,6 +473,17 @@ const PhishingManagement = () => {
         onClose={handleEditModalClose}
         simulation={editingSimulation}
         onEditComplete={handleEditComplete}
+      />
+
+      {/* Launch Modal */}
+      <SimulationLaunchModal
+        isOpen={showLaunchModal}
+        onClose={() => {
+          setShowLaunchModal(false);
+          setLaunchingSimulation(null);
+        }}
+        onLaunch={handleLaunchComplete}
+        simulation={launchingSimulation}
       />
     </AdminLayout>
   );
