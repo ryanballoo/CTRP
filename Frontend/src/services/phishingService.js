@@ -295,6 +295,27 @@ class PhishingSimulationService {
       };
     }
   }
+
+  /**
+   * Get organization information for auto-filling company details
+   */
+  async getOrganizationInfo() {
+    try {
+      const response = await api.get('/api/users/organization/info/');
+      return {
+        success: true,
+        data: response.data,
+        message: 'Organization info retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get organization info:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to get organization info'
+      };
+    }
+  }
 }
 
 // Export singleton instance

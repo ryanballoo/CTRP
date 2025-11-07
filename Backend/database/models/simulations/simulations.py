@@ -170,6 +170,82 @@ def update_phishing_approval(simulationID: str, adminUserID: str, approved: bool
     )
     return result.modified_count > 0
 
+def update_simulation_status(simulationID: str, status: str) -> bool:
+    """Update simulation status (DRAFT, ACTIVE, COMPLETED)"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    from datetime import datetime, timezone
+    
+    valid_statuses = ["DRAFT", "ACTIVE", "COMPLETED"]
+    if status not in valid_statuses:
+        raise ValueError(f"Invalid status. Must be one of: {valid_statuses}")
+    
+    update_fields = {
+        "status": status,
+        "updatedAt": datetime.now(timezone.utc).isoformat()
+    }
+    
+    result = db[collectionName].update_one(
+        {"simulationID": simulationID},
+        {"$set": update_fields}
+    )
+    return result.modified_count > 0
+
+def update_simulation_metadata(simulationID: str, metadata: Dict[str, Any]) -> bool:
+    """Update simulation metadata (urgency_level, etc.)"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    from datetime import datetime, timezone
+    
+    update_fields = {
+        "metadata": metadata,
+        "updatedAt": datetime.now(timezone.utc).isoformat()
+    }
+    
+    result = db[collectionName].update_one(
+        {"simulationID": simulationID},
+        {"$set": update_fields}
+    )
+    return result.modified_count > 0
+
+def save_simulation_as_draft(simulationID: str, generated_content: Dict[str, Any], 
+                           target_users: List[str] = None, target_departments: List[str] = None,
+                           urgency_level: str = "medium") -> bool:
+    """Save simulation as draft with generated content and targeting info"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    from datetime import datetime, timezone
+    
+    update_fields = {
+        "status": "DRAFT",
+        "generatedContent": generated_content,
+        "targetUsers": target_users or [],
+        "targetDepartments": target_departments or [],
+        "metadata": {
+            "urgency_level": urgency_level,
+            "sanitized": True,
+            "created_as_draft": True
+        },
+        "generationData.approved": False,
+        "updatedAt": datetime.now(timezone.utc).isoformat()
+    }
+    
+    result = db[collectionName].update_one(
+        {"simulationID": simulationID},
+        {"$set": update_fields}
+    )
+    return result.modified_count > 0
+
+def get_simulations_by_status(organizationID: str, status: str) -> List[Dict[str, Any]]:
+    """Get simulations by status for an organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    
+    return list(db[collectionName].find({
+        "organizationID": organizationID,
+        "status": status
+    }, {"_id": 0}))
+
 def count_phishing_simulations_by_status(organizationID: str) -> Dict[str, int]:
     """Count phishing simulations by approval status for an organization"""
     if db is None:

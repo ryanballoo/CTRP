@@ -23,8 +23,8 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TIMEZONE = 'UTC'
 CELERY_ENABLE_UTC = True
 CELERY_TASK_TRACK_STARTED = True
-CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
-CELERY_TASK_SOFT_TIME_LIMIT = 60  # 1 minute
+CELERY_TASK_TIME_LIMIT = 60 * 60  # 60 minutes  
+CELERY_TASK_SOFT_TIME_LIMIT = 10 * 60  # 10 minutes
 
 # Load .env file
 load_dotenv(BASE_DIR / ".env")
@@ -156,5 +156,14 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = True  # Set to True only for development
+
+# Request timeout settings
+DATA_UPLOAD_MAX_MEMORY_SIZE = None  # Remove upload size limits
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB
+DATA_UPLOAD_MAX_NUMBER_FIELDS = None  # Remove field limit
+
+# Connection and request timeouts
+DEFAULT_TIMEOUT = 300  # 5 minutes for general requests
+LONG_RUNNING_TASK_TIMEOUT = 600  # 10 minutes for ML tasks
 
 

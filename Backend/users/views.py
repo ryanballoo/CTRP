@@ -90,8 +90,14 @@ def login(request):
         user_id = user.get("userID") or str(user.get("_id"))
         user_repo.update_lastLogin(user_id)
 
-        # ✅ Create JWT token
-        token = create_token(user_id=user_id, role=user.get("role"), email=email)
+        # ✅ Create JWT token with organizationID
+        organization_id = user.get("organizationID")
+        token = create_token(
+            user_id=user_id, 
+            role=user.get("role"), 
+            email=email,
+            organizationID=organization_id
+        )
 
         return Response({
             "token": token,
@@ -275,7 +281,12 @@ def admin_signup(request):
             risk_object_id = None
         
         # Generate JWT token for immediate login
-        token = create_token(user_id=user_id, role="SECURITYADMIN")
+        token = create_token(
+            user_id=user_id, 
+            role="SECURITYADMIN", 
+            email=email,
+            organizationID=organization_id
+        )
         
         # Prepare success response
         response_data = {
@@ -621,18 +632,18 @@ def employee_list(request):
     """
     
     # Verify admin permissions
-    if not hasattr(request.user, 'role') or request.user.role != 'SECURITYADMIN':
+    user_data = getattr(request, 'user_ctx', {})
+    user_role = user_data.get('role')
+    
+    if user_role != 'SECURITYADMIN':
         return Response({
             "error": "Insufficient permissions",
             "message": "Only SECURITYADMIN users can access employee data"
         }, status=status.HTTP_403_FORBIDDEN)
-    
+
     try:
         # Get admin's organizationID for filtering
-        admin_user = request.user
-        admin_id = admin_user.user_id
-        
-        # First, get admin's organizationID from user record
+        admin_id = user_data.get('user_id')        # First, get admin's organizationID from user record
         admin_data = user_repo.get_user_by_userID(admin_id)
         if not admin_data:
             return Response({
@@ -700,7 +711,7 @@ def employee_list(request):
                 "status": 1,
                 "accountCreation": 1,
                 "lastLogin": 1,
-                "individualRisk": 1,
+                "risk_score": 1,
                 "organizationID": 1,
                 "createdByAdmin": 1
             }).sort("accountCreation", -1))  # Most recent first
@@ -1213,4 +1224,238 @@ def delete_admin_account(request):
         return Response({
             "error": "Admin account deletion failed",
             "message": "An unexpected error occurred during admin account deletion"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ============================================================================
+# DEPARTMENT AND ORGANIZATION MANAGEMENT ENDPOINTS
+# ============================================================================
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+@csrf_exempt
+def get_departments(request):
+    """
+    Get all departments for the current organization.
+    Returns unique department names from users within the organization.
+    """
+    try:
+        # Get organization ID from JWT token (stored in user_ctx by auth middleware)
+        user_data = getattr(request, 'user_ctx', {})
+        organization_id = user_data.get('organizationID')
+        
+        # If not in user_ctx, try to get it from JWT payload directly
+        if not organization_id:
+            # Get the JWT token and decode it to access organizationID
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ")[1]
+                from utils.jwt_service import decode_token
+                payload = decode_token(token)
+                if payload:
+                    organization_id = payload.get('organizationID')
+        
+        if not organization_id:
+            logger.error("Missing organization ID in JWT token")
+            return Response({
+                "error": "Organization context required",
+                "message": "Valid organization ID not found in token"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Get all users in this organization
+        users_in_org = user_repo.getUsersByOrganization(organization_id)
+        
+        # Extract unique departments
+        departments = set()
+        for user in users_in_org:
+            dept = user.get('department')
+            if dept and dept.strip():
+                departments.add(dept.strip())
+        
+        department_list = sorted(list(departments))
+        
+        logger.info(f"Retrieved {len(department_list)} departments for organization {organization_id}")
+        
+        return Response({
+            "departments": [{"id": dept, "name": dept} for dept in department_list],
+            "organization_id": organization_id,
+            "total_departments": len(department_list)
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error retrieving departments: {e}")
+        return Response({
+            "error": "Failed to retrieve departments",
+            "message": "An error occurred while fetching department list"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+@csrf_exempt
+def get_department_users(request, department_name):
+    """
+    Get all users in a specific department with their risk scores.
+    """
+    try:
+        # Get organization ID from JWT token (stored in user_ctx by auth middleware)
+        user_data = getattr(request, 'user_ctx', {})
+        organization_id = user_data.get('organizationID')
+        
+        # If not in user_ctx, try to get it from JWT payload directly
+        if not organization_id:
+            # Get the JWT token and decode it to access organizationID
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ")[1]
+                from utils.jwt_service import decode_token
+                payload = decode_token(token)
+                if payload:
+                    organization_id = payload.get('organizationID')
+        
+        if not organization_id:
+            return Response({
+                "error": "Organization context required",
+                "message": "Valid organization ID not found in token"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Get users in this department and organization
+        all_users = user_repo.getUsersByOrganization(organization_id)
+        department_users = [
+            user for user in all_users 
+            if user.get('department', '').strip().lower() == department_name.lower().strip()
+        ]
+        
+        # Enhance users with risk score data
+        enhanced_users = []
+        for user in department_users:
+            user_id = user.get('userID')
+            
+            # Get latest risk score for this user
+            risk_score = user.get('risk_score', 0)
+            
+            # Determine risk level based on score
+            if risk_score >= 70:
+                risk_level = 'HIGH'
+            elif risk_score >= 40:
+                risk_level = 'MEDIUM'
+            else:
+                risk_level = 'LOW'
+            
+            enhanced_users.append({
+                "user_id": user_id,
+                "email": user.get('email'),
+                "first_name": user.get('firstName', ''),
+                "last_name": user.get('lastName', ''),
+                "full_name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip(),
+                "department": user.get('department'),
+                "risk_score": risk_score,
+                "risk_level": risk_level,
+                "status": user.get('status', 'ACTIVE'),
+                "last_login": user.get('lastLogin')
+            })
+        
+        # Sort by risk score descending (high risk first)
+        enhanced_users.sort(key=lambda x: x['risk_score'], reverse=True)
+        
+        logger.info(f"Retrieved {len(enhanced_users)} users for department {department_name} in organization {organization_id}")
+        
+        return Response({
+            "users": enhanced_users,
+            "department": department_name,
+            "organization_id": organization_id,
+            "total_users": len(enhanced_users),
+            "risk_summary": {
+                "high_risk": len([u for u in enhanced_users if u['risk_level'] == 'HIGH']),
+                "medium_risk": len([u for u in enhanced_users if u['risk_level'] == 'MEDIUM']),
+                "low_risk": len([u for u in enhanced_users if u['risk_level'] == 'LOW'])
+            }
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error retrieving users for department {department_name}: {e}")
+        return Response({
+            "error": "Failed to retrieve department users",
+            "message": "An error occurred while fetching users for the department"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+@csrf_exempt
+def get_organization_info(request):
+    """
+    Get organization information (name, industry) from the admin user's data.
+    """
+    try:
+        # Get user data from JWT token (stored in user_ctx by auth middleware)
+        user_data = getattr(request, 'user_ctx', {})
+        organization_id = user_data.get('organizationID')
+        user_id = user_data.get('userID') or user_data.get('user_id')
+        
+        # If not in user_ctx, try to get it from JWT payload directly
+        if not organization_id or not user_id:
+            # Get the JWT token and decode it to access organizationID and user_id
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ")[1]
+                from utils.jwt_service import decode_token
+                payload = decode_token(token)
+                if payload:
+                    organization_id = organization_id or payload.get('organizationID')
+                    user_id = user_id or payload.get('user_id')
+        
+        if not organization_id:
+            return Response({
+                "error": "Organization context required",
+                "message": "Valid organization ID not found in token"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Find the admin user who created this organization
+        admin_user = user_repo.getUserByID(user_id)
+        if not admin_user:
+            return Response({
+                "error": "Admin user not found",
+                "message": "Could not find admin user information"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Try to get organization info from survey responses (from admin signup)
+        survey_response = survey_repo.get_survey_by_user(user_id)
+        
+        organization_name = "CyberNest"  # Default name
+        industry = "Technology"  # Default industry
+        
+        if survey_response:
+            organization_name = survey_response.get('organizationName', organization_name)
+            industry = survey_response.get('industry', industry)
+        
+        # Get departments for this organization
+        users_in_org = user_repo.getUsersByOrganization(organization_id)
+        departments = set()
+        for user in users_in_org:
+            dept = user.get('department')
+            if dept and dept.strip():
+                departments.add(dept.strip())
+        
+        department_list = sorted(list(departments))
+        
+        logger.info(f"Retrieved organization info for {organization_id}: {organization_name} ({industry})")
+        
+        return Response({
+            "organization_id": organization_id,
+            "organization_name": organization_name,
+            "industry": industry,
+            "departments": department_list,
+            "created_by": admin_user.get('email'),
+            "total_departments": len(department_list)
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error retrieving organization info: {e}")
+        return Response({
+            "error": "Failed to retrieve organization information",
+            "message": "An error occurred while fetching organization details"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

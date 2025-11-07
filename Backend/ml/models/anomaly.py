@@ -45,8 +45,10 @@ class AnomalyDetector:
         progress_data = progress_repo.get_progress_by_user(user_id)
         
         # Calculate features from database
+        # Use appropriate risk field based on user role
+        risk_value = user.get('individualRisk', 0.0) if user.get('role') == 'SECURITYADMIN' else user.get('risk_score', 0.0)
         features = {
-            'individual_risk': user.get('individualRisk', 0.0),
+            'individual_risk': risk_value,
             'days_since_last_login': self._days_since_last_login(user.get('lastLogin')),
             'account_age_days': self._account_age_days(user.get('accountCreation')),
             'total_risk_assessments': len(risk_scores),

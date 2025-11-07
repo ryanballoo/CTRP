@@ -47,6 +47,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user_ctx = {
             "user_id": payload.get("user_id"),
             "role": payload.get("role"),
+            "organizationID": payload.get("organizationID"),
         }
         print("✅ Auth successful:", request.user_ctx)
         return None

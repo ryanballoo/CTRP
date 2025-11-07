@@ -42,7 +42,7 @@ class EmployeeListSerializer(serializers.Serializer):
     lastLogin = serializers.DateTimeField(read_only=True, allow_null=True)
     
     # Risk information (optional for future use)
-    individualRisk = serializers.FloatField(read_only=True, allow_null=True)
+    risk_score = serializers.FloatField(read_only=True, allow_null=True)
     
     def get_fullName(self, obj):
         """Combine first and last name for display"""

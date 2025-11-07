@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../../common/Modal';
 import phishingService from '../../../services/phishingService';
+import { toast } from 'react-hot-toast';
 import { 
   EnvelopeIcon, 
   SparklesIcon,
   ClockIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
+  CheckIcon,
   UsersIcon,
   Cog6ToothIcon
 } from '@heroicons/react/24/outline';
@@ -25,6 +27,8 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     subject: '',
     body: ''
   });
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isLaunching, setIsLaunching] = useState(false);
 
   // Form data
   const [generationParams, setGenerationParams] = useState({
@@ -45,6 +49,17 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     description: ''
   });
 
+  // Dynamic departments state
+  const [departments, setDepartments] = useState(['All Departments']);
+  
+  // Step 3 targeting state
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [departmentUsers, setDepartmentUsers] = useState([]);
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [userRiskFilter, setUserRiskFilter] = useState('all');
+  const [selectAllUsers, setSelectAllUsers] = useState(false);
+
   // Configuration options
   const industries = [
     { value: 'technology', label: 'Technology & IT' },
@@ -63,24 +78,12 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     { value: 'high', label: 'High Urgency', description: 'Immediate action required', color: 'text-red-400' }
   ];
 
-  const departments = [
-    'All Departments',
-    'Human Resources',
-    'Finance',
-    'Engineering',
-    'Sales',
-    'Marketing',
-    'Operations',
-    'Information Technology',
-    'Legal',
-    'Executive'
-  ];
-
   // Initialize component
   useEffect(() => {
     if (isOpen) {
       checkAPIHealth();
       loadPromptTemplates();
+      loadOrganizationInfo();
     }
   }, [isOpen]);
 
@@ -154,9 +157,335 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     }
   };
 
+  const loadDepartmentsFromAPI = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/users/departments/', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        const departmentsList = data.departments || [];
+        const departmentNames = departmentsList.map(dept => dept.name || dept.id || dept);
+        console.log('PhishingModal: Loaded departments from API:', departmentNames);
+        setDepartments(['All Departments', ...departmentNames]);
+      } else {
+        console.error('PhishingModal: Failed to load departments from API:', response.status);
+        setDepartments(['All Departments']); // Fallback to just All Departments
+      }
+    } catch (error) {
+      console.error('PhishingModal: Error loading departments from API:', error);
+      setDepartments(['All Departments']); // Fallback to just All Departments
+    }
+  };
+
+  const loadOrganizationInfo = async () => {
+    try {
+      const result = await phishingService.getOrganizationInfo();
+      if (result.success && result.data) {
+        const { organization_name, industry, departments: orgDepartments } = result.data;
+        
+        // Auto-fill organization info
+        if (organization_name) {
+          setGenerationParams(prev => ({
+            ...prev,
+            company_name: organization_name
+          }));
+        }
+        
+        // Auto-select industry if it matches one of our options
+        if (industry) {
+          const industryMapping = {
+            'technology': 'technology',
+            'financial': 'finance',
+            'healthcare': 'healthcare',
+            'education': 'education',
+            'retail': 'retail',
+            'manufacturing': 'manufacturing',
+            'government': 'government',
+            'consulting': 'consulting'
+          };
+          
+          const mappedIndustry = industryMapping[industry.toLowerCase()];
+          if (mappedIndustry) {
+            setGenerationParams(prev => ({
+              ...prev,
+              industry: mappedIndustry
+            }));
+          }
+        }
+
+        // Update departments list with organization-specific departments
+        if (orgDepartments && orgDepartments.length > 0) {
+          console.log('PhishingModal: Updating departments with org data:', orgDepartments);
+          setDepartments(['All Departments', ...orgDepartments]);
+        } else {
+          console.log('PhishingModal: No departments found in org response, fetching from API');
+          await loadDepartmentsFromAPI();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load organization info:', error);
+      // Load departments from API as fallback
+      console.log('PhishingModal: Loading departments from API as fallback');
+      await loadDepartmentsFromAPI();
+    }
+  };
+
   // Step navigation
   const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 3));
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
+
+  const handleSaveDraft = async (event) => {
+    // Prevent any form submission or event bubbling
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    
+    console.log('🔵 Save Draft button clicked - starting save operation');
+    
+    // Prevent duplicate saves
+    if (isSavingDraft) {
+      console.log('⏳ Draft save already in progress, ignoring duplicate request');
+      return;
+    }
+    
+    try {
+      // Only set isSavingDraft, NOT isLoading (to avoid affecting Launch button)
+      setIsSavingDraft(true);
+      
+      if (!generationResult) {
+        console.log('❌ No generation result found for draft save');
+        toast.error('No content generated to save as draft');
+        return;
+      }
+
+      console.log('📝 Preparing draft data:', {
+        params: generationParams,
+        launchParams: launchParams,
+        hasContent: !!generationResult
+      });
+
+      // Get the current content - check if user has made edits
+      const hasEdits = editedContent.subject || editedContent.body;
+      const currentContent = hasEdits 
+        ? {
+            ...generationResult,
+            subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+            body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+            content: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+            generated_content: {
+              ...generationResult?.generated_content,
+              subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+              body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || ''
+            }
+          }
+        : generationResult;
+
+      console.log('📝 Using content for draft:', {
+        isEditing: isEditingPreview,
+        hasEditedContent: !!(editedContent.subject && editedContent.body),
+        currentContent
+      });
+
+      // Prepare draft data
+      const draftData = {
+        ...generationParams,
+        generatedContent: currentContent,
+        launchParams: launchParams,
+        status: 'DRAFT',
+        created_at: new Date().toISOString()
+      };
+
+      console.log('📤 Sending draft save request...');
+      
+      const requestPayload = {
+        ...draftData,
+        save_as_draft: true,
+        simulation_id: generationResult.simulation_id // Pass existing simulation ID for updates
+      };
+      
+      console.log('📄 Full request payload:', requestPayload);
+      console.log('📄 Generation result keys:', Object.keys(generationResult || {}));
+      console.log('📄 Current content keys:', Object.keys(currentContent || {}));
+      
+      // Use the same phishing service but with draft flag
+      const result = await phishingService.generatePhishingEmail(requestPayload);
+
+      console.log('📥 Draft save response:', result);
+
+      if (result.success) {
+        console.log('✅ Draft saved successfully');
+        toast.success('Draft saved successfully!');
+        // Auto-close modal after short delay
+        setTimeout(() => {
+          onClose();
+        }, 1500);
+      } else {
+        console.error('❌ Failed to save draft:', result.error);
+        toast.error('Failed to save draft. Please try again.');
+      }
+    } catch (error) {
+      console.error('💥 Error saving draft:', error);
+      toast.error('Error saving draft. Please try again.');
+    } finally {
+      setIsSavingDraft(false);
+      console.log('🔵 Save Draft operation completed');
+    }
+  };
+
+  const handleCancel = () => {
+    // eslint-disable-next-line no-restricted-globals
+    if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+      onClose();
+    }
+  };
+
+  // Step 3 department and user management
+  const loadDepartmentUsersForStep3 = async (departmentName) => {
+    console.log('🔵 Step3: Loading department users for:', departmentName);
+    
+    if (!departmentName) {
+      console.log('📝 Step3: Clearing users - no department selected');
+      setDepartmentUsers([]);
+      return;
+    }
+    
+    if (departmentName === 'All Departments') {
+      console.log('🌐 Step3: Loading all users from all departments');
+      setLoadingUsers(true);
+      try {
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        console.log('🔐 Step3: Using token for All Departments:', token ? 'Token exists' : 'No token found');
+        const response = await fetch('/api/users/employees/', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (!response.ok) {
+          throw new Error(`API response not ok: ${response.status} ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log('🔍 Step3: Raw API response:', data);
+        const allUsers = data.data?.employees || data.employees || [];
+        console.log('🔍 Step3: Extracted users array:', allUsers);
+        if (allUsers.length > 0) {
+          console.log('🔍 Step3: First user sample:', allUsers[0]);
+        }
+        
+        // Transform to match expected format
+        const transformedUsers = allUsers.map(user => ({
+          user_id: user.userID,
+          email: user.email,
+          first_name: user.firstName || '',
+          last_name: user.lastName || '',
+          full_name: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+          department: user.department || 'Unknown',
+          risk_level: (user.risk_score >= 70) ? 'HIGH' : (user.risk_score >= 40) ? 'MEDIUM' : 'LOW',
+          risk_score: user.risk_score || 0
+        }));
+        
+        console.log('👥 Step3: Setting all users:', transformedUsers);
+        console.log('🔍 Step3: Transformed user sample:', transformedUsers[0]);
+        setDepartmentUsers(transformedUsers);
+      } catch (error) {
+        console.error('💥 Step3: Failed to load all users:', error);
+        setDepartmentUsers([]);
+      } finally {
+        setLoadingUsers(false);
+      }
+      return;
+    }
+    
+    setLoadingUsers(true);
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      console.log('🔐 Step3: Using token for department users API:', token ? 'Token exists' : 'No token found');
+      
+      const apiUrl = `/api/users/departments/${encodeURIComponent(departmentName)}/users/`;
+      console.log('📡 Step3: Calling API:', apiUrl);
+      
+      const response = await fetch(apiUrl, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      console.log('📥 Step3: Department users API response status:', response.status);
+      console.log('📥 Step3: Department users API response headers:', response.headers);
+      
+      if (!response.ok) {
+        throw new Error(`API response not ok: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('📊 Step3: Department users API data:', data);
+      
+      const users = data.users || [];
+      console.log('👥 Step3: Setting department users:', users);
+      console.log('📈 Step3: Number of users found:', users.length);
+      
+      setDepartmentUsers(users);
+    } catch (error) {
+      console.error('💥 Step3: Failed to load department users:', error);
+      console.error('💥 Step3: Error details:', {
+        message: error.message,
+        stack: error.stack
+      });
+      setDepartmentUsers([]);
+    } finally {
+      setLoadingUsers(false);
+      console.log('🔵 Step3: Department users loading completed');
+    }
+  };
+
+  const handleDepartmentChangeStep3 = (departmentName) => {
+    setSelectedDepartment(departmentName);
+    setSelectedUsers([]); // Reset selected users
+    setSelectAllUsers(false);
+    loadDepartmentUsersForStep3(departmentName);
+    
+    // Update launch params
+    setLaunchParams(prev => ({
+      ...prev,
+      targetGroups: departmentName ? [departmentName] : ['All Departments']
+    }));
+  };
+
+  const handleUserSelectionStep3 = (userId, selected) => {
+    setSelectedUsers(prev => 
+      selected 
+        ? [...prev, userId]
+        : prev.filter(id => id !== userId)
+    );
+  };
+
+  const getFilteredUsersStep3 = () => {
+    console.log('🔍 Filtering users - Current filter:', userRiskFilter);
+    console.log('🔍 Department users array:', departmentUsers);
+    console.log('🔍 Department users count:', departmentUsers.length);
+    if (departmentUsers.length > 0) {
+      console.log('🔍 Sample user data:', departmentUsers[0]);
+    }
+    
+    if (userRiskFilter === 'all') return departmentUsers;
+    
+    const filtered = departmentUsers.filter(user => user.risk_level.toLowerCase() === userRiskFilter.toLowerCase());
+    console.log('🔍 Filtered users:', filtered);
+    console.log('🔍 Filtered count:', filtered.length);
+    
+    return filtered;
+  };
+
+  const handleSelectAllUsersStep3 = (selectAll) => {
+    setSelectAllUsers(selectAll);
+    if (selectAll) {
+      const filteredUsers = getFilteredUsersStep3();
+      setSelectedUsers(filteredUsers.map(user => user.user_id));
+    } else {
+      setSelectedUsers([]);
+    }
+  };
 
   // Form handlers
   const handleGenerationParamChange = (field, value) => {
@@ -216,16 +545,17 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
       
       if (result.success) {
         // Notify parent component of successful save
+        toast.success('Email saved successfully!');
         if (onLaunch) {
           onLaunch(generationResult); // Pass the original generation result to refresh the list
         }
         onClose();
       } else {
-        alert(`Failed to save email: ${result.message || 'Unknown error'}`);
+        toast.error(`Failed to save email: ${result.message || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Error saving email:', error);
-      alert('Failed to save email');
+      toast.error('Failed to save email');
     } finally {
       setIsLoading(false);
     }
@@ -234,7 +564,7 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
   // Main actions
   const handleGenerateEmail = async () => {
     if (!apiHealthy) {
-      alert('Phishing API is not available. Please check system status.');
+      toast.error('Phishing API is not available. Please check system status.');
       return;
     }
 
@@ -245,25 +575,41 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
       if (result.success) {
         console.log('Generation result:', result.data); // Debug log
         setGenerationResult(result.data);
+        toast.success('Phishing email generated successfully!');
         nextStep();
       } else {
-        alert(`Generation failed: ${result.error?.detail || result.message}`);
+        toast.error(`Generation failed: ${result.error?.detail || result.message || 'Please try again'}`);
       }
     } catch (error) {
       console.error('Generation error:', error);
-      alert('Failed to generate phishing email. Please try again.');
+      toast.error('Failed to generate phishing email. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleLaunchSimulation = async () => {
+  const handleLaunchSimulation = async (event) => {
+    // Prevent any form submission or event bubbling
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    
+    console.log('🚀 Launch Simulation button clicked - starting launch operation');
+    
     if (!generationResult) {
-      alert('No email generated to launch');
+      console.log('❌ No generation result found for launch');
+      toast.error('No email generated to launch');
       return;
     }
 
-    setIsLoading(true);
+    console.log('🎯 Preparing launch data:', {
+      simulationId: generationResult.simulation_id,
+      launchParams: launchParams,
+      hasContent: !!generationResult
+    });
+
+    setIsLaunching(true);
     try {
       const launchData = {
         simulationId: generationResult.simulation_id,
@@ -273,19 +619,27 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
           : null
       };
 
+      console.log('📤 Sending launch request:', launchData);
+      
       const result = await phishingService.launchSimulation(launchData);
       
+      console.log('📥 Launch response:', result);
+      
       if (result.success) {
+        console.log('✅ Simulation launched successfully');
+        toast.success('Simulation launched successfully!');
         onLaunch && onLaunch(result.data);
         handleClose();
       } else {
-        alert(`Launch failed: ${result.error?.detail || result.message}`);
+        console.error('❌ Launch failed:', result.error);
+        toast.error(`Launch failed: ${result.error?.detail || result.message || 'Please try again'}`);
       }
     } catch (error) {
-      console.error('Launch error:', error);
-      alert('Failed to launch simulation. Please try again.');
+      console.error('💥 Launch error:', error);
+      toast.error('Failed to launch simulation. Please try again.');
     } finally {
-      setIsLoading(false);
+      setIsLaunching(false);
+      console.log('🚀 Launch Simulation operation completed');
     }
   };
 
@@ -422,36 +776,32 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
         </div>
       )}
 
-      {/* Industry Context */}
+      {/* Industry Context - Auto-filled from organization */}
       <div>
         <label className="block text-sm font-medium text-gray-300 mb-3">
           Industry Context
+          <span className="text-xs text-blue-400 ml-2">(From organization profile)</span>
         </label>
-        <select
-          value={generationParams.industry}
-          onChange={(e) => handleGenerationParamChange('industry', e.target.value)}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          {industries.map(industry => (
-            <option key={industry.value} value={industry.value}>
-              {industry.label}
-            </option>
-          ))}
-        </select>
+        <div className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-gray-300">
+          {industries.find(ind => ind.value === generationParams.industry)?.label || 'Technology & IT'}
+        </div>
+        <p className="text-xs text-gray-400 mt-1">
+          Industry context is automatically set from your organization profile.
+        </p>
       </div>
 
-      {/* Company Name */}
+      {/* Company Name - Auto-filled from organization */}
       <div>
         <label className="block text-sm font-medium text-gray-300 mb-3">
           Target Company Name
+          <span className="text-xs text-blue-400 ml-2">(From organization profile)</span>
         </label>
-        <input
-          type="text"
-          value={generationParams.company_name}
-          onChange={(e) => handleGenerationParamChange('company_name', e.target.value)}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Company name for context"
-        />
+        <div className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-gray-300">
+          {generationParams.company_name || 'Loading organization name...'}
+        </div>
+        <p className="text-xs text-gray-400 mt-1">
+          Company name is automatically set from your organization profile.
+        </p>
       </div>
 
       {/* Urgency Level */}
@@ -567,13 +917,13 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
                 <div>
                   <label className="text-xs text-gray-400">Safety Report:</label>
                   <p className={`text-sm p-2 rounded ${
-                    generationResult.sanitization_report.risk_level === 'LOW' 
+                    generationResult.sanitization_report.urgency_level === 'LOW' 
                       ? 'text-green-400 bg-green-500 bg-opacity-10'
-                      : generationResult.sanitization_report.risk_level === 'MEDIUM'
+                      : generationResult.sanitization_report.urgency_level === 'MEDIUM'
                       ? 'text-yellow-400 bg-yellow-500 bg-opacity-10'
                       : 'text-red-400 bg-red-500 bg-opacity-10'
                   }`}>
-                    Risk Level: {generationResult.sanitization_report.risk_level}
+                    Urgency Level: {generationResult.sanitization_report.urgency_level}
                     {generationResult.sanitization_report.changes_made?.length > 0 && (
                       <span className="block text-xs mt-1">
                         {generationResult.sanitization_report.changes_made.length} safety modifications applied
@@ -629,23 +979,131 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
 
   const renderStep3 = () => (
     <div className="space-y-6">
-      {/* Target Selection */}
-      <div>
+      {/* Enhanced Target Selection */}
+      <div className="space-y-4">
         <label className="block text-sm font-medium text-gray-300 mb-3">
           <UsersIcon className="w-4 h-4 inline mr-2" />
-          Target Groups
+          Target Selection
         </label>
-        <select
-          value={launchParams.targetGroups[0]}
-          onChange={(e) => handleLaunchParamChange('targetGroups', [e.target.value])}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          {departments.map(dept => (
-            <option key={dept} value={dept}>
-              {dept === 'All Departments' ? '🌐 ' + dept : dept}
-            </option>
-          ))}
-        </select>
+
+        {/* Department Selection */}
+        <div>
+          <label className="block text-sm font-medium text-gray-400 mb-2">
+            Department
+          </label>
+          <select
+            value={selectedDepartment}
+            onChange={(e) => handleDepartmentChangeStep3(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select a department...</option>
+            {departments.map(dept => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Individual User Selection */}
+        {selectedDepartment && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-400">
+                {selectedDepartment === 'All Departments' 
+                  ? 'Select Target Users (All Departments)' 
+                  : `Select Target Users from ${selectedDepartment}`
+                }
+              </label>
+              {departmentUsers.length > 0 && (
+                <div className="flex items-center space-x-4">
+                  {/* Risk Filter */}
+                  <select
+                    value={userRiskFilter}
+                    onChange={(e) => setUserRiskFilter(e.target.value)}
+                    className="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-sm text-white"
+                  >
+                    <option value="all">All Risk Levels</option>
+                    <option value="high">High Risk Only</option>
+                    <option value="medium">Medium Risk Only</option>
+                    <option value="low">Low Risk Only</option>
+                  </select>
+                  
+                  {/* Select All */}
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectAllUsers}
+                      onChange={(e) => handleSelectAllUsersStep3(e.target.checked)}
+                      className="text-blue-500"
+                    />
+                    <span className="text-sm text-gray-400">Select All</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {loadingUsers ? (
+              <div className="text-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent mx-auto mb-2"></div>
+                <p className="text-gray-400 text-sm">Loading users...</p>
+              </div>
+            ) : (
+              <div className="max-h-48 overflow-y-auto space-y-2 bg-gray-800 rounded-lg p-3">
+                {getFilteredUsersStep3().map(user => (
+                  <label
+                    key={user.user_id}
+                    className="flex items-center justify-between p-2 bg-gray-700 rounded border border-gray-600 cursor-pointer hover:bg-gray-650"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedUsers.includes(user.user_id)}
+                        onChange={(e) => handleUserSelectionStep3(user.user_id, e.target.checked)}
+                        className="text-blue-500"
+                      />
+                      <div>
+                        <div className="text-white text-sm">{user.full_name}</div>
+                        <div className="text-gray-400 text-xs">{user.email}</div>
+                        {selectedDepartment === 'All Departments' && (
+                          <div className="text-blue-400 text-xs">{user.department}</div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${
+                        user.risk_level === 'HIGH' ? 'bg-red-600 text-white' :
+                        user.risk_level === 'MEDIUM' ? 'bg-yellow-600 text-white' :
+                        'bg-green-600 text-white'
+                      }`}>
+                        {user.risk_level}
+                      </span>
+                      <span className="text-gray-400 text-xs">
+                        {Math.round(user.risk_score)}%
+                      </span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {getFilteredUsersStep3().length === 0 && !loadingUsers && (
+              <div className="text-center py-4 text-gray-400">
+                No users found in this department with selected risk filter
+              </div>
+            )}
+
+            {/* Selected Count */}
+            {selectedUsers.length > 0 && (
+              <div className="mt-2 p-2 bg-blue-900/50 border border-blue-700 rounded">
+                <p className="text-blue-300 text-sm">
+                  <CheckIcon className="w-4 h-4 inline mr-1" />
+                  {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected for simulation
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Schedule Type */}
@@ -728,21 +1186,46 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
         >
           ← Back to Preview
         </button>
-        <button
-          type="button"
-          onClick={handleLaunchSimulation}
-          disabled={isLoading}
-          className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isLoading ? (
-            <div className="flex items-center space-x-2">
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              <span>Launching...</span>
-            </div>
-          ) : (
-            'Launch Simulation'
-          )}
-        </button>
+        
+        <div className="flex space-x-3">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="px-4 py-2 text-gray-400 hover:text-white border border-gray-600 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={(e) => handleSaveDraft(e)}
+            disabled={isSavingDraft || !generationResult}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSavingDraft ? (
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Saving...</span>
+              </div>
+            ) : (
+              'Save Draft'
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => handleLaunchSimulation(e)}
+            disabled={isLaunching || isSavingDraft}
+            className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLaunching ? (
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Launching...</span>
+              </div>
+            ) : (
+              'Launch Simulation'
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );
