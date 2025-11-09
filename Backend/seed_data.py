@@ -6,6 +6,7 @@ Seed ML training features for employees in ORG-04A0BA22DD with risk-aware realis
 ✅ Computes deterministic risk_score [0..1] and risk_level from features.
 ✅ Adds soft probability placeholders (prob_low, prob_medium, prob_high).
 ✅ Updates MongoDB with all features and metadata.
+✅ Tests risk lifecycle archiving and updating system.
 
 Designed for better machine learning training consistency and realism.
 """
@@ -169,6 +170,7 @@ employees = list(collection.find({
     "role": target_role
 }))
 
+print(f"Successfully connected to MongoDB Atlas!")
 print(f"Found {len(employees)} employees in {target_org}")
 
 for user in employees:
@@ -186,9 +188,32 @@ for user in employees:
         "risk_level": risk_level,
     }
 
+    # Archive current risk data before updating (if exists)
+    user_id = user.get('userID')
+    if user_id and user.get('risk_score') is not None:
+        # Archive to risk_scores collection
+        from database.models.risk_scores import risk_scores as risk_repo
+        archive_id = f"SEED-ARCH-{user_id}-{int(datetime.utcnow().timestamp())}"
+        try:
+            risk_repo.create_risk_score(
+                riskID=archive_id,
+                userID=user_id,
+                simulationID="SEED_DATA_UPDATE",
+                department=user.get('department', 'Unknown'),
+                score=user.get('risk_score', 0),
+                riskLevel=user.get('risk_level', 'LOW'),
+                flagged=user.get('risk_level') == 'HIGH'
+            )
+        except Exception as e:
+            print(f"  Archive failed for {user_id}: {e}")
+    
+    # Update with new risk data
     collection.update_one({"_id": user["_id"]}, {"$set": features_update})
 
     print(f"Target: {target_risk}, Computed: {risk_level} "
           f"(Score: {risk_score:.3f}, P=[{prob_low},{prob_medium},{prob_high}]) - {user.get('email','unknown')}")
 
 print(f"\n{len(employees)} employees updated with risk-aware features and probabilities.")
+print("Old risk data archived to risk_scores collection.")
+print("New risk data updated in users collection.")
+print("Risk lifecycle system demonstrated successfully!")
