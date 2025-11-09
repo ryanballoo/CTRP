@@ -16,7 +16,7 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 			setFeedback("Correct! Phishing emails often create urgency to trick you. ");
 		} else { setFeedback ("Not quite - phishing emails often create a sense of urgency."); }
 
-		/give user 1.5 seconds to see feedback before moving to the next slide/
+		//give user 1.5 seconds to see feedback before moving to the next slide
         setTimeout(() => {
         onSubmit(isCorrect); 
         }, 1500);
