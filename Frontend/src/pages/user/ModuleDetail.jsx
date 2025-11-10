@@ -9,7 +9,7 @@ import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlan
 import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
 import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
-
+import RichTextLesson from "../../components/user/trainingmodcomponents/RichTextLesson";
 //training module 2 imports
 import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
 import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
@@ -262,16 +262,55 @@ const ModuleDetail = () => {
             )}
 
             {currentView === 'lesson' && (
-              <LessonView
-                lesson={module.lessons[currentLessonIndex]}
-                lessonIndex={currentLessonIndex}
-                totalLessons={module.lessons.length}
-                isCompleted={completedLessons.includes(module.lessons[currentLessonIndex]?.id)}
+              <div className="space-y-6">
+  {module.lessons.map((lesson, idx) => {
+    const isActive = currentLessonIndex === idx;
+    const isCompleted = progress.lessonsCompleted?.includes(lesson.id);
+
+    return (
+      <div
+        key={lesson.id}
+        className={`rounded-lg border p-6 transition-colors ${
+          isCompleted
+            ? 'bg-green-900/20 border-green-600'
+            : isActive
+            ? 'bg-blue-900/20 border-blue-600'
+            : 'bg-gray-800 border-gray-700'
+        }`}
+      >
+        <div
+          className="cursor-pointer flex justify-between items-center"
+          onClick={() => {
+            if (!isCompleted) completeLesson(lesson.id);
+            setCurrentLessonIndex(idx);
+          }}
+        >
+          <div>
+            <h4 className="font-semibold text-lg">{idx + 1}. {lesson.title}</h4>
+            <p className="text-sm text-gray-400">{lesson.duration} minutes</p>
+          </div>
+          <span className="text-sm font-medium">
+            {isCompleted ? 'Completed' : isActive ? 'Reading...' : 'Click to read'}
+          </span>
+        </div>
+
+        {isActive && (
+          <div className="mt-6 pt-6 border-t border-gray-700">
+            <div className="prose prose-invert max-w-none mb-6">
+              <RichTextLesson
+                lesson={lesson}
                 onNext={navigateToNextLesson}
-                onPrevious={navigateToPreviousLesson}
-                colorTheme={colorTheme}
+                showButton={idx < module.lessons.length - 1}
               />
-            )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  })}
+</div>
+
+)}
 
             {currentView === 'quiz' && (
               <QuizView
