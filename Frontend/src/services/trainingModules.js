@@ -152,6 +152,30 @@ const MOCK_MODULES = [
      category: "Email Security",
      color: "purple",
 
+     lessons: [
+    {
+      id: 1,
+      title: "What is Phishing?",
+      type: "markdown",
+      file: "lessons-context/lesson-1-what-is-phishing.js",
+      duration: 4
+    },
+    {
+      id: 2,
+      title: "Common Phishing Tactics",
+      type: "markdown",
+      file: "lessons-context/lesson-2-common-tactics.js",
+      duration: 3
+    },
+    {
+      id: 3,
+      title: "How to Spot Phishing Emails",
+      type: "markdown",
+      file: "lessons-context/lesson-3-spotting-phishing.js",
+      duration: 3
+    }
+  ],
+
      slideFlow: [
        {
          id: 1,
@@ -187,15 +211,6 @@ const MOCK_MODULES = [
        }
      ],
      
-     lessons: [
-       {
-         id: 1,
-         title: "Phishing Basics Refresher",
-         content: "This module tests your ability to recognize phishing signs and patterns through short interactive tasks.",
-         type: "text",
-         duration: 2
-       }
-     ],
     
      quiz: {
        questions: [
