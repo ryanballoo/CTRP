@@ -10,11 +10,17 @@ import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
 import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
 import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
 import RichTextLesson from "../../components/user/trainingmodcomponents/RichTextLesson";
-//training module 2 imports
+//training module 2 imports - Social Engineering Awareness module
 import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
 import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
 import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
 import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
+//training module 3 imports - Password module
+import PasswordIntroSlide from "../../components/user/trainingmodcomponents/PasswordIntroSlide";
+import PasswordQuizSlide from "../../components/user/trainingmodcomponents/PasswordQuizSlide";
+import PasswordFillBlankSlide from "../../components/user/trainingmodcomponents/PasswordFillBlankSlide";
+import PasswordScenarioSlide from "../../components/user/trainingmodcomponents/PasswordScenarioSlide";
+import PasswordResultScreen from "../../components/user/trainingmodcomponents/PasswordResultScreen";
 
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
@@ -420,6 +426,40 @@ const ModuleDetail = () => {
                         total={totalSlides || module.slideFlow?.length - 2}
                         onRestart={handleRestartSlides}
                         onNext={handleRestartSlides}
+                      />
+                  );
+
+                case "password-intro":
+                  return <PasswordIntroSlide onNext={() => setCurrentSlide(currentSlide + 1)} />;
+
+                case "password-quiz":
+                  return (
+                      <PasswordQuizSlide
+                      question={currentSlideData.question}
+                      options={currentSlideData.options}
+                      correctAnswer={currentSlideData.correctAnswer}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+                case "password-fillblank":
+                  return (
+                      <PasswordFillBlankSlide
+                      question={currentSlideData.question}
+                      correctAnswer={currentSlideData.correctAnswer}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+                case "password-scenario":
+                  return <PasswordScenarioSlide onSubmit={(isCorrect) => handleNextSlide(isCorrect)} />;
+
+                case "password-result":
+                  return (
+                      <PasswordResultScreen
+                      score={score}
+                      total={totalSlides || module.slideFlow?.length - 2}
+                      onRestart={handleRestartSlides}
                       />
                   );
 

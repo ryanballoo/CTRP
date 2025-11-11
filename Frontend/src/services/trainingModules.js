@@ -313,6 +313,91 @@ const MOCK_MODULES = [
           ]
       }
 
+  },
+
+  {
+      id: 6,
+      title: "Password Security & Authentication",
+      description: "Learn best practices for creating and managing secure passwords, and understand authentication risks.",
+      estimatedTime: 10,
+      difficulty: "Intermediate",
+      category: "Account Security",
+      color: "teal",
+
+      lessons: [
+          {
+            id: 1,
+            title: "Why Strong Passwords Matter",
+            content: "Weak passwords are one of the most common causes of data breaches.",
+            type: "text",
+            duration: 3
+          },
+
+          {
+            id: 2,
+            title: "Authentication & MFA",
+            content: "MFA adds an extra layer of security using two or more verification factors.",
+            type: "text",
+            duration: 3
+          }
+      ],
+
+      slideFlow: [
+          { id: 1, type: "password-intro" },
+          {
+            id: 2,
+            type: "password-quiz",
+            question: "Which of these is an example of a strong password?",
+            options: [
+            "Password123",
+            "P@ssw0rd!",
+            "c@tlover2023",
+            "T!m3_4_S3cur!ty!"
+            ],
+            correctAnswer: 3
+          },
+          {
+            id: 3,
+            type: "password-fillblank",
+            question: "Passwords that include numbers and ______ are stronger.",
+            correctAnswer: "symbols"
+            },
+          { id: 4, type: "password-scenario" },
+          { id: 5, type: "password-result" }
+      ],
+
+      quiz: {
+          questions: [
+              {
+                id: 1,
+                question: "Why should you avoid using the same password across sites?",
+                options: [
+                "It's inconvenient",
+                "It increases risk if one site is hacked",
+                "Websites may block you",
+                "It slows logins"
+                ],
+                correctAnswer: 1
+              },
+              {
+                id: 2,
+                question: "Which of these improves password security?",
+                options: [
+                "Adding MFA",
+                "Using short passwords",
+                "Sharing credentials",
+                "Writing passwords down"
+                ],
+                correctAnswer: 0
+              },
+              {
+                id: 3,
+                question: "What is the recommended minimum password length?",
+                options: ["6", "8", "12", "4"],
+                correctAnswer: 2
+              }
+          ]
+      }
   }
 ];
 
