@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Modal from '../../common/Modal';
 import phishingService from '../../../services/phishingService';
 import { toast } from 'react-hot-toast';
@@ -77,15 +77,6 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     { value: 'medium', label: 'Medium Urgency', description: 'Moderate pressure, time-sensitive', color: 'text-yellow-400' },
     { value: 'high', label: 'High Urgency', description: 'Immediate action required', color: 'text-red-400' }
   ];
-
-  // Initialize component
-  useEffect(() => {
-    if (isOpen) {
-      checkAPIHealth();
-      loadPromptTemplates();
-      loadOrganizationInfo();
-    }
-  }, [isOpen]);
 
   const checkAPIHealth = async () => {
     const result = await phishingService.testConnection();
@@ -180,7 +171,7 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
     }
   };
 
-  const loadOrganizationInfo = async () => {
+  const loadOrganizationInfo = useCallback(async () => {
     try {
       const result = await phishingService.getOrganizationInfo();
       if (result.success && result.data) {
@@ -231,15 +222,24 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
       console.log('PhishingModal: Loading departments from API as fallback');
       await loadDepartmentsFromAPI();
     }
-  };
+  }, []); // Empty dependency array since this function doesn't depend on any props or state
+
+  // Initialize component
+  useEffect(() => {
+    if (isOpen) {
+      checkAPIHealth();
+      loadPromptTemplates();
+      loadOrganizationInfo();
+    }
+  }, [isOpen, loadOrganizationInfo]);
 
   // Step navigation
   const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 3));
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
-  const handleSaveDraft = async (event) => {
+  const handleSaveDraft = async (event, customMessage = null) => {
     // Prevent any form submission or event bubbling
-    if (event) {
+    if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -317,8 +317,9 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
       console.log('📥 Draft save response:', result);
 
       if (result.success) {
-        console.log('✅ Draft saved successfully');
-        toast.success('Draft saved successfully!');
+        console.log('✅ Content saved successfully');
+        const message = customMessage || 'Draft saved successfully!';
+        toast.success(message);
         // Auto-close modal after short delay
         setTimeout(() => {
           onClose();
@@ -621,7 +622,81 @@ const PhishingGenerationModal = ({ isOpen, onClose, onLaunch }) => {
 
       console.log('📤 Sending launch request:', launchData);
       
-      const result = await phishingService.launchSimulation(launchData);
+      // Check if user made edits
+      const hasEdits = editedContent.subject || editedContent.body;
+      
+      // Save edited content first if user made changes
+      if (hasEdits) {
+        console.log('💾 Saving edited content first...');
+        await handleSaveDraft(null, 'Email content updated!'); // Save the edits with custom message
+        console.log('✅ Edits saved');
+      }
+      
+      // Then approve the phishing email (this will preserve content but mark as approved)
+      console.log('🔑 Approving simulation...');
+      const approvalResult = await phishingService.approvePhishingEmail(generationResult.simulation_id);
+      
+      if (!approvalResult.success) {
+        console.error('❌ Failed to approve simulation:', approvalResult.error);
+        toast.error(`Failed to approve simulation: ${approvalResult.error?.detail || approvalResult.message || 'Please try again'}`);
+        return;
+      }
+      
+      console.log('✅ Simulation approved successfully, proceeding with launch...');
+      
+      // Update the generation result with edits for VPS integration
+      if (hasEdits) {
+        const updatedContent = {
+          subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+          body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+          content: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+          generated_content: {
+            ...generationResult?.generated_content,
+            subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+            body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || ''
+          }
+        };
+        
+        // Update the generation result with edits for launch
+        Object.assign(generationResult, updatedContent);
+        console.log('📧 Using edited content for VPS launch');
+      }
+      
+      // Prepare selected users data for VPS integration
+      const selectedUsersData = departmentUsers.filter(user => 
+        selectedUsers.includes(user.user_id)
+      );
+      
+      console.log('👥 Selected users for VPS campaign:', selectedUsersData.length, 'users');
+      
+      // Enhanced launch params with VPS integration data
+      const vpsLaunchParams = {
+        ...launchData,
+        selectedUsersData: selectedUsersData,
+        targetUsers: selectedUsers // Keep both formats for compatibility
+      };
+      
+      // Prepare email content - use edited version if available
+      const emailContentForLaunch = hasEdits ? {
+        ...generationResult,
+        subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+        body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+        content: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || '',
+        generated_content: {
+          ...generationResult?.generated_content,
+          subject: editedContent.subject || generationResult?.subject || generationResult?.generated_content?.subject || '',
+          body: editedContent.body || generationResult?.body || generationResult?.content || generationResult?.generated_content?.body || ''
+        }
+      } : generationResult;
+      
+      console.log('📧 Using email content for launch:', {
+        hasEdits: hasEdits,
+        subject: emailContentForLaunch.generated_content?.subject || emailContentForLaunch.subject,
+        bodyLength: (emailContentForLaunch.generated_content?.body || emailContentForLaunch.body || '').length
+      });
+      
+      // Pass both parameters to trigger VPS integration
+      const result = await phishingService.launchSimulation(vpsLaunchParams, emailContentForLaunch);
       
       console.log('📥 Launch response:', result);
       
