@@ -440,6 +440,28 @@ class PhishingSimulationService {
       };
     }
   }
+
+  /**
+   * Delete a phishing simulation (admin only)
+   * @param {string} simulationId - ID of the simulation to delete
+   */
+  async deleteSimulation(simulationId) {
+    try {
+      const response = await api.delete(`/api/simulations/${simulationId}/delete/`);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data?.message || 'Simulation deleted successfully'
+      };
+    } catch (error) {
+      console.error('Failed to delete simulation:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: error.response?.data?.message || 'Failed to delete simulation'
+      };
+    }
+  }
 }
 
 // Export singleton instance
