@@ -359,7 +359,7 @@ const MOCK_MODULES = [
           {
             id: 3,
             type: "password-fillblank",
-            question: "Passwords that include numbers and ______ are stronger.",
+            question: "Passwords that include numbers, letters and ______ are stronger.",
             correctAnswer: "symbols"
             },
           { id: 4, type: "password-scenario" },
