@@ -91,15 +91,37 @@ const PhishingManagement = () => {
     try {
       setLoading(true);
       
+      // Get email content for VPS integration
+      const emailResult = await phishingService.getPhishingEmail(launchingSimulation?.simulation_id);
+      
       // Use the launch data from the modal
       const launchParams = {
         simulationId: launchingSimulation?.simulation_id,
         ...launchData
       };
       
-      const result = await phishingService.launchSimulation(launchParams);
+      // Pass email content for Phase 6 VPS integration
+      const simulationData = emailResult.success ? emailResult.data : launchingSimulation;
+      
+      const result = await phishingService.launchSimulation(launchParams, simulationData);
       if (result.success) {
-        toast.success('Simulation launched successfully!');
+        // Enhanced success message for VPS campaigns
+        const successMessage = result.vps_campaign_id 
+          ? `Campaign sent successfully! Campaign ID: ${result.vps_campaign_id}, Recipients: ${result.recipients_sent}`
+          : 'Simulation launched successfully!';
+          
+        toast.success(successMessage);
+        
+        // Log VPS analytics if available
+        if (result.vps_request_id) {
+          console.log('VPS Campaign Analytics:', {
+            campaign_id: result.vps_campaign_id,
+            request_id: result.vps_request_id,
+            recipients_sent: result.recipients_sent,
+            analytics: result.analytics
+          });
+        }
+        
         loadPhishingEmails(); // Refresh the list
         setShowLaunchModal(false);
         setLaunchingSimulation(null);
