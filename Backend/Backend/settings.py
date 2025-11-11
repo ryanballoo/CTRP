@@ -2,7 +2,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
-load_dotenv(os.path.join(os.path.dirname(__file__), 'Security_Tools', '.env'))
+# Load environment variables from the correct location
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', 'middleware', '.env'))
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -41,6 +42,12 @@ MONGO_DB_NAME = os.getenv("MONGO_DB_NAME")
 
 # Optional flags
 ENABLE_LOGGING = os.getenv("ENABLE_LOGGING", "false").lower() == "true"
+
+# Phase 6: VPS Email Service Configuration
+VPS_MAILER_URL = os.getenv("VPS_MAILER_URL", "https://security.cybernest-security.online/send-campaign")
+VPS_API_KEY = os.getenv("VPS_API_KEY", "")
+VPS_TIMEOUT = int(os.getenv("VPS_TIMEOUT", "30"))
+VPS_RETRY_ATTEMPTS = int(os.getenv("VPS_RETRY_ATTEMPTS", "3"))
 
 # At the bottom or near other core Django settings
 ROOT_URLCONF = "Backend.urls"
