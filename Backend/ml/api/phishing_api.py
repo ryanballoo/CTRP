@@ -622,3 +622,55 @@ def launch_phishing_simulation(request, simulation_id):
             "success": False,
             "error": f"Failed to launch simulation: {str(e)}"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+@csrf_exempt
+def get_phishing_statistics(request):
+    """
+    Get phishing email statistics
+    
+    GET /api/ml/phishing/statistics
+    
+    Returns:
+    {
+        "success": true,
+        "statistics": {
+            "total": 10,
+            "pending_approval": 2,
+            "approved": 3,
+            "sent": 5
+        }
+    }
+    """
+    try:
+        # Validate user role
+        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+            return Response({
+                "success": False,
+                "error": "Access denied - SECURITYADMIN or ADMIN role required"
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        organization_id = getattr(request.user, 'organizationID', None)
+        if not organization_id:
+            return Response({
+                "success": False,
+                "error": "Organization ID not found"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Get statistics
+        result = phishing_service.get_phishing_statistics(organization_id)
+        
+        if result.get('success'):
+            return Response(result, status=status.HTTP_200_OK)
+        else:
+            return Response(result, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
+    except Exception as e:
+        logger.error(f"Error retrieving phishing statistics: {str(e)}")
+        return Response({
+            "success": False,
+            "error": f"Failed to retrieve statistics: {str(e)}"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
