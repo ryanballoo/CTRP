@@ -1,19 +1,50 @@
+# Backend/Security_Tools/keycloak_config.py
+
 import os
-from dotenv import load_dotenv
-from keycloak import KeycloakOpenID
+from keycloak import KeycloakOpenID, KeycloakAdmin
 
-# Load environment variables
-load_dotenv()
+# ========== EXISTING CODE (keep this) ==========
+KEYCLOAK_SERVER_URL = "http://localhost:8080"
+KEYCLOAK_REALM = "CTRP-realm"
+KEYCLOAK_CLIENT_ID = "ctrp-backend"
+KEYCLOAK_CLIENT_SECRET_KEY = "qaVK2QaUo3l3o969BuFkU4zGD3qpYoUY"
 
-KEYCLOAK_SERVER_URL = os.getenv("KEYCLOAK_SERVER_URL", "http://localhost:8080/")
-KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "CTRP-realm")
-KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "ctrp-backend")
-KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "YOUR_CLIENT_SECRET")
-
-# Initialize the Keycloak client
 keycloak_openid = KeycloakOpenID(
-    server_url=KEYCLOAK_SERVER_URL,  # <-- just the base URL
+    server_url=KEYCLOAK_SERVER_URL,
     client_id=KEYCLOAK_CLIENT_ID,
     realm_name=KEYCLOAK_REALM,
-    client_secret_key=KEYCLOAK_CLIENT_SECRET,
+    client_secret_key=KEYCLOAK_CLIENT_SECRET_KEY,
 )
+
+# ========== NEW CODE (add this) ==========
+keycloak_admin = KeycloakAdmin(
+    server_url=KEYCLOAK_SERVER_URL,
+    username="cybernest-admin",
+    password="cybernest123",
+    realm_name=KEYCLOAK_REALM,
+    verify=True
+)
+
+def create_user_in_keycloak(email, password):
+    """
+    Create a user in Keycloak with TOTP (MFA) requirement.
+    Returns Keycloak user_id on success, None on failure.
+    """
+    try:
+        user_id = keycloak_admin.create_user({
+            "email": email,
+            "username": email,  # Using email as username
+            "enabled": True,
+            "emailVerified": False,  # Set to True if you don't want email verification
+            "credentials": [{
+                "type": "password",
+                "value": password,
+                "temporary": False
+            }],
+            "requiredActions": ["CONFIGURE_TOTP"]  # Forces user to set up TOTP on first login
+        })
+        print(f"✅ Created Keycloak user: {email} (ID: {user_id})")
+        return user_id
+    except Exception as e:
+        print(f"❌ Failed to create Keycloak user {email}: {e}")
+        return None

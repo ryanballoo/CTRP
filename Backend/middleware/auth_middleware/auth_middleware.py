@@ -16,6 +16,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
             "/api/users/login/",
             "/api/users/register/", 
             "/api/users/admin-signup/",  # Allow admin signup without authentication
+            "/api/users/verify-mfa/",  # ✅ full API path
             "/health/",
         ]
         

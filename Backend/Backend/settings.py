@@ -100,10 +100,12 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    
+    # ✅ Move your custom auth BEFORE Django's auth and role middleware
+    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
+    
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-
-    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
     "middleware.role_access.role_access.RoleBasedAccessMiddleware",
     "middleware.log_middleware.log_middleware.LoggingMiddleware",
     "middleware.security_headers.security_headers.SecurityHeadersMiddleware",
