@@ -18,6 +18,11 @@ class AuthenticationMiddleware(MiddlewareMixin):
             "/api/users/admin-signup/",  # Allow admin signup without authentication
             "/health/",
         ]
+        
+        # Check for VPS notification endpoint (uses X-Auth-Token instead of JWT)
+        if path.startswith("/api/simulations/vps/") and path.endswith("/mark-sent/"):
+            print(f"➡️ Skipping JWT auth for VPS endpoint: {path}")
+            return None
 
         # Check if path is in open routes or starts with /admin/
         print("🔍 Checking against open_paths:", open_paths)
