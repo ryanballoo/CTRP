@@ -1,42 +1,42 @@
 // src/assets/lessons-context/lesson-se-1-what-is-se.js
 const content = `# What is Social Engineering?
 
-**Social Engineering** is the art of manipulating people into performing actions or revealing confidential information.
+**Social Engineering** = Hacking humans, not computers.
 
-> It's not about hacking computers — it's about **hacking humans**.
+> "The weakest link in security is not the machine — it's YOU."
 
-Attackers exploit **trust**, **curiosity**, **fear**, and **greed** to bypass security.
-
----
-
-## Why Social Engineering Works
-
-- **Humans are the weakest link** in security
-- 98% of cyberattacks rely on social engineering (Verizon DBIR)
-- Bypasses firewalls, antivirus, and encryption
-- Works because people want to **help**, **avoid trouble**, or **get rewards**
+Attackers use **trust**, **fear**, **urgency**, and **curiosity** to trick you into giving access.
 
 ---
 
-## Real-World Examples
+## Watch: What is Social Engineering? (2-Min Video)
 
-| Attack Type       | Example                              |
-|-------------------|---------------------------------------|
-| Pretexting        | Fake IT support calling for password  |
-| Baiting           | USB drive left in parking lot         |
-| Tailgating        | Following employee into secure area   |
-| Quid Pro Quo      | "Free gift" for survey with login     |
+<iframe 
+  width="100%" 
+  height="400" 
+  src="https://www.youtube.com/embed/Vo1urF6S4u0" 
+  title="What is Social Engineering? - GraVoc" 
+  frameborder="0" 
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+  allowfullscreen>
+</iframe>
 
----
-
-## Key Principle
-
-> **If someone is rushing you, pressuring you, or offering something too good to be true — STOP.**
-
-**You're being socially engineered.**
+**Video by GraVoc** — Clear, fast, and straight to the point.
 
 ---
 
-**You're now aware. Let's spot the tricks.**`;
+## Key Takeaways from Video
+
+- Social engineers **pretend** to be someone you trust
+- They use **phone calls**, **emails**, or **in-person** tricks
+- Goal: Get you to **reveal passwords**, **click links**, or **open doors**
+- **No antivirus can stop this**
+
+---
+
+**You're now awake.**  
+**Attackers hate informed people.**
+
+**Next: The 6 deadly tactics they use.**`;
 
 export default content;
