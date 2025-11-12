@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import PhishingGenerationModal from '../../components/admin/modals/PhishingGenerationModal';
 import SimulationEditModal from '../../components/admin/modals/SimulationEditModal';
 import SimulationLaunchModal from '../../components/admin/modals/SimulationLaunchModal';
+import DeleteModal from '../../components/DeleteModal';
 import phishingService from '../../services/phishingService';
 import { toast } from 'react-hot-toast';
 import { 
@@ -15,7 +16,8 @@ import {
   SparklesIcon,
   FunnelIcon,
   PencilIcon,
-  PlayIcon
+  PlayIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 
 const PhishingManagement = () => {
@@ -28,6 +30,9 @@ const PhishingManagement = () => {
   const [editLoading, setEditLoading] = useState(false);
   const [showLaunchModal, setShowLaunchModal] = useState(false);
   const [launchingSimulation, setLaunchingSimulation] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingSimulation, setDeletingSimulation] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [filters, setFilters] = useState({
     status: 'all',
     riskLevel: 'all'
@@ -91,15 +96,37 @@ const PhishingManagement = () => {
     try {
       setLoading(true);
       
+      // Get email content for VPS integration
+      const emailResult = await phishingService.getPhishingEmail(launchingSimulation?.simulation_id);
+      
       // Use the launch data from the modal
       const launchParams = {
         simulationId: launchingSimulation?.simulation_id,
         ...launchData
       };
       
-      const result = await phishingService.launchSimulation(launchParams);
+      // Pass email content for Phase 6 VPS integration
+      const simulationData = emailResult.success ? emailResult.data : launchingSimulation;
+      
+      const result = await phishingService.launchSimulation(launchParams, simulationData);
       if (result.success) {
-        toast.success('Simulation launched successfully!');
+        // Enhanced success message for VPS campaigns
+        const successMessage = result.vps_campaign_id 
+          ? `Campaign sent successfully! Campaign ID: ${result.vps_campaign_id}, Recipients: ${result.recipients_sent}`
+          : 'Simulation launched successfully!';
+          
+        toast.success(successMessage);
+        
+        // Log VPS analytics if available
+        if (result.vps_request_id) {
+          console.log('VPS Campaign Analytics:', {
+            campaign_id: result.vps_campaign_id,
+            request_id: result.vps_request_id,
+            recipients_sent: result.recipients_sent,
+            analytics: result.analytics
+          });
+        }
+        
         loadPhishingEmails(); // Refresh the list
         setShowLaunchModal(false);
         setLaunchingSimulation(null);
@@ -198,6 +225,41 @@ const PhishingManagement = () => {
   const handleEditModalClose = () => {
     setShowEditModal(false);
     setEditingSimulation(null);
+  };
+
+  const handleDeleteSimulation = (simulationId) => {
+    const simulation = phishingEmails.find(email => email.simulation_id === simulationId);
+    setDeletingSimulation(simulation);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingSimulation) return;
+    
+    setDeleteLoading(true);
+    try {
+      const result = await phishingService.deleteSimulation(deletingSimulation.simulation_id);
+      if (result.success) {
+        toast.success('Simulation deleted successfully');
+        setShowDeleteModal(false);
+        setDeletingSimulation(null);
+        loadPhishingEmails(); // Refresh the list
+      } else {
+        toast.error(result.message || 'Failed to delete simulation');
+      }
+    } catch (error) {
+      console.error('Error deleting simulation:', error);
+      toast.error('Failed to delete simulation');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handleDeleteModalClose = () => {
+    if (!deleteLoading) {
+      setShowDeleteModal(false);
+      setDeletingSimulation(null);
+    }
   };
 
   const getStatusIcon = (status) => {
@@ -374,6 +436,15 @@ const PhishingManagement = () => {
                         <PencilIcon className="w-4 h-4" />
                       </button>
                       
+                      <button
+                        onClick={() => handleDeleteSimulation(email.simulation_id)}
+                        className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-600 rounded"
+                        title="Delete Simulation"
+                        disabled={deleteLoading}
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                      
                       {email.status === 'pending_approval' && (
                         <button
                           onClick={() => handleApproveEmail(email.simulation_id)}
@@ -484,6 +555,16 @@ const PhishingManagement = () => {
         }}
         onLaunch={handleLaunchComplete}
         simulation={launchingSimulation}
+      />
+
+      {/* Delete Modal */}
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={handleDeleteModalClose}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Simulation"
+        message={`Are you sure you want to delete the simulation "${deletingSimulation?.subject || 'Untitled Email'}"? This action cannot be undone and will permanently remove the simulation from the database.`}
+        isLoading={deleteLoading}
       />
     </AdminLayout>
   );
