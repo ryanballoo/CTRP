@@ -49,7 +49,27 @@ const PhishingManagement = () => {
       if (result.success) {
         // Backend returns: { success: true, phishing_emails: [...], total_count: N }
         const emailsData = result.data.phishing_emails || result.data.results || result.data || [];
-        setPhishingEmails(Array.isArray(emailsData) ? emailsData : []);
+        
+        // Process emails to ensure correct status mapping
+        const processedEmails = (Array.isArray(emailsData) ? emailsData : []).map(email => {
+          // If email already has a status, keep it, otherwise derive from simulation data
+          if (!email.status && email._original) {
+            email.status = getSimulationStatus(email._original);
+          } else if (!email.status) {
+            // Enhanced fallback status determination for emails without _original data
+            // Check for sent status first (most specific)
+            if (email.sentAt || (email.generationData && email.generationData.status === 'sent')) {
+              email.status = 'sent';
+            } else if (email.approved || (email.generationData && email.generationData.approved)) {
+              email.status = 'approved';
+            } else {
+              email.status = 'pending_approval';
+            }
+          }
+          return email;
+        });
+        
+        setPhishingEmails(processedEmails);
       } else {
         console.error('Failed to load phishing emails:', result.error);
         // For demo purposes, use mock data if API fails
@@ -112,10 +132,10 @@ const PhishingManagement = () => {
       if (result.success) {
         // Enhanced success message for VPS campaigns
         const successMessage = result.vps_campaign_id 
-          ? `Campaign sent successfully! Campaign ID: ${result.vps_campaign_id}, Recipients: ${result.recipients_sent}`
+          ? `✉️ Email sent via VPS! Campaign ID: ${result.vps_campaign_id}. Status will update to "SENT" in a few seconds...`
           : 'Simulation launched successfully!';
           
-        toast.success(successMessage);
+        toast.success(successMessage, { duration: 5000 });
         
         // Log VPS analytics if available
         if (result.vps_request_id) {
@@ -127,9 +147,15 @@ const PhishingManagement = () => {
           });
         }
         
-        loadPhishingEmails(); // Refresh the list
+        loadPhishingEmails(); // Immediate refresh
         setShowLaunchModal(false);
         setLaunchingSimulation(null);
+        
+        // Additional refresh after 3 seconds to catch VPS callback status updates
+        setTimeout(() => {
+          loadPhishingEmails();
+          console.log('🔄 Auto-refresh after campaign launch to catch VPS status updates');
+        }, 3000);
       } else {
         toast.error(result.message || 'Failed to launch simulation');
       }
@@ -165,7 +191,7 @@ const PhishingManagement = () => {
         subject: generatedContent.subject || 'No subject available',
         body: generatedContent.body || 'No content available',
         content: generatedContent.body || 'No content available',
-        status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
+        status: getSimulationStatus(simulation),
         urgency_level: urgencyLevel,
         industry: generatedContent.metadata?.industry || simulation?.templateType || 'Unknown',
         created_at: simulation?.createdAt || new Date().toISOString(),
@@ -192,7 +218,7 @@ const PhishingManagement = () => {
           subject: generatedContent.subject || '',
           body: generatedContent.body || '',
           organization_id: simulation?.organizationID || '',
-          status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
+          status: getSimulationStatus(simulation),
           created_at: simulation?.createdAt || new Date().toISOString(),
           // Include original nested data for reference
           _original: simulation
@@ -267,7 +293,9 @@ const PhishingManagement = () => {
       case 'pending_approval':
         return <ClockIcon className="w-5 h-5 text-yellow-400" />;
       case 'approved':
-        return <CheckCircleIcon className="w-5 h-5 text-green-400" />;
+        return <CheckCircleIcon className="w-5 h-5 text-blue-400" />;
+      case 'sent':
+        return <EnvelopeIcon className="w-5 h-5 text-green-400" />;
       case 'rejected':
         return <ExclamationTriangleIcon className="w-5 h-5 text-red-400" />;
       default:
@@ -280,12 +308,35 @@ const PhishingManagement = () => {
       case 'pending_approval':
         return 'text-yellow-400 bg-yellow-500 bg-opacity-10 border-yellow-500';
       case 'approved':
+        return 'text-blue-400 bg-blue-500 bg-opacity-10 border-blue-500';
+      case 'sent':
         return 'text-green-400 bg-green-500 bg-opacity-10 border-green-500';
       case 'rejected':
         return 'text-red-400 bg-red-500 bg-opacity-10 border-red-500';
       default:
         return 'text-gray-400 bg-gray-500 bg-opacity-10 border-gray-500';
     }
+  };
+
+  // Helper function to determine simulation status from backend data
+  const getSimulationStatus = (simulation) => {
+    const generationData = simulation?.generationData || {};
+    
+    // Check if simulation has been sent (multiple ways to detect)
+    if (generationData.status === 'sent' || 
+        generationData.sentAt || 
+        simulation?.sentAt ||
+        (generationData.vpsMetadata && generationData.vpsMetadata.status === 'completed')) {
+      return 'sent';
+    }
+    
+    // Check if simulation is approved
+    if (generationData.approved === true || simulation?.approved === true) {
+      return 'approved';
+    }
+    
+    // Default to pending approval
+    return 'pending_approval';
   };
 
   const getRiskLevelColor = (riskLevel) => {
@@ -321,13 +372,25 @@ const PhishingManagement = () => {
               Manage LLaMA 3-generated phishing emails for security simulations
             </p>
           </div>
-          <button
-            onClick={() => setShowGenerationModal(true)}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-          >
-            <PlusIcon className="w-4 h-4" />
-            <span>Generate New Email</span>
-          </button>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={loadPhishingEmails}
+              className="flex items-center space-x-2 px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors"
+              title="Refresh to check for status updates"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={() => setShowGenerationModal(true)}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+            >
+              <PlusIcon className="w-4 h-4" />
+              <span>Generate New Email</span>
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -344,6 +407,7 @@ const PhishingManagement = () => {
                 <option value="all">All Statuses</option>
                 <option value="pending_approval">Pending Approval</option>
                 <option value="approved">Approved</option>
+                <option value="sent">Sent</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
@@ -454,7 +518,7 @@ const PhishingManagement = () => {
                         </button>
                       )}
 
-                      {email.status === 'approved' && (
+                      {(email.status === 'approved' || email.status === 'sent') && (
                         <button
                           onClick={() => handleLaunchSimulation(email.simulation_id)}
                           className="p-2 text-gray-400 hover:text-purple-400 hover:bg-gray-600 rounded"
