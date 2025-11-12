@@ -10,7 +10,7 @@ const PasswordQuizSlide = ({ question, options, correctAnswer, onSubmit }) => {
     setFeedback(
       isCorrect
         ? "Correct! Strong passwords are unpredictable and complex."
-        : "Not quite right — think about what makes a password harder to guess."
+        : "Not quite right...think about what makes a password harder to guess."
     );
     setTimeout(() => onSubmit(isCorrect), 1500);
   };

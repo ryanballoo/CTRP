@@ -10,6 +10,14 @@ import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSli
 import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
 import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
 import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
+//training module 3 imports - Password module
+import PasswordIntroSlide from "../../components/user/trainingmodcomponents/PasswordIntroSlide";
+import PasswordQuizSlide from "../../components/user/trainingmodcomponents/PasswordQuizSlide";
+import PasswordFillBlankSlide from "../../components/user/trainingmodcomponents/PasswordFillBlankSlide";
+import PasswordScenarioSlide from "../../components/user/trainingmodcomponents/PasswordScenarioSlide";
+import PasswordResultScreen from "../../components/user/trainingmodcomponents/PasswordResultScreen";
+
+
 import { trainingModulesService } from "../../services/trainingModules";
 
 function TrainingModules() {
@@ -274,7 +282,48 @@ function TrainingModules() {
                                 />
                               );
 
+                            // PASSWORD SECURITY MODULE CASES
+                            case "password-intro":
+                              return (
+                                <PasswordIntroSlide
+                                onNext={() => setCurrentSlide(currentSlide + 1)}
+                                />
+                              );
 
+                            case "password-quiz":
+                              return (
+                                <PasswordQuizSlide
+                                  question={currentSlideData.question}
+                                  options={currentSlideData.options}
+                                  correctAnswer={currentSlideData.correctAnswer}
+                                  onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                />
+                              );
+
+                            case "password-fillblank":
+                              return (
+                                <PasswordFillBlankSlide
+                                  question={currentSlideData.question}
+                                  correctAnswer={currentSlideData.correctAnswer}
+                                  onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                />
+                              );
+
+                            case "password-scenario":
+                              return (
+                                <PasswordScenarioSlide
+                                  onSubmit={(isCorrect) => handleSlideSubmit(isCorrect)}
+                                />
+                              );
+
+                            case "password-result":
+                              return (
+                                <PasswordResultScreen
+                                  score={score}
+                                  total={activeModule.slideFlow.length - 1}
+                                  onRestart={handleRestart}
+                                />
+                              );
 
 
                           default:

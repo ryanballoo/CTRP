@@ -10,7 +10,7 @@ const PasswordScenarioSlide = ({ onSubmit }) => {
     setFeedback(
       isCorrect
         ? "Correct! Reusing passwords increases risk if one account is breached."
-        : "Not safe — reusing passwords makes all your accounts vulnerable."
+        : "Not safe! Reusing passwords makes all your accounts vulnerable."
     );
     setTimeout(() => onSubmit(isCorrect), 1500);
   };
@@ -20,7 +20,7 @@ const PasswordScenarioSlide = ({ onSubmit }) => {
       <h2 className="text-2xl font-bold mb-6">Scenario:</h2>
       <p className="mb-6 text-gray-300">
         You use the same password for your email, social media, and banking apps. 
-        One of these gets hacked. What’s the best action?
+        One of these gets hacked. What is the best action?
       </p>
       <div className="space-y-4">
         {[
