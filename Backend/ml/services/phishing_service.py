@@ -336,6 +336,14 @@ class PhishingGenerationService:
                 metadata = generated_content.get("metadata", {})
                 sanitization_report = generation_data.get("sanitizationReport", {})
                 
+                # Determine status based on sent flag first, then approved flag
+                if sim_with_edits.get("sent", False) or generation_data.get("sent", False):
+                    status = "sent"
+                elif generation_data.get("approved", False):
+                    status = "approved"
+                else:
+                    status = "pending_approval"
+                
                 formatted_emails.append({
                     "simulation_id": sim_with_edits["simulationID"],
                     "subject": generated_content.get("subject", ""),
@@ -351,7 +359,11 @@ class PhishingGenerationService:
                     "risk_level": sanitization_report.get("risk_level", "UNKNOWN"),
                     "industry": metadata.get("industry", "Unknown"),
                     "urgency_level": metadata.get("urgency_level", "medium"),
-                    "status": "approved" if generation_data.get("approved", False) else "pending_approval",
+                    "status": status,
+                    # Add sent status fields
+                    "sent": sim_with_edits.get("sent", False) or generation_data.get("sent", False),
+                    "sent_at": sim_with_edits.get("sentAt") or generation_data.get("sentAt"),
+                    "sent_by": sim_with_edits.get("sentBy") or generation_data.get("sentBy"),
                     # Add edit status indicator
                     "is_edited": len(sim.get('edits', [])) > 0,
                     "last_edited": metadata.get('lastEdited', {}).get('editedAt') if metadata.get('lastEdited') else None
@@ -505,6 +517,34 @@ class PhishingGenerationService:
                 "success": False,
                 "error": "Failed to retrieve template options",
                 "error_type": "INTERNAL_ERROR"
+            }
+
+    def get_phishing_statistics(self, organization_id: str) -> Dict[str, any]:
+        """
+        Get phishing email statistics for an organization
+        
+        Args:
+            organization_id: Organization ID
+            
+        Returns:
+            Dict containing phishing email statistics
+        """
+        try:
+            from database.models.simulations.simulations import count_phishing_simulations_by_status_enhanced
+            
+            stats = count_phishing_simulations_by_status_enhanced(organization_id)
+            
+            return {
+                "success": True,
+                "statistics": stats
+            }
+            
+        except Exception as e:
+            logger.error(f"Error retrieving phishing statistics: {e}")
+            return {
+                "success": False,
+                "error": "Failed to retrieve statistics",
+                "error_type": "DATABASE_ERROR"
             }
     
     def _validate_generation_request(self, request: Dict) -> Dict[str, any]:
@@ -762,6 +802,25 @@ Remember this is for cybersecurity training purposes only.
                 sim for sim in filtered
                 if sim.get("generationData", {}).get("approved", False) == approved_filter
             ]
+        
+        # Add status filter for sent simulations
+        if "status" in filters:
+            status_filter = filters["status"]
+            if status_filter == "sent":
+                filtered = [
+                    sim for sim in filtered
+                    if sim.get("sent", False) or sim.get("generationData", {}).get("sent", False)
+                ]
+            elif status_filter == "approved":
+                filtered = [
+                    sim for sim in filtered
+                    if sim.get("generationData", {}).get("approved", False) and not (sim.get("sent", False) or sim.get("generationData", {}).get("sent", False))
+                ]
+            elif status_filter == "pending_approval":
+                filtered = [
+                    sim for sim in filtered
+                    if not sim.get("generationData", {}).get("approved", False) and not (sim.get("sent", False) or sim.get("generationData", {}).get("sent", False))
+                ]
         
         if "difficulty" in filters:
             difficulty_filter = filters["difficulty"]
