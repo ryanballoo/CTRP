@@ -11,6 +11,9 @@ import lesson3Content from '../../../assets/lessons-context/lesson-3-spotting-ph
 import lessonSE1 from '../../../assets/lessons-context/lesson-se-1-what-is-se.js';
 import lessonSE2 from '../../../assets/lessons-context/lesson-se-2-common-tactics.js';
 import lessonSE3 from '../../../assets/lessons-context/lesson-se-3-how-to-defend.js';
+import lessonPW1 from '../../../assets/lessons-context/lesson-pw-1-why-passwords-matter.js';
+import lessonPW2 from '../../../assets/lessons-context/lesson-pw-2-create-strong-passwords.js';
+import lessonPW3 from '../../../assets/lessons-context/lesson-pw-3-mfa-and-beyond.js';
 
 const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
   const [content, setContent] = useState('');
@@ -26,6 +29,9 @@ const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
           'lessons-context/lesson-se-1-what-is-se.js': lessonSE1,
           'lessons-context/lesson-se-2-common-tactics.js': lessonSE2,
           'lessons-context/lesson-se-3-how-to-defend.js': lessonSE3,
+          'lessons-context/lesson-pw-1-why-passwords-matter.js': lessonPW1,
+          'lessons-context/lesson-pw-2-create-strong-passwords.js': lessonPW2,
+          'lessons-context/lesson-pw-3-mfa-and-beyond.js': lessonPW3,
         };
         
         setContent(contentMap[lesson.file] || '# Lesson content not available');
