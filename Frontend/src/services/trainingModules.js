@@ -290,12 +290,26 @@ const MOCK_MODULES = [
 
       lessons: [
           {
-            id: 1,
-            title: "What is Social Engineering?",
-            content: "Social engineering attacks human psychology rather than technical flaws.",
-            type: "text",
-            duration: 2
-          }
+        id: 1,
+        title: "What is Social Engineering?",
+        type: "markdown",
+        file: "lessons-context/lesson-se-1-what-is-se.js",
+        duration: 4
+      },
+      {
+        id: 2,
+        title: "6 Deadly Manipulation Tactics",
+        type: "markdown",
+        file: "lessons-context/lesson-se-2-common-tactics.js",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "How to Defend Yourself",
+        type: "markdown",
+        file: "lessons-context/lesson-se-3-how-to-defend.js",
+        duration: 3
+      }
       ],
 
       quiz: {
