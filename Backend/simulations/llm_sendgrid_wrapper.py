@@ -1,13 +1,21 @@
 """
-LLM Integration Wrapper for SendGrid/VPS Email Standardization
-=============================================================
+Enhanced LLM Integration Wrapper for Professional Phishing Email Generation
+==========================================================================
 
-Phase 2: Helper functions to transform LLM-generated phishing emails into 
-standardized JSON format for the email sending pipeline.
+Phase 3: Professional email template system with realistic sender profiles
+and industry-specific formatting for effective phishing simulations.
+
+Features:
+- Multiple professional email templates (corporate, HR, shipping, social, IT, finance)
+- Realistic sender profiles with company branding
+- Automatic template detection based on content
+- Enhanced HTML formatting for email client compatibility
+- Backward compatibility with existing campaigns
 
 This module bridges the gap between:
 1. LLM-generated phishing content (from ml/services/phishing_service.py)
-2. SendGrid/VPS-ready email format (for /api/simulations/send/)
+2. Professional HTML email templates (email_template_engine.py)
+3. SendGrid/VPS-ready email format (for /api/simulations/send/)
 """
 
 import logging
@@ -20,8 +28,12 @@ from django.conf import settings
 from typing import Dict, List, Optional, Union
 from database.models.simulations.simulations import getSimulationByID
 from database.models.users import users as user_repo
+from .email_template_engine import EmailTemplateEngine
 
 logger = logging.getLogger(__name__)
+
+# Initialize template engine
+template_engine = EmailTemplateEngine()
 
 
 
@@ -72,16 +84,59 @@ def prepare_for_sendgrid(email_data: Dict,
         
         # Prepare standardized subject
         subject = generated_content.get('subject', 'Security Awareness Training')
+        raw_body = generated_content.get('body', '')
         
-        # Prepare standardized body (ensure HTML format)
-        body = generated_content.get('body', '')
-        if body and not body.strip().startswith('<'):
-            # Convert plain text to basic HTML
-            body = f"""<html>
+        # Enhanced template selection and HTML generation
+        template_type = email_data.get('template_type') or metadata.get('template_type')
+        sender_profile = email_data.get('sender_profile') or metadata.get('sender_profile')
+        
+        # Auto-detect template type if not specified
+        if not template_type:
+            template_type = template_engine.detect_template_type({
+                'subject': subject,
+                'body': raw_body
+            })
+            logger.info(f"🎯 Auto-detected template type: {template_type}")
+        
+        # Auto-detect sender profile if not specified
+        if not sender_profile:
+            sender_profile = template_engine.detect_sender_profile({
+                'subject': subject,
+                'body': raw_body
+            }, template_type)
+            logger.info(f"👤 Auto-detected sender profile: {sender_profile}")
+        
+        # Generate professional HTML using template engine
+        try:
+            # Prepare sample recipient data for template personalization
+            sample_recipient = {
+                'name': 'Valued Team Member',
+                'department': metadata.get('department', 'General'),
+                'email': 'user@company.com'
+            }
+            
+            # Generate professional HTML email
+            body = template_engine.generate_professional_html(
+                subject=subject,
+                body=raw_body,
+                template_type=template_type,
+                sender_profile=sender_profile,
+                recipient_data=sample_recipient
+            )
+            
+            logger.info(f"✨ Generated professional {template_type} template with {sender_profile} profile")
+            
+        except Exception as e:
+            logger.warning(f"⚠️ Template generation failed, using fallback: {e}")
+            # Fallback to basic HTML if template generation fails
+            if raw_body and not raw_body.strip().startswith('<'):
+                body = f"""<html>
 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-    {body.replace('\n', '<br>')}
+    {raw_body.replace('\n', '<br>')}
 </body>
 </html>"""
+            else:
+                body = raw_body or "Professional email content"
         
         # Prepare recipients list
         recipients = target_recipients or email_data.get('recipients', [])
@@ -98,7 +153,7 @@ def prepare_for_sendgrid(email_data: Dict,
                 }
             ]
         
-        # Ensure recipients are in correct format
+        # Ensure recipients are in correct format with enhanced template metadata
         formatted_recipients = []
         for i, recipient in enumerate(recipients):
             if isinstance(recipient, str):
@@ -108,34 +163,50 @@ def prepare_for_sendgrid(email_data: Dict,
                     "email": recipient,
                     "name": recipient.split('@')[0].replace('.', ' ').title(),
                     "department": metadata.get('department', 'General'),
-                    "risk_score": 0.5
+                    "risk_score": 0.5,
+                    "sender_profile": sender_profile,  # NEW: Add sender profile for VPS
+                    "template_type": template_type      # NEW: Add template type for VPS
                 })
             elif isinstance(recipient, dict):
-                # Ensure required fields exist
+                # Ensure required fields exist with template enhancements
                 formatted_recipients.append({
                     "user_id": recipient.get('user_id', f"USER-{i+1:03d}"),
                     "email": recipient.get('email', f"user{i+1}@domain.com"),
                     "name": recipient.get('name', f"User {i+1}"),
                     "department": recipient.get('department', metadata.get('department', 'General')),
-                    "risk_score": recipient.get('risk_score', 0.5)
+                    "risk_score": recipient.get('risk_score', 0.5),
+                    "sender_profile": sender_profile,  # NEW: Add sender profile
+                    "template_type": template_type      # NEW: Add template type
                 })
         
         # Generate campaign name
         campaign_name = metadata.get('campaign_name') or f"Phishing Campaign: {subject[:30]}..."
         
-        # Prepare metadata object
+        # Enhanced metadata object with template information
+        sender_config = template_engine.SENDER_PROFILES.get(sender_profile, template_engine.SENDER_PROFILES['corporate_generic'])
+        template_name = template_engine.TEMPLATE_TYPES.get(template_type, 'Professional Communication')
+        
         campaign_metadata = {
-            "industry": metadata.get('industry', 'general'),
+            "industry": metadata.get('industry', sender_config.get('industry', 'general')),
             "department": metadata.get('department', 'General'),
             "urgency_level": email_data.get('urgency_level', metadata.get('urgency_level', 'medium')),
-            "sender_name": email_data.get('sender_name', 'IT Security Team'),
-            "company_name": metadata.get('company_name', 'Your Organization'),
+            "sender_name": email_data.get('sender_name', sender_config.get('display_name', 'IT Security Team')),
+            "company_name": metadata.get('company_name', sender_config.get('company_name', 'Your Organization')),
             "attack_vector": metadata.get('attack_vector', 'credential_harvest'),
             "difficulty_level": metadata.get('difficulty_level', 'intermediate'),
-            "generation_source": "llm_integration_wrapper"
+            "generation_source": "enhanced_llm_wrapper",
+            # NEW: Enhanced template metadata
+            "template_type": template_type,
+            "template_name": template_name,
+            "sender_profile": sender_profile,
+            "sender_company": sender_config.get('company_name'),
+            "sender_domain": sender_config.get('domain_hint'),
+            "color_scheme": sender_config.get('color_scheme'),
+            "personalization_enabled": True,
+            "html_version": "3.0_professional"
         }
         
-        # Build standardized payload
+        # Build enhanced standardized payload for VPS compatibility
         sendgrid_payload = {
             "subject": subject,
             "body": body,
@@ -147,18 +218,27 @@ def prepare_for_sendgrid(email_data: Dict,
             "urgency_level": campaign_metadata["urgency_level"],
             "company_name": campaign_metadata["company_name"],
             "schedule_type": "immediate",
-            "description": f"LLM-generated phishing campaign - {campaign_metadata['attack_vector']}",
+            "description": f"Professional {template_name} - {campaign_metadata['attack_vector']}",
             "created_by": created_by,
             "organization_id": organization_id,
+            # NEW: Enhanced template information for VPS
+            "template_type": template_type,
+            "sender_profile": sender_profile,
+            "personalized": True,
+            "html_enhanced": True,
             "metadata": campaign_metadata
         }
         
-        logger.info(f"📧 Prepared SendGrid payload for simulation {simulation_id}")
+        logger.info(f"📧 Enhanced payload prepared: {simulation_id} | Template: {template_type} | Profile: {sender_profile}")
         return {
             "success": True,
             "payload": sendgrid_payload,
             "recipient_count": len(formatted_recipients),
-            "message": "Email data successfully formatted for SendGrid/VPS pipeline"
+            "template_type": template_type,
+            "sender_profile": sender_profile,
+            "template_name": template_name,
+            "html_enhanced": True,
+            "message": f"Professional {template_name} email formatted with {sender_config.get('display_name')} sender profile"
         }
         
     except Exception as e:
