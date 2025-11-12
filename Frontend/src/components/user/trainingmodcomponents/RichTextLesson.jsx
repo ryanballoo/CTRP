@@ -8,6 +8,9 @@ import rehypeRaw from 'rehype-raw';
 import lesson1Content from '../../../assets/lessons-context/lesson-1-what-is-phishing.js';
 import lesson2Content from '../../../assets/lessons-context/lesson-2-common-tactics.js';
 import lesson3Content from '../../../assets/lessons-context/lesson-3-spotting-phishing.js';
+import lessonSE1 from '../../../assets/lessons-context/lesson-se-1-what-is-se.js';
+import lessonSE2 from '../../../assets/lessons-context/lesson-se-2-common-tactics.js';
+import lessonSE3 from '../../../assets/lessons-context/lesson-se-3-how-to-defend.js';
 
 const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
   const [content, setContent] = useState('');
@@ -20,6 +23,9 @@ const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
           'lessons-context/lesson-1-what-is-phishing.js': lesson1Content,
           'lessons-context/lesson-2-common-tactics.js': lesson2Content,
           'lessons-context/lesson-3-spotting-phishing.js': lesson3Content,
+          'lessons-context/lesson-se-1-what-is-se.js': lessonSE1,
+          'lessons-context/lesson-se-2-common-tactics.js': lessonSE2,
+          'lessons-context/lesson-se-3-how-to-defend.js': lessonSE3,
         };
         
         setContent(contentMap[lesson.file] || '# Lesson content not available');
