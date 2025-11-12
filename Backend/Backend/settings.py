@@ -49,6 +49,10 @@ VPS_API_KEY = os.getenv("VPS_API_KEY", "")
 VPS_TIMEOUT = int(os.getenv("VPS_TIMEOUT", "30"))
 VPS_RETRY_ATTEMPTS = int(os.getenv("VPS_RETRY_ATTEMPTS", "3"))
 
+# VPS Notification Security Token
+# TODO: Set SIMULATION_UPDATE_TOKEN in environment variables for production
+SIMULATION_UPDATE_TOKEN = os.getenv("SIMULATION_UPDATE_TOKEN", "cybernest-secure-update-key-2025")
+
 # At the bottom or near other core Django settings
 ROOT_URLCONF = "Backend.urls"
 
