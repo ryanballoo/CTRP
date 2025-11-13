@@ -129,18 +129,8 @@ def check_high_risk_alerts_task():
         from datetime import timedelta
         one_day_ago = datetime.utcnow() - timedelta(hours=24)
         
-        # Get list of users we've already alerted about recently
-        recent_alerts = db["notifications"].distinct("metadata.userID", {
-            "type": "ALERT",
-            "title": "High Risk User Alert",
-            "timestamp": {"$gte": one_day_ago}
-        })
-        
         alerts_sent = 0
         for user in high_risk_users:
-            # Skip if we already alerted about this user recently
-            if user['userID'] in recent_alerts:
-                continue
                 
             # Get user's full name
             user_name = f"{user.get('firstName', '')} {user.get('lastName', '')}".strip()
@@ -155,8 +145,20 @@ def check_high_risk_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin
+            # Create notification for each admin (check duplicates per admin)
             for admin_user in admin_users:
+                # Check if this specific admin already got alert for this user in last 24 hours
+                existing_alert = db["notifications"].find_one({
+                    "userID": admin_user['userID'],
+                    "type": "ALERT",
+                    "title": "High Risk User Alert",
+                    "metadata.userID": user['userID'],
+                    "timestamp": {"$gte": one_day_ago}
+                })
+                
+                if existing_alert:
+                    continue  # Skip if already notified this admin about this user
+                
                 notification = {
                     "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],
@@ -227,8 +229,20 @@ def check_failed_simulation_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin
+            # Create notification for each admin (check duplicates per admin)
             for admin_user in admin_users:
+                # Check if this admin already got alert for this specific simulation failure
+                existing_alert = db["notifications"].find_one({
+                    "userID": admin_user['userID'],
+                    "type": "WARNING",
+                    "title": "Simulation Failure Alert",
+                    "metadata.userID": sim['userID'],
+                    "metadata.simulationID": sim['simulationID']
+                })
+                
+                if existing_alert:
+                    continue  # Skip if already notified this admin about this failure
+                
                 notification = {
                     "notificationID": f"SIM-FAIL-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{sim['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],
