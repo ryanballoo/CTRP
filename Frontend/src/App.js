@@ -12,6 +12,7 @@ import Settings from "./pages/user/Settings";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSettings from "./pages/admin/AdminSettings";
 import PhishingManagement from "./pages/admin/PhishingManagement";
+import AdminAlerts from "./pages/admin/Alerts";
 
 // Protected Route Component
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -68,9 +69,7 @@ function App() {
             } />
             <Route path="/admin/alerts" element={
                 <ProtectedRoute requiredRole="SECURITYADMIN">
-                    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-                        <h1>Admin Alerts - Coming Soon</h1>
-                    </div>
+                    <AdminAlerts />
                 </ProtectedRoute>
             } />
             <Route path="/admin/settings" element={

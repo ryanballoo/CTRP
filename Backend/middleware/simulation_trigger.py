@@ -3,7 +3,7 @@ Simulation Event Trigger Middleware
 Listens for simulation completion events and triggers risk updates
 """
 from django.utils.deprecation import MiddlewareMixin
-from tasks.risk_lifecycle_tasks import process_simulation_completion
+# from tasks.risk_lifecycle_tasks import process_simulation_completion
 import json
 import logging
 
@@ -47,11 +47,12 @@ class SimulationTriggerMiddleware(MiddlewareMixin):
                                 }
                                 
                                 # Trigger async risk update
-                                process_simulation_completion.delay(
-                                    user_id, 
-                                    simulation_id, 
-                                    simulation_result
-                                )
+                                # process_simulation_completion.delay(
+                                #     user_id, 
+                                #     simulation_id, 
+                                #     simulation_result
+                                # )
+                                logger.info(f"Would trigger risk update for user {user_id} after simulation {simulation_id}")
                                 
                                 logger.info(f"Triggered risk update for user {user_id} after simulation {simulation_id}")
                     
