@@ -122,43 +122,60 @@ def check_high_risk_alerts_task():
         # Find users with HIGH risk scores
         high_risk_users = list(db["users"].find(
             {"risk_level": "HIGH", "organizationID": "ORG-AB0DF98EDA"},
-            {"userID": 1, "email": 1, "name": 1}
+            {"userID": 1, "email": 1, "firstName": 1, "lastName": 1, "department": 1}
         ))
+        
+        # Check if we've already sent alerts for high risk users in the last 24 hours
+        from datetime import timedelta
+        one_day_ago = datetime.utcnow() - timedelta(hours=24)
+        
+        # Get list of users we've already alerted about recently
+        recent_alerts = db["notifications"].distinct("metadata.userID", {
+            "type": "ALERT",
+            "title": "High Risk User Alert",
+            "timestamp": {"$gte": one_day_ago}
+        })
         
         alerts_sent = 0
         for user in high_risk_users:
-            # Check if recent alert exists for this user (avoid spam - only check last hour)
-            from datetime import timedelta
-            one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-            # Check if any admin already has this alert (avoid spam)
-            existing = db["notifications"].find_one({
-                "type": "ALERT",
-                "message": {"$regex": f"User {user.get('name', user['userID'])} has a HIGH risk score"},
-                "timestamp": {"$gte": one_hour_ago}
-            })
-            
-            if not existing:
-                # Find all SECURITYADMIN users in the organization to notify
-                admin_users = list(db["users"].find(
-                    {"role": "SECURITYADMIN", "organizationID": "ORG-AB0DF98EDA"},
-                    {"userID": 1}
-                ))
+            # Skip if we already alerted about this user recently
+            if user['userID'] in recent_alerts:
+                continue
                 
-                # Create notification for each admin
-                for admin_user in admin_users:
-                    notification = {
-                        "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
-                        "userID": admin_user['userID'],
-                        "organizationID": "ORG-AB0DF98EDA",
+            # Get user's full name
+            user_name = f"{user.get('firstName', '')} {user.get('lastName', '')}".strip()
+            if not user_name:
+                user_name = user.get('email', user['userID']).split('@')[0]
+            
+            user_dept = user.get('department', 'Unknown Department')
+            
+            # Find all SECURITYADMIN users in the organization to notify
+            admin_users = list(db["users"].find(
+                {"role": "SECURITYADMIN", "organizationID": "ORG-AB0DF98EDA"},
+                {"userID": 1}
+            ))
+            
+            # Create notification for each admin
+            for admin_user in admin_users:
+                notification = {
+                    "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
+                    "userID": admin_user['userID'],
+                    "organizationID": "ORG-AB0DF98EDA",
                     "type": "ALERT",
                     "title": "High Risk User Alert",
-                    "message": f"User {user.get('name', user['userID'])} has a HIGH risk score",
+                    "message": f"{user_name} ({user_dept}) has a HIGH risk score",
                     "timestamp": datetime.utcnow(),
                     "read": False,
-                    "priority": "HIGH"
+                    "priority": "HIGH",
+                    "metadata": {
+                        "userName": user_name,
+                        "userID": user['userID'],
+                        "department": user_dept,
+                        "email": user.get('email')
                     }
-                    db["notifications"].insert_one(notification)
-                    alerts_sent += 1
+                }
+                db["notifications"].insert_one(notification)
+                alerts_sent += 1
             
         return f"Checked high risk users: {alerts_sent} web notifications created"
     except Exception as e:
@@ -192,10 +209,17 @@ def check_failed_simulation_alerts_task():
             # Get user details
             user = db["users"].find_one(
                 {"userID": sim["userID"]},
-                {"name": 1, "email": 1}
+                {"firstName": 1, "lastName": 1, "email": 1, "department": 1}
             )
             
-            user_name = user.get("name", sim["userID"]) if user else sim["userID"]
+            if user:
+                user_name = f"{user.get('firstName', '')} {user.get('lastName', '')}".strip()
+                if not user_name:
+                    user_name = user.get('email', sim['userID']).split('@')[0]
+                user_dept = user.get('department', 'Unknown Department')
+            else:
+                user_name = sim['userID']
+                user_dept = 'Unknown Department'
             
             # Find all SECURITYADMIN users in the organization to notify
             admin_users = list(db["users"].find(
@@ -209,12 +233,19 @@ def check_failed_simulation_alerts_task():
                     "notificationID": f"SIM-FAIL-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{sim['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],
                     "organizationID": "ORG-AB0DF98EDA",
-                "type": "WARNING",
-                "title": "Simulation Failure Alert",
-                "message": f"{user_name} failed simulation {sim['simulationID']}",
-                "timestamp": datetime.utcnow(),
-                "read": False,
-                "priority": "MEDIUM"
+                    "type": "WARNING",
+                    "title": "Simulation Failure Alert",
+                    "message": f"{user_name} ({user_dept}) failed simulation {sim['simulationID']}",
+                    "timestamp": datetime.utcnow(),
+                    "read": False,
+                    "priority": "MEDIUM",
+                    "metadata": {
+                        "userName": user_name,
+                        "userID": sim['userID'],
+                        "department": user_dept,
+                        "simulationID": sim['simulationID'],
+                        "email": user.get('email') if user else None
+                    }
                 }
                 db["notifications"].insert_one(notification)
                 alerts_sent += 1
