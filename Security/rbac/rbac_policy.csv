@@ -29,8 +29,14 @@ p, SECURITYADMIN, api/simulations/delete, access
 p, SECURITYADMIN, api/simulations/edit, access
 p, SECURITYADMIN, api/simulations/launch, access
 p, SECURITYADMIN, api/ml/phishing/launch, access
+p, SECURITYADMIN, api/notifications, access
+p, SECURITYADMIN, api/notifications/mark-all-read, access
+p, SECURITYADMIN, api/notifications/mark-read, access
 
 p, EMPLOYEE, api/dashboard, access
+p, EMPLOYEE, api/notifications, access
+p, EMPLOYEE, api/notifications/mark-all-read, access
+p, EMPLOYEE, api/notifications/mark-read, access
 p, EMPLOYEE, api/training, access
 p, EMPLOYEE, api/simulations, access
 p, EMPLOYEE, api/profile, access

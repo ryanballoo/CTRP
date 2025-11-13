@@ -11,5 +11,6 @@ urlpatterns = [
     path('api/users/', include('users.urls')),   # existing
     path('api/simulations/', include('simulations.urls')),  
     path('api/ml/', include('ml.api.urls')),  # ML risk scoring endpoints
+    path('api/notifications/', include('notifications.urls')),  # Notification endpoints
     path('health/', health_check),
 ]
