@@ -52,10 +52,10 @@ const Alerts = () => {
 
   const getPriorityColor = (priority) => {
     switch (priority) {
-      case 'HIGH': return 'border-l-orange-500 bg-gray-700';
-      case 'MEDIUM': return 'border-l-yellow-500 bg-gray-700';
-      case 'LOW': return 'border-l-blue-500 bg-gray-700';
-      default: return 'border-l-gray-500 bg-gray-700';
+      case 'HIGH': return 'bg-gray-700';
+      case 'MEDIUM': return 'bg-gray-700';
+      case 'LOW': return 'bg-gray-700';
+      default: return 'bg-gray-700';
     }
   };
 
@@ -169,7 +169,7 @@ const Alerts = () => {
               filteredNotifications.map((notification) => (
                 <div
                   key={notification.notificationID}
-                  className={`p-4 border-l-4 ${getPriorityColor(notification.priority)} ${
+                  className={`p-4 ${getPriorityColor(notification.priority)} ${
                     !notification.read ? 'bg-gray-750' : 'bg-gray-800'
                   } hover:bg-gray-700 transition-colors`}
                 >

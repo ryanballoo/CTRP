@@ -86,15 +86,15 @@ const NotificationBell = () => {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border z-50">
-          <div className="p-4 border-b">
+        <div className="absolute right-0 mt-2 w-80 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
+          <div className="p-4 border-b border-gray-700">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Notifications</h3>
+              <h3 className="text-lg font-semibold text-white">Notifications</h3>
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllAsRead}
                   disabled={loading}
-                  className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50"
+                  className="text-sm text-blue-400 hover:text-blue-300 disabled:opacity-50"
                 >
                   {loading ? 'Marking...' : 'Mark all read'}
                 </button>
@@ -104,15 +104,15 @@ const NotificationBell = () => {
 
           <div className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="p-4 text-center text-gray-500">
+              <div className="p-4 text-center text-gray-400">
                 No notifications
               </div>
             ) : (
               notifications.map((notification) => (
                 <div
                   key={notification.notificationID}
-                  className={`p-4 border-b hover:bg-gray-50 cursor-pointer ${
-                    !notification.read ? 'bg-blue-50' : ''
+                  className={`p-4 border-b border-gray-700 hover:bg-gray-700 cursor-pointer ${
+                    !notification.read ? 'bg-gray-700' : ''
                   }`}
                   onClick={() => handleMarkAsRead(notification.notificationID)}
                 >
@@ -120,17 +120,17 @@ const NotificationBell = () => {
                     <span className="text-lg">{getTypeIcon(notification.type)}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-gray-900 truncate">
+                        <p className="text-sm font-medium text-white truncate">
                           {notification.title}
                         </p>
                         <span className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(notification.priority)}`}>
                           {notification.priority}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-600 mt-1">
+                      <p className="text-sm text-gray-300 mt-1">
                         {notification.message}
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">
+                      <p className="text-xs text-gray-500 mt-1">
                         {new Date(notification.timestamp).toLocaleString()}
                       </p>
                     </div>
