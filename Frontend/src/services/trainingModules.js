@@ -290,12 +290,26 @@ const MOCK_MODULES = [
 
       lessons: [
           {
-            id: 1,
-            title: "What is Social Engineering?",
-            content: "Social engineering attacks human psychology rather than technical flaws.",
-            type: "text",
-            duration: 2
-          }
+        id: 1,
+        title: "What is Social Engineering?",
+        type: "markdown",
+        file: "lessons-context/lesson-se-1-what-is-se.js",
+        duration: 4
+      },
+      {
+        id: 2,
+        title: "6 Deadly Manipulation Tactics",
+        type: "markdown",
+        file: "lessons-context/lesson-se-2-common-tactics.js",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "How to Defend Yourself",
+        type: "markdown",
+        file: "lessons-context/lesson-se-3-how-to-defend.js",
+        duration: 3
+      }
       ],
 
       quiz: {
@@ -324,23 +338,29 @@ const MOCK_MODULES = [
       category: "Account Security",
       color: "teal",
 
-      lessons: [
-          {
-            id: 1,
-            title: "Why Strong Passwords Matter",
-            content: "Weak passwords are one of the most common causes of data breaches.",
-            type: "text",
-            duration: 3
-          },
-
-          {
-            id: 2,
-            title: "Authentication & MFA",
-            content: "MFA adds an extra layer of security using two or more verification factors.",
-            type: "text",
-            duration: 3
-          }
-      ],
+          lessons: [
+      {
+        id: 1,
+        title: "Why Passwords Still Matter",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-1-why-passwords-matter.js",
+        duration: 4
+      },
+      {
+        id: 2,
+        title: "Create Unbreakable Passwords",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-2-create-strong-passwords.js",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "MFA & The Future of Login",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-3-mfa-and-beyond.js",
+        duration: 3
+      }
+    ],
 
       slideFlow: [
           { id: 1, type: "password-intro" },
