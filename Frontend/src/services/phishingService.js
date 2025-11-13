@@ -462,6 +462,54 @@ class PhishingSimulationService {
       };
     }
   }
+
+  /**
+   * Mark a phishing simulation as 'Sent' (admin only)
+   * Called after a simulation campaign has been successfully dispatched
+   * @param {string} simulationId - ID of the simulation to mark as sent
+   */
+  async markSimulationSent(simulationId) {
+    try {
+      const response = await api.post(`/api/simulations/${simulationId}/mark-sent/`);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data?.message || 'Simulation marked as sent successfully',
+        simulation_id: response.data?.simulation_id,
+        sent_at: response.data?.sent_at,
+        sent_by: response.data?.sent_by
+      };
+    } catch (error) {
+      console.error('Failed to mark simulation as sent:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: error.response?.data?.message || 'Failed to mark simulation as sent'
+      };
+    }
+  }
+
+  /**
+   * Get phishing email statistics
+   */
+  async getPhishingStatistics() {
+    try {
+      const response = await api.get(`${this.baseURL}/statistics/`);
+      return {
+        success: true,
+        data: response.data,
+        statistics: response.data?.statistics,
+        message: 'Statistics retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get phishing statistics:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to retrieve statistics'
+      };
+    }
+  }
 }
 
 // Export singleton instance

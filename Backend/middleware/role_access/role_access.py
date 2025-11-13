@@ -30,6 +30,10 @@ class RoleBasedAccessMiddleware:
             "/health/",
         ]
 
+        # Check for VPS notification endpoint (uses X-Auth-Token, not JWT)
+        if request.path.startswith("/api/simulations/vps/") and request.path.endswith("/mark-sent/"):
+            return self.get_response(request)
+            
         if request.path in open_paths or request.path.startswith("/auth") or request.path.startswith("/admin/"):
             return self.get_response(request)
 

@@ -17,6 +17,7 @@ const PhishingManagementWidget = () => {
     total: 0,
     pending: 0,
     approved: 0,
+    sent: 0,
     recent: []
   });
   const [isLoading, setIsLoading] = useState(true);
@@ -35,50 +36,85 @@ const PhishingManagementWidget = () => {
   const loadPhishingData = async () => {
     setIsLoading(true);
     try {
-      const result = await phishingService.getPhishingEmails();
-      if (result.success) {
-        // Handle different possible API response structures
-        let emails = [];
-        if (result.data) {
-          if (Array.isArray(result.data)) {
-            emails = result.data;
-          } else if (result.data.phishing_emails) {
-            emails = result.data.phishing_emails;
-          } else if (result.data.results) {
-            emails = result.data.results;
-          } else if (result.data.data && Array.isArray(result.data.data)) {
-            emails = result.data.data;
+      // Get statistics from the new API endpoint
+      const statsResult = await phishingService.getPhishingStatistics();
+      
+      // Get recent emails for the list
+      const emailsResult = await phishingService.getPhishingEmails();
+      
+      if (statsResult.success && statsResult.statistics) {
+        const stats = statsResult.statistics;
+        
+        // Get recent emails for display
+        let recentEmails = [];
+        if (emailsResult.success) {
+          let emails = [];
+          if (emailsResult.data) {
+            if (Array.isArray(emailsResult.data)) {
+              emails = emailsResult.data;
+            } else if (emailsResult.data.phishing_emails) {
+              emails = emailsResult.data.phishing_emails;
+            } else if (emailsResult.data.results) {
+              emails = emailsResult.data.results;
+            } else if (emailsResult.data.data && Array.isArray(emailsResult.data.data)) {
+              emails = emailsResult.data.data;
+            }
           }
-        }
-
-        // Ensure emails is always an array
-        if (!Array.isArray(emails)) {
-          console.warn('API response emails is not an array:', emails);
-          emails = [];
+          
+          if (Array.isArray(emails)) {
+            recentEmails = emails.slice(0, 3); // Show 3 most recent
+          }
         }
         
         setPhishingData({
-          total: emails.length,
-          pending: emails.filter(e => e.status === 'pending_approval').length,
-          approved: emails.filter(e => e.status === 'approved').length,
-          recent: emails.slice(0, 3) // Show 3 most recent
+          total: stats.total || 0,
+          pending: stats.pending_approval || 0,
+          approved: stats.approved || 0,
+          sent: stats.sent || 0,
+          recent: recentEmails
         });
       } else {
-        // Mock data for demonstration
-        setPhishingData({
-          total: 1,
-          pending: 1,
-          approved: 0,
-          recent: [
-            {
-              simulation_id: 'SIM-PHISH-1760989038',
-              subject: 'Urgent: Account Security Update Required',
-              status: 'pending_approval',
-              created_at: new Date().toISOString(),
-              urgency_level: 'LOW'
+        // Fallback to old method if statistics API fails
+        const result = await phishingService.getPhishingEmails();
+        if (result.success) {
+          let emails = [];
+          if (result.data) {
+            if (Array.isArray(result.data)) {
+              emails = result.data;
+            } else if (result.data.phishing_emails) {
+              emails = result.data.phishing_emails;
             }
-          ]
-        });
+          }
+          
+          if (!Array.isArray(emails)) {
+            emails = [];
+          }
+          
+          setPhishingData({
+            total: emails.length,
+            pending: emails.filter(e => e.status === 'pending_approval').length,
+            approved: emails.filter(e => e.status === 'approved').length,
+            sent: emails.filter(e => e.status === 'sent').length,
+            recent: emails.slice(0, 3)
+          });
+        } else {
+          // Mock data for demonstration
+          setPhishingData({
+            total: 1,
+            pending: 1,
+            approved: 0,
+            sent: 0,
+            recent: [
+              {
+                simulation_id: 'SIM-PHISH-1760989038',
+                subject: 'Urgent: Account Security Update Required',
+                status: 'pending_approval',
+                created_at: new Date().toISOString(),
+                urgency_level: 'LOW'
+              }
+            ]
+          });
+        }
       }
     } catch (error) {
       console.error('Failed to load phishing data:', error);
@@ -93,6 +129,8 @@ const PhishingManagementWidget = () => {
         return <ClockIcon className="w-4 h-4 text-yellow-400" />;
       case 'approved':
         return <CheckCircleIcon className="w-4 h-4 text-green-400" />;
+      case 'sent':
+        return <CheckCircleIcon className="w-4 h-4 text-blue-400" />;
       case 'rejected':
         return <ExclamationTriangleIcon className="w-4 h-4 text-red-400" />;
       default:
@@ -169,7 +207,7 @@ const PhishingManagementWidget = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-2 gap-4 mb-4">
         <div className="text-center">
           <div className="text-2xl font-bold text-white">{phishingData.total}</div>
           <div className="text-xs text-gray-400">Total Generated</div>
@@ -181,6 +219,10 @@ const PhishingManagementWidget = () => {
         <div className="text-center">
           <div className="text-2xl font-bold text-green-400">{phishingData.approved}</div>
           <div className="text-xs text-gray-400">Approved</div>
+        </div>
+        <div className="text-center">
+          <div className="text-2xl font-bold text-blue-400">{phishingData.sent}</div>
+          <div className="text-xs text-gray-400">Sent</div>
         </div>
       </div>
 

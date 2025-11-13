@@ -21,6 +21,8 @@ from django.views.decorators.csrf import csrf_exempt
 from utils.jwt_auth import CustomJWTAuthentication
 from database.models.simulations.simulations import getSimulationByID
 from .vps_mailer import send_to_vps_mailer, validate_vps_configuration
+from .llm_sendgrid_wrapper import prepare_for_sendgrid
+from .email_template_engine import EmailTemplateEngine
 
 logger = logging.getLogger(__name__)
 
@@ -224,8 +226,8 @@ def send_email_campaign(request):
         except Exception as e:
             logger.error(f"Failed to write campaign log to file: {e}")
         
-        # Phase 6: Send email campaign via VPS mailer
-        logger.info("🚀 Phase 6: Initiating VPS email send...")
+        # Phase 6: Enhanced Professional Email Processing
+        logger.info("🚀 Phase 6: Processing email with enhanced template system...")
         
         # Validate VPS configuration first
         vps_config = validate_vps_configuration()
@@ -237,26 +239,106 @@ def send_email_campaign(request):
                 "details": vps_config['issues']
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # Prepare payload for VPS mailer
-        vps_payload = {
-            "subject": validated_data['subject'],
-            "body": validated_data['body'],
-            "recipients": validated_data['recipients'],
-            "sender": validated_data.get('sender', {
-                "name": "Security Team",
-                "email": "security@company.com"
-            }),
-            "metadata": {
+        # ENHANCED: Process email through professional template system
+        try:
+            # Prepare email data for enhanced template processing
+            enhanced_email_data = {
+                "generatedContent": {
+                    "subject": validated_data['subject'],
+                    "body": validated_data['body']
+                },
+                "metadata": {
+                    "industry": validated_data.get('industry', 'technology'),
+                    "department": validated_data.get('department', 'general'),
+                    "urgency_level": validated_data.get('urgency_level', 'medium'),
+                    "attack_vector": "credential_harvest",
+                    "campaign_name": validated_data['campaign_name']
+                },
                 "simulation_id": simulation_id,
-                "campaign_name": validated_data['campaign_name'],
-                "organization_id": organization_id,
-                "created_by": admin_user_id,
-                "industry": validated_data.get('industry', 'technology'),
-                "department": validated_data.get('department', 'general'),
-                "urgency_level": validated_data.get('urgency_level', 'medium'),
-                "schedule_type": validated_data.get('schedule_type', 'immediate')
+                # Check for explicit template preferences in request data
+                "template_type": validated_data.get('template_type'),
+                "sender_profile": validated_data.get('sender_profile')
             }
-        }
+            
+            # Use enhanced template system to generate professional email
+            enhanced_result = prepare_for_sendgrid(
+                email_data=enhanced_email_data,
+                organization_id=organization_id,
+                created_by=admin_user_id,
+                target_recipients=validated_data['recipients']
+            )
+            
+            if enhanced_result["success"]:
+                logger.info(f"✨ Enhanced template processing successful:")
+                logger.info(f"   Template: {enhanced_result.get('template_type')} ({enhanced_result.get('template_name', 'N/A')})")
+                logger.info(f"   Sender Profile: {enhanced_result.get('sender_profile')}")
+                logger.info(f"   Recipients: {enhanced_result['recipient_count']}")
+                
+                # Use the enhanced payload instead of raw data
+                enhanced_payload = enhanced_result["payload"]
+                vps_payload = {
+                    "subject": enhanced_payload['subject'],
+                    "body": enhanced_payload['body'],  # Now contains professional HTML
+                    "recipients": enhanced_payload['recipients'],  # Enhanced with template metadata
+                    "sender": validated_data.get('sender', {
+                        "name": "Security Team",
+                        "email": "security@company.com"
+                    }),
+                    "metadata": enhanced_payload['metadata']  # Enhanced metadata
+                }
+                
+                # Log the enhancement details
+                logger.info(f"📧 Email enhanced with professional template system")
+                
+            else:
+                logger.warning(f"⚠️ Enhanced template processing failed: {enhanced_result.get('error')}")
+                logger.info("📧 Falling back to basic email formatting...")
+                
+                # Fallback to original payload structure
+                vps_payload = {
+                    "subject": validated_data['subject'],
+                    "body": validated_data['body'],
+                    "recipients": validated_data['recipients'],
+                    "sender": validated_data.get('sender', {
+                        "name": "Security Team",
+                        "email": "security@company.com"
+                    }),
+                    "metadata": {
+                        "simulation_id": simulation_id,
+                        "campaign_name": validated_data['campaign_name'],
+                        "organization_id": organization_id,
+                        "created_by": admin_user_id,
+                        "industry": validated_data.get('industry', 'technology'),
+                        "department": validated_data.get('department', 'general'),
+                        "urgency_level": validated_data.get('urgency_level', 'medium'),
+                        "schedule_type": validated_data.get('schedule_type', 'immediate')
+                    }
+                }
+                
+        except Exception as template_error:
+            logger.error(f"❌ Template processing error: {template_error}")
+            logger.info("📧 Falling back to basic email formatting...")
+            
+            # Fallback to original payload structure
+            vps_payload = {
+                "subject": validated_data['subject'],
+                "body": validated_data['body'],
+                "recipients": validated_data['recipients'],
+                "sender": validated_data.get('sender', {
+                    "name": "Security Team",
+                    "email": "security@company.com"
+                }),
+                "metadata": {
+                    "simulation_id": simulation_id,
+                    "campaign_name": validated_data['campaign_name'],
+                    "organization_id": organization_id,
+                    "created_by": admin_user_id,
+                    "industry": validated_data.get('industry', 'technology'),
+                    "department": validated_data.get('department', 'general'),
+                    "urgency_level": validated_data.get('urgency_level', 'medium'),
+                    "schedule_type": validated_data.get('schedule_type', 'immediate')
+                }
+            }
         
         # Send to VPS mailer
         vps_result = send_to_vps_mailer(vps_payload, simulation_id)
@@ -288,6 +370,31 @@ def send_email_campaign(request):
                     "view_analytics": f"/api/simulations/campaigns/{vps_result['campaign_id']}/analytics/"
                 }
             }
+            
+            # Add template information if enhanced processing was successful
+            try:
+                if 'enhanced_result' in locals() and enhanced_result.get("success"):
+                    response_data["template_info"] = {
+                        "template_type": enhanced_result.get('template_type'),
+                        "template_name": enhanced_result.get('template_name'),
+                        "sender_profile": enhanced_result.get('sender_profile'),
+                        "professional_formatting": True,
+                        "detection_confidence": enhanced_result.get('detection_confidence', 'high')
+                    }
+                    logger.info(f"📧 Enhanced template info added to response: {response_data['template_info']}")
+                else:
+                    response_data["template_info"] = {
+                        "professional_formatting": False,
+                        "fallback_used": True,
+                        "reason": "Template processing unavailable or failed"
+                    }
+            except Exception as template_info_error:
+                logger.warning(f"⚠️ Could not add template info to response: {template_info_error}")
+                response_data["template_info"] = {
+                    "professional_formatting": False,
+                    "fallback_used": True,
+                    "reason": "Template info processing error"
+                }
             
             logger.info(f"✅ VPS email campaign {vps_result['campaign_id']} sent successfully")
             

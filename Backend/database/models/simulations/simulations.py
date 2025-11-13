@@ -273,6 +273,88 @@ def count_phishing_simulations_by_status(organizationID: str) -> Dict[str, int]:
     counts["total"] = counts["approved"] + counts["pending"]
     return counts
 
+def mark_simulation_as_sent(simulationID: str, adminUserID: str) -> bool:
+    """Mark a phishing simulation as 'Sent' with timestamp"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    from datetime import datetime, timezone
+    
+    # First check if simulation exists and is approved
+    simulation = getSimulationByID(simulationID)
+    if not simulation:
+        raise ValueError(f"Simulation {simulationID} not found")
+    
+    if simulation.get("type") != "phishing":
+        raise ValueError(f"Only phishing simulations can be marked as sent")
+    
+    if not simulation.get("generationData", {}).get("approved", False):
+        raise ValueError(f"Simulation {simulationID} must be approved before marking as sent")
+    
+    update_fields = {
+        "generationData.sent": True,  # Boolean flag for sent status
+        "generationData.status": "sent",  # Status string
+        "generationData.sentBy": adminUserID,
+        "generationData.sentAt": datetime.now(timezone.utc).isoformat(),
+        "sent": True,  # Also set top-level sent flag
+        "sentAt": datetime.now(timezone.utc).isoformat(),
+        "sentBy": adminUserID,
+        "updatedAt": datetime.now(timezone.utc).isoformat()
+    }
+    
+    result = db[collectionName].update_one(
+        {
+            "simulationID": simulationID,
+            "type": "phishing"
+        },
+        {"$set": update_fields}
+    )
+    return result.modified_count > 0
+
+def get_simulations_by_sent_status(organizationID: str, include_sent: bool = True) -> List[Dict[str, Any]]:
+    """Get simulations by sent status for an organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    
+    query = {
+        "type": "phishing",
+        "organizationID": organizationID
+    }
+    
+    if include_sent:
+        query["generationData.status"] = "sent"
+    else:
+        query["generationData.status"] = {"$ne": "sent"}
+    
+    return list(db[collectionName].find(query, {"_id": 0}))
+
+def count_phishing_simulations_by_status_enhanced(organizationID: str) -> Dict[str, int]:
+    """Count phishing simulations by approval and sent status for an organization"""
+    if db is None:
+        raise RuntimeError("Database connection not available")
+    
+    # Get all phishing simulations for the organization
+    simulations = list(db[collectionName].find(
+        {"type": "phishing", "organizationID": organizationID}
+    ))
+    
+    counts = {"pending_approval": 0, "approved": 0, "sent": 0, "total": 0}
+    
+    for sim in simulations:
+        gen_data = sim.get("generationData", {})
+        
+        # Check for sent status (either top-level or generationData)
+        if (sim.get("sent", False) or 
+            gen_data.get("sent", False) or 
+            gen_data.get("status") == "sent"):
+            counts["sent"] += 1
+        elif gen_data.get("approved", False):
+            counts["approved"] += 1
+        else:
+            counts["pending_approval"] += 1
+    
+    counts["total"] = len(simulations)
+    return counts
+
 #run for testing 
 if __name__ == "__main__":
     if db is None:
