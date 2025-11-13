@@ -205,9 +205,7 @@ const MOCK_MODULES = [
        {
          id: 4,
          type: "result",
-         message: "Congratulations! You completed the interactive phishing images and questions module!",
-         scoreSummary: "You correctly answered 8 out of 10 slides.",
-         buttons: ["Review Mistakes", "Continue to Next Module"]
+         message: "You completed the interactive phishing images and questions module!"
        }
      ],
      
