@@ -239,9 +239,13 @@ function TrainingModules() {
                               return (
                                   <ResultScreen
                                     message={currentSlideData.message}
-                                    scoreSummary={currentSlideData.scoreSummary}
-                                    onNextModules={handleRestart}
-                                    onReviewMistakes={() => setCurrentSlide(1)}
+                                    score={score}
+                                    total={activeModule.slideFlow.length - 1}
+                                    onRetry={() => {
+                                    setScore(0);
+                                    setCurrentSlide(1);
+                                  }}
+                                    onNextModule={handleRestartSlides}
                                   />
                               );
 

@@ -390,7 +390,12 @@ const ModuleDetail = () => {
                   return (
                     <ResultScreen
                       message={currentSlideData.message}
-                      scoreSummary={currentSlideData.scoreSummary}
+                      score={score}
+                      total={module.slideFlow.length + 5}
+                      onRetry={() => {
+                        setScore(0);
+                        setCurrentSlide(1);
+                      }}
                       onNextModule={handleRestartSlides}
                     />
                   );

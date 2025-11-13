@@ -1,7 +1,9 @@
 // File: src/components/user/trainingmodcomponents/ResultScreen.jsx
 import React from "react";
 
-const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
+const ResultScreen = ({ message, score, total, onRetry, onNextModule }) => {
+  const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 text-white p-6">
       {/* Header section */}
@@ -9,13 +11,19 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
         <h1 className="text-3xl font-bold text-blue-400 mb-4">
           Congratulations!
         </h1>
-        <h2 className="text-2xl font-semibold mb-2">
-          You completed the <span className="text-yellow-400">Phishing Awareness</span> module!
-        </h2>
+
+        {/* Custom message from props */}
+        {message && (
+          <h2 className="text-2xl font-semibold mb-2 text-yellow-400">
+            {message}
+          </h2>
+        )}
+
+        {/* Dynamic score display */}
         <p className="text-lg text-gray-300 mt-3">
           You correctly answered{" "}
-          <span className="font-bold text-green-400">{score}</span> out of{" "}
-          <span className="font-bold">{total}</span> slides.
+          <span className="font-semibold text-green-400">{score}</span> out of{" "}
+          <span className="font-semibold text-blue-400">{total}</span> slides.
         </p>
       </div>
 
@@ -27,14 +35,14 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
           <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden">
             <div
               className="bg-green-500 h-full transition-all duration-500"
-              style={{ width: `${(score / total) * 100}%` }}
+              style={{ width: `${percentage}%` }}
             ></div>
           </div>
           <p className="text-gray-400 mt-2 text-sm">
-            {(score / total) * 100 >= 80
-              ?  "Excellent job!"
-              : (score / total) * 100 >= 50
-              ?  "Good effort — review areas to improve."
+            {percentage >= 80
+              ? "Excellent job!"
+              : percentage >= 50
+              ? "Good effort. Review areas to improve."
               : "Keep practicing! You can do better next time."}
           </p>
         </div>
@@ -42,17 +50,17 @@ const ResultScreen = ({ score, total, onReviewMistakes, onNextModule }) => {
         {/* Action buttons */}
         <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8">
           <button
-            onClick={onReviewMistakes}
+            onClick={onRetry}
             className="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-semibold py-2 px-6 rounded-lg transition-colors duration-300"
           >
-            Review Mistakes
+            Retry
           </button>
 
           <button
             onClick={onNextModule}
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-300"
           >
-            Continue to Next Module 
+            Continue to Next Module
           </button>
         </div>
       </div>
