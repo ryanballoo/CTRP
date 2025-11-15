@@ -125,9 +125,8 @@ def check_high_risk_alerts_task():
             {"userID": 1, "email": 1, "firstName": 1, "lastName": 1, "department": 1}
         ))
         
-        # Check if we've already sent alerts for high risk users in the last 24 hours
+        # Check for existing notifications to prevent duplicates on backend restart
         from datetime import timedelta
-        one_day_ago = datetime.utcnow() - timedelta(hours=24)
         
         alerts_sent = 0
         for user in high_risk_users:
@@ -145,19 +144,19 @@ def check_high_risk_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin (check duplicates per admin)
+            # Create notification for each admin (check for any existing alert)
             for admin_user in admin_users:
-                # Check if this specific admin already got alert for this user in last 24 hours
+                # Check if this admin already has an unread alert for this user
                 existing_alert = db["notifications"].find_one({
                     "userID": admin_user['userID'],
                     "type": "ALERT",
                     "title": "High Risk User Alert",
                     "metadata.userID": user['userID'],
-                    "timestamp": {"$gte": one_day_ago}
+                    "read": False  # Only check unread notifications
                 })
                 
                 if existing_alert:
-                    continue  # Skip if already notified this admin about this user
+                    continue  # Skip if unread alert already exists for this admin about this user
                 
                 notification = {
                     "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
