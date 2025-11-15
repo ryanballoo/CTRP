@@ -83,7 +83,6 @@ const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
           className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-semibold transition-colors flex items-center space-x-2"
         >
           <span>Next Lesson</span>
-          <span>Right Arrow</span>
         </button>
       </div>
     )}
