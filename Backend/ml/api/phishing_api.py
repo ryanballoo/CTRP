@@ -59,8 +59,8 @@ def generate_phishing_email(request):
     }
     """
     try:
-        # Check permissions - only SECURITYADMIN and ADMIN
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        # Check permissions - only SECURITYADMIN
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required for phishing generation"
@@ -150,7 +150,7 @@ def approve_phishing_email(request, simulation_id):
     """
     try:
         # Check permissions
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -232,7 +232,7 @@ def list_phishing_emails(request):
     """
     try:
         # Check permissions
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -330,7 +330,7 @@ def get_phishing_email_details(request, simulation_id):
     """
     try:
         # Check permissions
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -396,7 +396,7 @@ def get_phishing_templates(request):
     """
     try:
         # Check permissions
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -440,7 +440,7 @@ def test_llama_connection(request):
     """
     try:
         # Check permissions
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -495,7 +495,7 @@ def simple_health_check(request):
     """
     try:
         # Just check user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -530,7 +530,7 @@ def launch_phishing_simulation(request, simulation_id):
     """
     try:
         # Validate user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -647,7 +647,7 @@ def get_phishing_statistics(request):
     """
     try:
         # Validate user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN or ADMIN role required"
