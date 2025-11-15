@@ -50,7 +50,10 @@ const NotificationBell = () => {
     }
   };
 
-  const getPriorityColor = (priority) => {
+  const getPriorityColor = (priority, type) => {
+    if (type === 'TRAINING') {
+      return 'text-blue-400 bg-blue-900';
+    }
     switch (priority) {
       case 'HIGH': return 'text-red-600 bg-red-50';
       case 'MEDIUM': return 'text-yellow-600 bg-yellow-50';
@@ -62,6 +65,7 @@ const NotificationBell = () => {
     switch (type) {
       case 'ALERT': return '🚨';
       case 'WARNING': return '⚠️';
+      case 'TRAINING': return '🎓';
       default: return '📢';
     }
   };
@@ -114,7 +118,13 @@ const NotificationBell = () => {
                   className={`p-4 border-b border-gray-700 hover:bg-gray-700 cursor-pointer ${
                     !notification.read ? 'bg-gray-700' : ''
                   }`}
-                  onClick={() => handleMarkAsRead(notification.notificationID)}
+                  onClick={() => {
+                    if (notification.type === 'TRAINING' && notification.metadata?.moduleId) {
+                      // Redirect to training module
+                      window.location.href = `/modules/${notification.metadata.moduleId}`;
+                    }
+                    handleMarkAsRead(notification.notificationID);
+                  }}
                 >
                   <div className="flex items-start space-x-3">
                     <span className="text-lg">{getTypeIcon(notification.type)}</span>
@@ -123,7 +133,7 @@ const NotificationBell = () => {
                         <p className="text-sm font-medium text-white truncate">
                           {notification.title}
                         </p>
-                        <span className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(notification.priority)}`}>
+                        <span className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(notification.priority, notification.type)}`}>
                           {notification.priority}
                         </span>
                       </div>
