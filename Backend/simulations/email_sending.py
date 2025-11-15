@@ -144,8 +144,8 @@ def send_email_campaign(request):
     }
     """
     try:
-        # Validate user permissions - Only SECURITYADMIN and ADMIN can send campaigns
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        # Validate user permissions - Only SECURITYADMIN can send campaigns
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             logger.warning(f"Unauthorized email send attempt by user {getattr(request.user, 'user_id', 'unknown')}")
             return Response({
                 "success": False,
