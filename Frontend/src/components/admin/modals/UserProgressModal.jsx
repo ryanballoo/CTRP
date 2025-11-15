@@ -11,6 +11,7 @@ import {
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
 import { getModules } from '../../../services/trainingModules';
+import trainingService from '../../../services/trainingService';
 
 const UserProgressModal = ({ isOpen, onClose, data }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -535,22 +536,52 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       );
     };
 
-    const handleAssignTraining = () => {
+    const handleAssignTraining = async () => {
       if (!selectedTraining) {
         alert('Please select a training module');
         return;
       }
 
-      let targetDescription = '';
-      if (assignmentType === 'all') {
-        targetDescription = 'all users';
-      } else if (assignmentType === 'department') {
-        targetDescription = `${selectedDepartment} department`;
-      } else {
-        targetDescription = `${selectedUsers.length} selected users`;
-      }
+      try {
+        let userIds = [];
+        
+        if (assignmentType === 'all') {
+          userIds = detailedUserData.map(user => user.name); // Using name as userID for now
+        } else if (assignmentType === 'department') {
+          if (!selectedDepartment) {
+            alert('Please select a department');
+            return;
+          }
+          userIds = detailedUserData
+            .filter(user => user.department === selectedDepartment)
+            .map(user => user.name);
+        } else {
+          if (selectedUsers.length === 0) {
+            alert('Please select at least one user');
+            return;
+          }
+          userIds = selectedUsers.map(userId => {
+            const user = detailedUserData.find(u => u.id === userId);
+            return user ? user.name : userId;
+          });
+        }
 
-      alert(`Training "${availableTrainings.find(t => t.id === selectedTraining)?.name}" assigned to ${targetDescription}`);
+        const moduleTitle = availableTrainings.find(t => t.id === parseInt(selectedTraining))?.name;
+        
+        await trainingService.assignTraining(userIds, parseInt(selectedTraining), moduleTitle);
+        
+        alert(`Training "${moduleTitle}" successfully assigned to ${userIds.length} users!`);
+        
+        // Reset form
+        setSelectedTraining('');
+        setAssignmentType('all');
+        setSelectedDepartment('');
+        setSelectedUsers([]);
+        
+      } catch (error) {
+        console.error('Failed to assign training:', error);
+        alert('Failed to assign training. Please try again.');
+      }
     };
 
     return (
