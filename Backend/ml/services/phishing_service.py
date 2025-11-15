@@ -592,9 +592,9 @@ class PhishingGenerationService:
             if not user:
                 return {"allowed": False, "error": "User not found"}
             
-            # Check role permissions (SECURITYADMIN or ADMIN)
+            # Check role permissions (SECURITYADMIN only)
             user_role = user.get("role", "")
-            if user_role not in ["SECURITYADMIN", "ADMIN"]:
+            if user_role != "SECURITYADMIN":
                 return {"allowed": False, "error": "Insufficient permissions - SECURITYADMIN role required"}
             
             # Check organization match
