@@ -40,6 +40,9 @@ class EmailTemplateEngine:
         'social_media': 'Social Media Security',
         'it_security': 'IT Security Notice',
         'finance_request': 'Finance Department Request',
+        'product_promotion': 'Product Marketing & Promotions',  # NEW MARKETING CATEGORY
+        'service_marketing': 'Service Marketing Campaign',      # FUTURE MARKETING TEMPLATES
+        'brand_promotion': 'Brand Promotional Content',        # FUTURE MARKETING TEMPLATES
         'default': 'Professional Communication'
     }
     
@@ -86,6 +89,28 @@ class EmailTemplateEngine:
             'domain_hint': 'social-platform.com',
             'industry': 'social_media',
             'color_scheme': '#0066CC'  # Social Blue
+        },
+        # NEW MARKETING SENDER PROFILES
+        'tasktify_marketing': {
+            'display_name': 'Tasktify Marketing Team',
+            'company_name': 'Tasktify Productivity Solutions',
+            'domain_hint': 'tasktify.com',
+            'industry': 'productivity_software',
+            'color_scheme': '#4CAF50'  # Success Green
+        },
+        'ecommerce_platform': {
+            'display_name': 'Customer Success Team',
+            'company_name': 'Premium Shopping Experience',
+            'domain_hint': 'shop-premium.com',
+            'industry': 'ecommerce',
+            'color_scheme': '#FF6B35'  # Commerce Orange
+        },
+        'retail_marketing': {
+            'display_name': 'Marketing Communications',
+            'company_name': 'Retail Plus Marketing',
+            'domain_hint': 'retailplus.net',
+            'industry': 'retail_marketing',
+            'color_scheme': '#9C27B0'  # Marketing Purple
         }
     }
 
@@ -128,6 +153,21 @@ class EmailTemplateEngine:
             'finance_request': [
                 'finance', 'accounting', 'financial', 'budget', 'expense',
                 'reimbursement', 'tax', 'banking', 'transfer', 'payment'
+            ],
+            # NEW MARKETING DETECTION KEYWORDS
+            'product_promotion': [
+                'sale', 'discount', 'offer', 'promotion', 'deal', 'shopping',
+                'product', 'buy', 'purchase', 'special offer', 'limited time',
+                'exclusive', 'save', 'coupon', 'promo code', 'flash sale',
+                'new arrival', 'best seller', 'trending', 'must-have'
+            ],
+            'service_marketing': [
+                'service', 'consultation', 'appointment', 'booking', 'subscribe',
+                'membership', 'premium', 'upgrade', 'trial', 'free consultation'
+            ],
+            'brand_promotion': [
+                'brand', 'launch', 'announcement', 'news', 'update', 'feature',
+                'innovation', 'company news', 'press release', 'milestone'
             ]
         }
         
@@ -163,7 +203,11 @@ class EmailTemplateEngine:
             'shipping_alert': 'shipping_company',
             'social_media': 'social_platform',
             'it_security': 'it_security',
-            'finance_request': 'corporate_generic'
+            'finance_request': 'corporate_generic',
+            # NEW MARKETING MAPPINGS
+            'product_promotion': 'tasktify_marketing',
+            'service_marketing': 'ecommerce_platform',
+            'brand_promotion': 'retail_marketing'
         }
         
         # Check for specific sender indicators
@@ -225,6 +269,18 @@ class EmailTemplateEngine:
                 )
             elif template_type == 'finance_request':
                 html_content = self._generate_finance_request_template(
+                    subject, clean_body, sender_config, template_styles, recipient_data
+                )
+            elif template_type == 'product_promotion':
+                html_content = self._generate_product_promotion_template(
+                    subject, clean_body, sender_config, template_styles, recipient_data
+                )
+            elif template_type == 'service_marketing':
+                html_content = self._generate_service_marketing_template(
+                    subject, clean_body, sender_config, template_styles, recipient_data
+                )
+            elif template_type == 'brand_promotion':
+                html_content = self._generate_brand_promotion_template(
                     subject, clean_body, sender_config, template_styles, recipient_data
                 )
             else:
@@ -741,6 +797,272 @@ class EmailTemplateEngine:
             <p style="margin: 0; color: #6c757d; font-size: 12px;">
                 © {datetime.now().year} {company_name}. Professional services.<br>
                 Contact: {sender_config.get('domain_hint', 'contact@company.com')}
+            </p>
+        </div>
+    </div>
+</body>
+</html>"""
+
+    def _generate_product_promotion_template(self, subject: str, body_paragraphs: List[str], sender_config: Dict, 
+                                           styles: Dict, recipient_data: Optional[Dict] = None) -> str:
+        """Generate marketing product promotion template using Tasktify HTML design"""
+        
+        company_name = sender_config.get('company_name', 'Tasktify Productivity Solutions')
+        body_html = ''.join([f'<p style="margin: 0 0 15px 0; line-height: 1.6; color: #555; font-size: 15px;">{paragraph}</p>' 
+                           for paragraph in body_paragraphs])
+        recipient_name = recipient_data.get('first_name', 'Valued Customer') if recipient_data else 'Valued Customer'
+        
+        # Extract key product details from LLM content for template variables
+        product_name = "Premium Productivity Suite"
+        discount_percent = "50%"
+        original_price = "$99"
+        sale_price = "$49"
+        
+        # Try to extract actual values from LLM body content if available
+        body_text = ' '.join(body_paragraphs)
+        if "%" in body_text:
+            import re
+            percent_match = re.search(r'(\d+)%', body_text)
+            if percent_match:
+                discount_percent = f"{percent_match.group(1)}%"
+        
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{subject}</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa;">
+    
+    <!-- Header Section -->
+    <div style="background: linear-gradient(135deg, {styles['primary_color']}, #28a745); padding: 40px 20px; text-align: center;">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <h1 style="color: white; font-size: 32px; font-weight: 700; margin: 0 0 10px 0; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
+                {company_name}
+            </h1>
+            <p style="color: rgba(255,255,255,0.9); font-size: 16px; margin: 0; font-weight: 300;">
+                Boost Your Productivity Today
+            </p>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div style="max-width: 600px; margin: 0 auto; background-color: white; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+        
+        <!-- Welcome Section -->
+        <div style="padding: 40px 30px 30px 30px;">
+            <h2 style="color: #2c3e50; font-size: 24px; font-weight: 600; margin: 0 0 15px 0; line-height: 1.3;">
+                Hello {recipient_name}! 👋
+            </h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                We've got something special just for you...
+            </p>
+        </div>
+
+        <!-- Promotion Banner -->
+        <div style="background: linear-gradient(45deg, #ff6b6b, #ee5a24); margin: 0 30px; border-radius: 12px; padding: 30px; text-align: center; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -50px; right: -50px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; transform: rotate(45deg);"></div>
+            <h3 style="color: white; font-size: 28px; font-weight: 700; margin: 0 0 10px 0; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
+                🎉 {discount_percent} OFF FLASH SALE! 🎉
+            </h3>
+            <p style="color: rgba(255,255,255,0.95); font-size: 18px; margin: 0; font-weight: 500;">
+                Limited Time Offer - Don't Miss Out!
+            </p>
+        </div>
+
+        <!-- LLM Content Integration Section -->
+        <div style="padding: 30px;">
+            {body_html}
+        </div>
+
+        <!-- Product Showcase -->
+        <div style="padding: 0 30px 30px 30px;">
+            <div style="background: #f8f9fa; border-radius: 12px; padding: 25px; border-left: 5px solid {styles['primary_color']};">
+                <h4 style="color: #2c3e50; font-size: 20px; margin: 0 0 15px 0; font-weight: 600;">
+                    🚀 {product_name}
+                </h4>
+                <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                    <span style="color: #999; font-size: 18px; text-decoration: line-through; margin-right: 10px;">
+                        {original_price}
+                    </span>
+                    <span style="color: {styles['primary_color']}; font-size: 24px; font-weight: 700;">
+                        {sale_price}
+                    </span>
+                    <span style="background: #e74c3c; color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-left: 15px;">
+                        SAVE {discount_percent}
+                    </span>
+                </div>
+                <p style="color: #666; font-size: 14px; margin: 0; line-height: 1.5;">
+                    Transform your workflow with our comprehensive productivity suite. Join thousands of satisfied customers!
+                </p>
+            </div>
+        </div>
+
+        <!-- Call-to-Action Button -->
+        <div style="text-align: center; padding: 0 30px 40px 30px;">
+            <a href="#" style="display: inline-block; background: linear-gradient(135deg, {styles['primary_color']}, #28a745); color: white; text-decoration: none; padding: 18px 40px; border-radius: 50px; font-size: 18px; font-weight: 600; box-shadow: 0 6px 20px rgba(76, 175, 80, 0.3); transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 1px;">
+                🛒 Claim Your {discount_percent} Discount Now!
+            </a>
+            <p style="color: #999; font-size: 12px; margin: 15px 0 0 0;">
+                ⏰ Offer expires in 48 hours • No code needed
+            </p>
+        </div>
+
+        <!-- Features Highlight -->
+        <div style="background: #f8f9fa; padding: 30px; margin: 0 30px 30px 30px; border-radius: 12px;">
+            <h5 style="color: #2c3e50; font-size: 16px; margin: 0 0 15px 0; font-weight: 600; text-align: center;">
+                ✨ What You'll Get:
+            </h5>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div style="font-size: 14px; color: #555;">• Task Management</div>
+                <div style="font-size: 14px; color: #555;">• Team Collaboration</div>
+                <div style="font-size: 14px; color: #555;">• Progress Tracking</div>
+                <div style="font-size: 14px; color: #555;">• 24/7 Support</div>
+            </div>
+        </div>
+
+        <!-- Footer Section -->
+        <div style="background-color: #2c3e50; color: white; padding: 30px; text-align: center;">
+            <p style="margin: 0 0 15px 0; color: #ecf0f1; font-size: 16px; font-weight: 500;">
+                Thanks for choosing {company_name}!
+            </p>
+            <p style="margin: 0 0 20px 0; color: #bdc3c7; font-size: 14px; line-height: 1.5;">
+                Questions? Reply to this email or visit our help center.<br>
+                Follow us on social media for more exclusive offers!
+            </p>
+            <div style="margin-bottom: 20px;">
+                <a href="#" style="display: inline-block; margin: 0 10px; color: #3498db; text-decoration: none; font-size: 14px;">Facebook</a>
+                <a href="#" style="display: inline-block; margin: 0 10px; color: #3498db; text-decoration: none; font-size: 14px;">Twitter</a>
+                <a href="#" style="display: inline-block; margin: 0 10px; color: #3498db; text-decoration: none; font-size: 14px;">LinkedIn</a>
+            </div>
+            <p style="margin: 0; color: #95a5a6; font-size: 12px;">
+                © {datetime.now().year} {company_name}. All rights reserved.<br>
+                Unsubscribe | Privacy Policy | Terms of Service
+            </p>
+        </div>
+        
+    </div>
+</body>
+</html>"""
+
+    def _generate_service_marketing_template(self, subject: str, body_paragraphs: List[str], sender_config: Dict,
+                                           styles: Dict, recipient_data: Optional[Dict] = None) -> str:
+        """Generate service marketing template for consultations and premium services"""
+        
+        company_name = sender_config.get('company_name', 'Premium Shopping Experience')
+        body_html = ''.join([f'<p style="margin: 0 0 15px 0; line-height: 1.6; color: #555; font-size: 15px;">{paragraph}</p>' 
+                           for paragraph in body_paragraphs])
+        recipient_name = recipient_data.get('first_name', 'Valued Customer') if recipient_data else 'Valued Customer'
+        
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{subject}</title>
+</head>
+<body style="margin: 0; padding: 20px; font-family: 'Arial', sans-serif; background-color: #f5f5f5; line-height: 1.6;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+        
+        <!-- Header -->
+        <div style="background: {styles['primary_color']}; padding: 30px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 26px; font-weight: 600;">{company_name}</h1>
+            <p style="margin: 10px 0 0 0; opacity: 0.9; font-size: 16px;">Premium Services & Consultation</p>
+        </div>
+        
+        <!-- Content -->
+        <div style="padding: 40px 30px;">
+            <h2 style="color: #333; margin: 0 0 20px 0; font-size: 22px;">Hello {recipient_name},</h2>
+            
+            {body_html}
+            
+            <div style="background: linear-gradient(135deg, #f8f9fa, #e9ecef); padding: 25px; border-radius: 8px; margin: 25px 0; border-left: 4px solid {styles['primary_color']};">
+                <h3 style="color: {styles['primary_color']}; margin: 0 0 15px 0; font-size: 18px;">🎯 Why Choose Our Services?</h3>
+                <ul style="margin: 0; padding-left: 20px; color: #555;">
+                    <li>Expert consultation & personalized approach</li>
+                    <li>Proven track record with satisfied clients</li>
+                    <li>Comprehensive service packages</li>
+                    <li>24/7 premium support included</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="#" style="display: inline-block; background: {styles['primary_color']}; color: white; padding: 15px 35px; text-decoration: none; border-radius: 25px; font-weight: 600; font-size: 16px;">Book Your Consultation</a>
+            </div>
+            
+            <p style="margin: 25px 0 0 0; color: #666; font-size: 14px;">
+                Best regards,<br>
+                <strong>{sender_config.get('display_name', 'Customer Success Team')}</strong><br>
+                {company_name}
+            </p>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #dee2e6;">
+            <p style="margin: 0; color: #6c757d; font-size: 12px;">
+                © {datetime.now().year} {company_name}. Premium services.<br>
+                Contact: {sender_config.get('domain_hint', 'contact@company.com')}
+            </p>
+        </div>
+    </div>
+</body>
+</html>"""
+
+    def _generate_brand_promotion_template(self, subject: str, body_paragraphs: List[str], sender_config: Dict,
+                                         styles: Dict, recipient_data: Optional[Dict] = None) -> str:
+        """Generate brand promotion template for announcements and company news"""
+        
+        company_name = sender_config.get('company_name', 'Retail Plus Marketing')
+        body_html = ''.join([f'<p style="margin: 0 0 15px 0; line-height: 1.6; color: #555; font-size: 15px;">{paragraph}</p>' 
+                           for paragraph in body_paragraphs])
+        recipient_name = recipient_data.get('first_name', 'Valued Customer') if recipient_data else 'Valued Customer'
+        
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{subject}</title>
+</head>
+<body style="margin: 0; padding: 20px; font-family: 'Arial', sans-serif; background-color: #f4f4f4; line-height: 1.6;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: white; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.1);">
+        
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, {styles['primary_color']}, #6f42c1); padding: 35px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 28px; font-weight: 700;">{company_name}</h1>
+            <p style="margin: 15px 0 0 0; opacity: 0.9; font-size: 16px;">Latest News & Announcements</p>
+        </div>
+        
+        <!-- Content -->
+        <div style="padding: 40px 30px;">
+            <h2 style="color: #333; margin: 0 0 20px 0; font-size: 24px;">Dear {recipient_name},</h2>
+            
+            {body_html}
+            
+            <div style="background: {styles['primary_color']}15; padding: 25px; border-radius: 8px; margin: 25px 0; border: 1px solid {styles['primary_color']}40;">
+                <h3 style="color: {styles['primary_color']}; margin: 0 0 15px 0; font-size: 18px;">🌟 What This Means for You</h3>
+                <p style="margin: 0; color: #555; font-size: 15px; line-height: 1.6;">
+                    Stay ahead of the curve with our latest innovations and be among the first to experience our enhanced services and exclusive benefits.
+                </p>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="#" style="display: inline-block; background: {styles['primary_color']}; color: white; padding: 14px 30px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">Learn More</a>
+            </div>
+            
+            <p style="margin: 25px 0 0 0; color: #666; font-size: 14px;">
+                Best regards,<br>
+                <strong>{sender_config.get('display_name', 'Marketing Communications')}</strong><br>
+                {company_name}
+            </p>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #dee2e6;">
+            <p style="margin: 0; color: #6c757d; font-size: 12px;">
+                © {datetime.now().year} {company_name}. Innovation & Excellence.<br>
+                Contact: {sender_config.get('domain_hint', 'marketing@company.com')}
             </p>
         </div>
     </div>
