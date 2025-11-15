@@ -15,7 +15,6 @@ urlpatterns = [
     path('<str:simulation_id>/launch/', launch_simulation, name='simulation_launch'),
     path('<str:simulation_id>/save-draft/', views.save_simulation_draft, name='save_simulation_draft'),
     path('<str:simulation_id>/delete/', views.delete_simulation, name='delete_simulation'),
-    path('<str:simulation_id>/mark-sent/', views.mark_simulation_sent, name='mark_simulation_sent'),
-    # VPS-specific endpoint for marking simulations as sent
+    # VPS-specific endpoint for marking simulations as sent (automated)
     path('vps/<str:simulation_id>/mark-sent/', views.vps_mark_simulation_sent, name='vps_mark_simulation_sent'),
 ]
