@@ -34,12 +34,12 @@ class RiskTriggerMiddleware(MiddlewareMixin):
             r"^/api/sensitive/.*$"
             ]
         for pattern in restricted_patterns:
-                if re.match(pattern, path) and role != "admin":
+                if re.match(pattern, path) and role != "SECURITYADMIN":
                     risk_points += 40
                     risk_reasons.append("Unauthorized admin/sensitive access attempt")
 
         #example 2: sensitive HTTP methods 
-        if method in ["DELETE", "PUT", "PATCH"] and role not in ["admin", "manager"]:
+        if method in ["DELETE", "PUT", "PATCH"] and role != "SECURITYADMIN":
             risk_points += 25
             risk_reasons.append(f"Restricted method {method} attempted")
 
