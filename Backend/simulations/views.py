@@ -18,9 +18,9 @@ from utils.jwt_auth import CustomJWTAuthentication  # <-- new import
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def trigger_simulation(request):
-    # Only admins can trigger simulations
-    if request.user.role != "ADMIN":
-        return Response({"error": "Only admins can trigger simulations"}, status=status.HTTP_403_FORBIDDEN)
+    # Only security admins can trigger simulations
+    if request.user.role != "SECURITYADMIN":
+        return Response({"error": "Only security admins can trigger simulations"}, status=status.HTTP_403_FORBIDDEN)
     
     data = request.data
     simType = data.get("type")
@@ -63,9 +63,9 @@ def trigger_simulation(request):
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def assign_simulation(request):
-    # Only admins can assign simulations
-    if request.user.role != "ADMIN":
-        return Response({"error": "Only admins can assign simulations"}, status=status.HTTP_403_FORBIDDEN)
+    # Only security admins can assign simulations
+    if request.user.role != "SECURITYADMIN":
+        return Response({"error": "Only security admins can assign simulations"}, status=status.HTTP_403_FORBIDDEN)
     
     data = request.data
     simType = data.get("type", "GENERAL")
@@ -118,7 +118,7 @@ def save_simulation_draft(request, simulation_id):
     """Save simulation as draft without launching"""
     try:
         # Validate user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -235,80 +235,6 @@ def delete_simulation(request, simulation_id):
         return Response({
             'success': False,
             'message': f'Failed to delete simulation: {str(e)}'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-@api_view(['POST'])
-@authentication_classes([CustomJWTAuthentication])
-@permission_classes([IsAuthenticated])
-def mark_simulation_sent(request, simulation_id):
-    """Mark a phishing simulation as 'Sent' - called after VPS successfully dispatches campaign"""
-    try:
-        # Validate user permissions - Only SECURITYADMIN and ADMIN can mark simulations as sent
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
-            return Response({
-                "success": False,
-                "error": "Access denied - SECURITYADMIN role required"
-            }, status=status.HTTP_403_FORBIDDEN)
-
-        # Import the new function
-        from database.models.simulations.simulations import mark_simulation_as_sent
-        
-        # Get admin user context
-        admin_user_id = getattr(request.user, 'user_id', 'unknown')
-        organization_id = getattr(request.user, 'organizationID', None)
-        
-        # Check if simulation exists and belongs to admin's organization
-        simulation = getSimulationByID(simulation_id)
-        if not simulation:
-            return Response({
-                'success': False,
-                'message': 'Simulation not found'
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        # Verify organization access
-        if organization_id and simulation.get('organizationID') != organization_id:
-            return Response({
-                "success": False,
-                "error": "Access denied - can only mark simulations from your organization as sent"
-            }, status=status.HTTP_403_FORBIDDEN)
-        
-        # Mark simulation as sent
-        success = mark_simulation_as_sent(simulation_id, admin_user_id)
-        
-        if success:
-            # Get updated simulation data for response
-            updated_simulation = getSimulationByID(simulation_id)
-            sent_at = updated_simulation.get('generationData', {}).get('sentAt')
-            
-            return Response({
-                'success': True,
-                'message': f"Simulation '{simulation_id}' marked as sent successfully",
-                'simulation_id': simulation_id,
-                'status': 'sent',
-                'sent_at': sent_at,
-                'sent_by': admin_user_id
-            }, status=status.HTTP_200_OK)
-        else:
-            return Response({
-                'success': False,
-                'message': 'Failed to mark simulation as sent'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-    except ValueError as ve:
-        # Handle validation errors (simulation not found, not approved, etc.)
-        return Response({
-            'success': False,
-            'message': str(ve)
-        }, status=status.HTTP_400_BAD_REQUEST)
-        
-    except Exception as e:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"Error marking simulation {simulation_id} as sent: {str(e)}")
-        return Response({
-            'success': False,
-            'message': f'Failed to mark simulation as sent: {str(e)}'
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

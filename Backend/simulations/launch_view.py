@@ -28,7 +28,7 @@ def launch_simulation(request, simulation_id):
     """Launch an approved simulation"""
     try:
         # Validate user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
