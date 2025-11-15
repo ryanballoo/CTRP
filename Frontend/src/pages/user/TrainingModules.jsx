@@ -39,6 +39,25 @@ function TrainingModules() {
     loadModulesAndProgress();
   }, []);
 
+  useEffect(() => {
+    // Check if specific module should be opened from URL after modules are loaded
+    if (modules.length > 0) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const moduleId = urlParams.get('module');
+      if (moduleId) {
+        console.log('🎓 URL module ID:', moduleId);
+        const module = modules.find(m => m.id === parseInt(moduleId));
+        console.log('🎓 Found module:', module);
+        if (module) {
+          setActiveModule(module);
+          setShowTrainingSlide(true);
+          setCurrentSlide(1);
+          setScore(0);
+        }
+      }
+    }
+  }, [modules]);
+
   const loadModulesAndProgress = async () => {
     try {
       setLoading(true);
@@ -245,7 +264,7 @@ function TrainingModules() {
                                     setScore(0);
                                     setCurrentSlide(1);
                                   }}
-                                    onNextModule={handleRestartSlides}
+                                    onNextModule={handleRestart}
                                   />
                               );
 
