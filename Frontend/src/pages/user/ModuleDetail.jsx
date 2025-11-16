@@ -542,6 +542,27 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
         </div>
       </div>
 
+      {/* Interactive section */}
+      <div className="mb-8">
+        <h3 className="text-lg font-semibold text-white mb-4">Interactive</h3>
+
+        <div className={`p-4 rounded-lg ${
+            progress.quizScore !== null && progress.quizScore !== undefined
+              ? "bg-gray-800 border border-green-600"
+              : "bg-gray-800 border border-gray-600 opacity-60"
+        }`}>
+          <p className="text-gray-300 mb-2">
+            Practice what you learned through interactive slides and scenarios.
+          </p>
+
+          {progress.quizScore !== null ? (
+            <p className="text-sm text-green-400">Unlocked</p>
+          ) : (
+            <p className="text-sm text-gray-400">Complete the quiz to unlock</p>
+          )}
+        </div>
+      </div>
+
       {/* Action button */}
       <div className="flex justify-center">
         <button
