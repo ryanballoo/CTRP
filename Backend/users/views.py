@@ -17,7 +17,6 @@ from utils.security import hash_password, verify_password
 from utils.jwt_service import create_token
 from utils.jwt_auth import CustomJWTAuthentication
 from ml.survey_risk import survey_risk_scorer
-from Security_Tools.keycloak_config import keycloak_openid, KEYCLOAK_REALM, create_user_in_keycloak, keycloak_admin
 import datetime
 import uuid
 import logging
@@ -214,7 +213,6 @@ def admin_signup(request):
     - Computes initial company risk score using survey scoring algorithm
     - Stores linked data across users, survey_responses, and risk_scores collections
     - Generates JWT token for immediate authentication
-    - ✅ NEW: Syncs user to Keycloak for MFA authentication
     
     Business Rules:
     - All admin accounts MUST go through this endpoint (no alternative registration)
@@ -251,7 +249,7 @@ def admin_signup(request):
         data = serializer.validated_data
         email = data["adminEmail"]
         username = data["username"].lower()  # Ensure username is lowercase
-        plain_password = data["password"]  # ✅ Store plain password BEFORE hashing
+        plain_password = data["password"]
         
         # Serializer has already validated uniqueness - trust the validation
         # DB unique indexes provide final guardrail against race conditions
@@ -317,26 +315,6 @@ def admin_signup(request):
                     "message": "Internal server error during account creation"
                 }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # ✅ NEW: Create user in Keycloak for MFA
-        logger.info(f"Creating Keycloak user for {email}")
-        keycloak_user_id = None
-        try:
-            keycloak_user_id = create_user_in_keycloak(
-                email=email,
-                password=plain_password  # Use plain password (before hashing)
-            )
-            
-            if keycloak_user_id:
-                logger.info(f"✅ Keycloak user created successfully: {keycloak_user_id}")
-            else:
-                logger.warning(f"⚠️ Admin created in Django but failed in Keycloak: {email}")
-                # Continue with signup - user can be manually synced later
-                
-        except Exception as kc_error:
-            logger.error(f"❌ Keycloak user creation failed for {email}: {kc_error}")
-            # Don't fail the entire signup - user can be synced later
-            # But log it for admin attention
-        
         # Store survey responses
         logger.info(f"Storing survey responses for user: {user_id}")
         try:
@@ -398,8 +376,7 @@ def admin_signup(request):
                 "role": "SECURITYADMIN",
                 "organization": data['organizationName'],
                 "organizationID": organization_id,  # 🆔 Include organization ID in response
-                "department": f"{data['organizationName']} - Security",
-                "keycloak_synced": keycloak_user_id is not None  # ✅ Indicate if Keycloak sync succeeded
+                "department": f"{data['organizationName']} - Security"
             },
             "risk_assessment": {
                 "risk_score": risk_assessment['risk_score'],
@@ -413,17 +390,11 @@ def admin_signup(request):
             },
             "next_steps": [
                 "Complete your security profile setup",
-                "Set up Multi-Factor Authentication (MFA) for enhanced security",  # ✅ Added MFA setup reminder
+                "Set up Multi-Factor Authentication (MFA) for enhanced security",
                 "Review and implement security recommendations",
                 "Set up your first security simulation"
             ]
         }
-        
-        # ✅ Add warning if Keycloak sync failed
-        if not keycloak_user_id:
-            response_data["warnings"] = [
-                "MFA setup requires manual configuration. Please contact support."
-            ]
         
         logger.info(f"Admin signup completed successfully for {email} with risk score: {risk_assessment['risk_score']} ({risk_assessment['risk_level']})")
         
