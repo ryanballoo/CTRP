@@ -19,6 +19,7 @@ import PasswordResultScreen from "../../components/user/trainingmodcomponents/Pa
 
 
 import { trainingModulesService } from "../../services/trainingModules";
+import NotificationWrapper from "../../components/common/NotificationWrapper";
 
 function TrainingModules() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -96,6 +97,7 @@ function TrainingModules() {
   return (
     <div className="flex min-h-screen bg-[#111111]">
       <Sidebar />
+      <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
         <div className="max-w-7xl mx-auto pb-8">
           {/* Header */}

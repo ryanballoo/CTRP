@@ -1,5 +1,6 @@
 import React from "react";
 import Sidebar from "../../components/user/Sidebar";
+import NotificationWrapper from "../../components/common/NotificationWrapper";
 import DashboardCharts from "../../components/user/DashboardCharts";
 import RecentAlerts from "../../components/user/RecentAlerts";
 import QuickLinks from "../../components/user/QuickLinks";
@@ -9,6 +10,7 @@ function UserDashboard() {
     <div className="flex min-h-screen bg-[#111111]">
       {/* Sidebar */}
       <Sidebar />
+      <NotificationWrapper />
 
       {/* Main Content */}
       <div className="flex-1 p-6 ml-64">
