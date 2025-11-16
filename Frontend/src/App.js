@@ -2,6 +2,7 @@ import { Routes, Route} from "react-router-dom";
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
 import ForgotPassword from "./pages/auth/ForgotPassword";
+import MFASetup from "./pages/auth/MFASetup"; // ✅ ADD THIS IMPORT
 import UserDashboard from "./pages/user/Dashboard";
 import TrainingModules from "./pages/user/TrainingModules";
 import ModuleDetail from "./pages/user/ModuleDetail";
@@ -24,6 +25,7 @@ function App() {
             <Route path="/" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/mfa-setup" element={<MFASetup />} /> {/* ✅ ADD THIS ROUTE */}
             
             {/* Protected User Routes */}
             <Route path="/dashboard" element={
