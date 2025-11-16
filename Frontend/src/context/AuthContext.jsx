@@ -33,6 +33,22 @@ export const AuthProvider = ({ children }) => {
       const res = await loginAPI(email, password, otp);
       const data = res.data;
 
+      // ✅ Handle MFA_NOT_CONFIGURED (first-time login, needs setup)
+      if (data.status === "MFA_NOT_CONFIGURED") {
+        const error = new Error("MFA_NOT_CONFIGURED");
+        error.status = "MFA_NOT_CONFIGURED";
+        error.data = data;
+        throw error; // Login.jsx will redirect to MFA setup
+      }
+
+      // ✅ Handle MFA_REQUIRED (MFA configured, asking for OTP)
+      if (data.status === "MFA_REQUIRED") {
+        const error = new Error("MFA_REQUIRED");
+        error.status = "MFA_REQUIRED";
+        error.data = data;
+        throw error; // Login.jsx will show OTP input
+      }
+
       // ✅ Handle successful Keycloak authentication
       if (data.status === "SUCCESS") {
         // Store Keycloak tokens
@@ -44,12 +60,12 @@ export const AuthProvider = ({ children }) => {
         
         setToken(accessToken);
 
-        // Decode token to get user role
-        const decoded = decodeToken(accessToken);
-        const userID = data.userID || decoded?.userID || decoded?.user_id;
-        const role = decoded?.role;
+        // ✅ Get role from response (backend sends it) - more reliable than decoding token
+        const userID = data.userID;
+        const role = data.role;  // Backend now includes this
+        const email = data.email;
 
-        const userData = { userID, role, email: data.email };
+        const userData = { userID, role, email };
         setUser(userData);
         localStorage.setItem("user", JSON.stringify(userData));
 
@@ -64,24 +80,16 @@ export const AuthProvider = ({ children }) => {
         return data;
       }
 
-      // ✅ If backend ever sends MFA_REQUIRED (for two-step flow)
-      if (data.status === "MFA_REQUIRED") {
-        const error = new Error("MFA_REQUIRED");
-        error.status = "MFA_REQUIRED";
-        error.data = data;
-        throw error;
-      }
-
       // Handle other errors
       throw new Error(data.error || data.message || "Login failed");
 
     } catch (err) {
-      // Re-throw MFA_REQUIRED for Login.jsx to handle
+      // ✅ CRITICAL: Re-throw MFA_REQUIRED WITHOUT showing error toast
       if (err.status === "MFA_REQUIRED") {
-        throw err;
+        throw err; // Let Login.jsx handle this
       }
 
-      // Handle axios errors
+      // ✅ Only show error toast for actual errors (not MFA_REQUIRED)
       const errorMessage = err.response?.data?.error || 
                           err.response?.data?.message || 
                           err.message || 
