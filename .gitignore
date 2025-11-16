@@ -97,3 +97,6 @@ Backend/check_*.py
 Backend/test_*.py
 Backend/clear_*.py
 Backend/create_*.py
+
+# Wazuh Security Tool files
+Backend/Security_Tools/Wazuh/

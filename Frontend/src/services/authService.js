@@ -1,7 +1,16 @@
 import api from "./apiService";
 
-export const loginAPI = (email, password) =>
-  api.post("/api/users/login/", { email, password });
+// ✅ UPDATED: Now accepts optional OTP parameter
+export const loginAPI = (email, password, otp = null) => {
+  const payload = { email, password };
+  
+  // Include OTP if provided
+  if (otp) {
+    payload.otp = otp;
+  }
+  
+  return api.post("/api/users/login/", payload);
+};
 
 export const getMe = (token) =>
   api.get("/api/users/me/", { headers: { Authorization: `Bearer ${token}` } });
