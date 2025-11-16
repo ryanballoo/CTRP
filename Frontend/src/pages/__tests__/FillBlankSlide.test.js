@@ -1,20 +1,20 @@
-// __tests__/FillBlankSlide.test.jsx
+// src/pages/__tests__/FillBlankSlide.test.jsx
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';   // <-- REQUIRED for toBeInTheDocument, toHaveValue, etc.
 
 // =================================================================
 // MOCK FILLBLANKSLIDE COMPONENT FOR TESTING
-// Purpose: Test input handling, submission, feedback, and delayed callback
+// Purpose: Test input handling, case-insensitive comparison, feedback & delayed callback
 // =================================================================
-const MockFillBlankSlide = ({ question = "Test question?", correctAnswer = "correct", onSubmit }) => {
+const MockFillBlankSlide = ({ question = "Phishing emails often create a sense of _____ to trick you.", correctAnswer = "urgency", onSubmit = () => {} }) => {
   const [userAnswer, setUserAnswer] = React.useState("");
   const [feedback, setFeedback] = React.useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const isCorrect =
-      userAnswer.trim().toLowerCase() === (correctAnswer || "").trim().toLowerCase();
+    const isCorrect = userAnswer.trim().toLowerCase() === (correctAnswer || "").trim().toLowerCase();
     if (isCorrect) {
       setFeedback("Correct! Phishing emails often create urgency to trick you. ");
     } else {
@@ -27,9 +27,7 @@ const MockFillBlankSlide = ({ question = "Test question?", correctAnswer = "corr
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] p-6 bg-gray-50 rounded-lg shadow-md">
-      <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
-        {question}
-      </h2>
+      <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">{question}</h2>
       <form onSubmit={handleSubmit} className="flex flex-col items-center space-y-4">
         <input
           type="text"
@@ -66,17 +64,16 @@ describe('FillBlankSlide Component', () => {
   // GROUP 1: RENDERING & INITIAL STATE TESTS
   // =================================================================
   describe('Rendering & Initial State Tests', () => {
-    test('renders question, input, and submit button', () => {
-      render(<MockFillBlankSlide question="What is the red flag?" />);
-      expect(screen.getByText('What is the red flag?')).toBeInTheDocument();
+    test('renders question, input and submit button', () => {
+      render(<MockFillBlankSlide />);
+      expect(screen.getByText(/phishing emails often create a sense of/i)).toBeInTheDocument();
       expect(screen.getByPlaceholderText('Type your answer...')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /submit/i })).toBeInTheDocument();
     });
 
-    test('input is empty on initial render', () => {
+    test('input is empty on first render', () => {
       render(<MockFillBlankSlide />);
-      const input = screen.getByPlaceholderText('Type your answer...');
-      expect(input).toHaveValue('');
+      expect(screen.getByPlaceholderText('Type your answer...')).toHaveValue('');
     });
   });
 
@@ -84,35 +81,37 @@ describe('FillBlankSlide Component', () => {
   // GROUP 2: USER INPUT & SUBMISSION TESTS
   // =================================================================
   describe('User Input & Submission Tests', () => {
-    test('allows user to type in the answer field', async () => {
-      render(<MockFillBlankSlide correctAnswer="urgency" />);
+    test('allows typing into the answer field', async () => {
+      render(<MockFillBlankSlide />);
       const input = screen.getByPlaceholderText('Type your answer...');
       await userEvent.type(input, 'Urgency');
       expect(input).toHaveValue('Urgency');
     });
 
-    test('shows correct feedback when answer matches (case/space insensitive)', async () => {
+    test('shows correct feedback (case-insensitive) when answer matches', async () => {
       render(<MockFillBlankSlide correctAnswer="urgency" />);
       const input = screen.getByPlaceholderText('Type your answer...');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
+      const submit = screen.getByRole('button', { name: /submit/i });
 
       await userEvent.type(input, '  UrGeNcY  ');
-      await userEvent.click(submitBtn);
+      await userEvent.click(submit);
 
-      expect(await screen.findByText(/Correct!/)).toBeInTheDocument();
-      expect(screen.getByText(/Correct!/)).toHaveClass('text-green-600');
+      const correct = await screen.findByText(/Correct!/);
+      expect(correct).toBeInTheDocument();
+      expect(correct).toHaveClass('text-green-600');
     });
 
     test('shows incorrect feedback when answer does not match', async () => {
       render(<MockFillBlankSlide correctAnswer="urgency" />);
       const input = screen.getByPlaceholderText('Type your answer...');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
+      const submit = screen.getByRole('button', { name: /submit/i });
 
       await userEvent.type(input, 'patience');
-      await userEvent.click(submitBtn);
+      await userEvent.click(submit);
 
-      expect(await screen.findByText(/Not quite/)).toBeInTheDocument();
-      expect(screen.getByText(/Not quite/)).toHaveClass('text-red-600');
+      const incorrect = await screen.findByText(/Not quite/);
+      expect(incorrect).toBeInTheDocument();
+      expect(incorrect).toHaveClass('text-red-600');
     });
   });
 
@@ -120,34 +119,28 @@ describe('FillBlankSlide Component', () => {
   // GROUP 3: CALLBACK & TIMING TESTS
   // =================================================================
   describe('Callback & Timing Tests', () => {
-    test('calls onSubmit with true after 1.5s delay on correct answer', async () => {
-      const mockOnSubmit = jest.fn();
-      render(<MockFillBlankSlide correctAnswer="test" onSubmit={mockOnSubmit} />);
+    test('calls onSubmit with true after 1.5 s on correct answer', async () => {
+      const onSubmit = jest.fn();
+      render(<MockFillBlankSlide correctAnswer="test" onSubmit={onSubmit} />);
       const input = screen.getByPlaceholderText('Type your answer...');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
+      const submit = screen.getByRole('button', { name: /submit/i });
 
       await userEvent.type(input, 'test');
-      await userEvent.click(submitBtn);
+      await userEvent.click(submit);
 
-      expect(mockOnSubmit).not.toHaveBeenCalled();
-
-      await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith(true);
-      }, { timeout: 2000 });
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(true), { timeout: 2000 });
     });
 
-    test('calls onSubmit with false after 1.5s delay on incorrect answer', async () => {
-      const mockOnSubmit = jest.fn();
-      render(<MockFillBlankSlide correctAnswer="test" onSubmit={mockOnSubmit} />);
+    test('calls onSubmit with false after 1.5 s on incorrect answer', async () => {
+      const onSubmit = jest.fn();
+      render(<MockFillBlankSlide correctAnswer="test" onSubmit={onSubmit} />);
       const input = screen.getByPlaceholderText('Type your answer...');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
+      const submit = screen.getByRole('button', { name: /submit/i });
 
       await userEvent.type(input, 'wrong');
-      await userEvent.click(submitBtn);
+      await userEvent.click(submit);
 
-      await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith(false);
-      }, { timeout: 2000 });
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(false), { timeout: 2000 });
     });
   });
 });

@@ -1,12 +1,13 @@
-// __tests__/QuizSlide.test.jsx
+// src/pages/__tests__/QuizSlide.test.jsx
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
 
 // =================================================================
 // MOCK QUIZSLIDE COMPONENT FOR TESTING
 // =================================================================
-const MockQuizSlide = ({ onSubmit }) => {
+const MockQuizSlide = ({ onSubmit = () => {} }) => {
   const [selectedOption, setSelectedOption] = React.useState("");
   const [feedback, setFeedback] = React.useState("");
   const correctAnswer = "Urgent request for credentials";
@@ -19,9 +20,7 @@ const MockQuizSlide = ({ onSubmit }) => {
     } else {
       setFeedback("Incorrect. Think about what scammers ask you to do quickly or urgently.");
     }
-    setTimeout(() => {
-      onSubmit(isCorrect);
-    }, 2000);
+    setTimeout(() => onSubmit(isCorrect), 2000);
   };
 
   return (
@@ -32,51 +31,32 @@ const MockQuizSlide = ({ onSubmit }) => {
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
         <div className="flex flex-col gap-4 text-lg mb-6">
           <label className="flex items-center">
-            <input
-              type="radio"
-              name="quizOption"
-              value="Personalized greeting"
-              checked={selectedOption === "Personalized greeting"}
-              onChange={(e) => setSelectedOption(e.target.value)}
-              className="mr-3"
-            />
+            <input type="radio" name="quizOption" value="Personalized greeting"
+                   checked={selectedOption === "Personalized greeting"}
+                   onChange={(e) => setSelectedOption(e.target.value)} className="mr-3" />
             Personalized greeting
           </label>
           <label className="flex items-center">
-            <input
-              type="radio"
-              name="quizOption"
-              value="Urgent request for credentials"
-              checked={selectedOption === "Urgent request for credentials"}
-              onChange={(e) => setSelectedOption(e.target.value)}
-              className="mr-3"
-            />
+            <input type="radio" name="quizOption" value="Urgent request for credentials"
+                   checked={selectedOption === "Urgent request for credentials"}
+                   onChange={(e) => setSelectedOption(e.target.value)} className="mr-3" />
             Urgent request for credentials
           </label>
           <label className="flex items-center">
-            <input
-              type="radio"
-              name="quizOption"
-              value="Message from a known sender"
-              checked={selectedOption === "Message from a known sender"}
-              onChange={(e) => setSelectedOption(e.target.value)}
-              className="mr-3"
-            />
+            <input type="radio" name="quizOption" value="Message from a known sender"
+                   checked={selectedOption === "Message from a known sender"}
+                   onChange={(e) => setSelectedOption(e.target.value)} className="mr-3" />
             Message from a known sender
           </label>
         </div>
-        <button
-          type="submit"
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded"
-        >
+        <button type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded">
           Submit
         </button>
         {feedback && (
-          <p
-            className={`mt-4 text-lg font-medium text-center ${
-              feedback.startsWith("Correct") ? "text-green-600" : "text-red-600"
-            }`}
-          >
+          <p className={`mt-4 text-lg font-medium text-center ${
+            feedback.startsWith("Correct") ? "text-green-600" : "text-red-600"
+          }`}>
             {feedback}
           </p>
         )}
@@ -89,10 +69,15 @@ const MockQuizSlide = ({ onSubmit }) => {
 // QUIZSLIDE COMPONENT TESTING SUITE
 // =================================================================
 describe('QuizSlide Component', () => {
+  afterEach(cleanup);
+
+  // =================================================================
+  // GROUP 1: RENDERING & OPTIONS
+  // =================================================================
   describe('Rendering & Options Tests', () => {
     test('renders question and all radio options', () => {
       render(<MockQuizSlide />);
-      expect(screen.getByText(/Which of the following is a red flag for phishing?/)).toBeInTheDocument();
+      expect(screen.getByText(/which of the following is a red flag/i)).toBeInTheDocument();
       expect(screen.getByLabelText('Personalized greeting')).toBeInTheDocument();
       expect(screen.getByLabelText('Urgent request for credentials')).toBeInTheDocument();
       expect(screen.getByLabelText('Message from a known sender')).toBeInTheDocument();
@@ -100,62 +85,57 @@ describe('QuizSlide Component', () => {
     });
   });
 
-  describe('Selection & Submission Tests', () => {
+  // =================================================================
+  // GROUP 2: SELECTION & FEEDBACK
+  // =================================================================
+  describe('Selection & Feedback Tests', () => {
     test('allows selecting a radio option', async () => {
       render(<MockQuizSlide />);
-      const urgentOption = screen.getByLabelText('Urgent request for credentials');
-      await userEvent.click(urgentOption);
-      expect(urgentOption).toBeChecked();
+      const option = screen.getByLabelText('Urgent request for credentials');
+      await userEvent.click(option);
+      expect(option).toBeChecked();
     });
 
     test('shows correct feedback on correct selection', async () => {
       render(<MockQuizSlide />);
-      const urgentOption = screen.getByLabelText('Urgent request for credentials');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
-
-      await userEvent.click(urgentOption);
-      await userEvent.click(submitBtn);
-
-      expect(await screen.findByText(/Correct!/)).toBeInTheDocument();
-      expect(screen.getByText(/Correct!/)).toHaveClass('text-green-600');
+      const correct = screen.getByLabelText('Urgent request for credentials');
+      const submit = screen.getByRole('button', { name: /submit/i });
+      await userEvent.click(correct);
+      await userEvent.click(submit);
+      const msg = await screen.findByText(/Correct!/);
+      expect(msg).toHaveClass('text-green-600');
     });
 
     test('shows incorrect feedback on wrong selection', async () => {
       render(<MockQuizSlide />);
-      const wrongOption = screen.getByLabelText('Personalized greeting');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
-
-      await userEvent.click(wrongOption);
-      await userEvent.click(submitBtn);
-
-      expect(await screen.findByText(/Incorrect/)).toBeInTheDocument();
-      expect(screen.getByText(/Incorrect/)).toHaveClass('text-red-600');
+      const wrong = screen.getByLabelText('Personalized greeting');
+      const submit = screen.getByRole('button', { name: /submit/i });
+      await userEvent.click(wrong);
+      await userEvent.click(submit);
+      const msg = await screen.findByText(/Incorrect/);
+      expect(msg).toHaveClass('text-red-600');
     });
   });
 
+  // =================================================================
+  // GROUP 3: CALLBACK TIMING
+  // =================================================================
   describe('Callback Timing Tests', () => {
-    test('calls onSubmit after 2s delay with correct/incorrect result', async () => {
-      const mockOnSubmit = jest.fn();
-      render(<MockQuizSlide onSubmit={mockOnSubmit} />);
-      const correctOption = screen.getByLabelText('Urgent request for credentials');
-      const submitBtn = screen.getByRole('button', { name: /submit/i });
+    test('calls onSubmit after 2 s with correct/incorrect result', async () => {
+      const onSubmit = jest.fn();
 
-      await userEvent.click(correctOption);
-      await userEvent.click(submitBtn);
+      // correct
+      render(<MockQuizSlide onSubmit={onSubmit} />);
+      await userEvent.click(screen.getByLabelText('Urgent request for credentials'));
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(true), { timeout: 2500 });
+      cleanup();
 
-      await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith(true);
-      }, { timeout: 2500 });
-
-      // Reset and test incorrect
-      render(<MockQuizSlide onSubmit={mockOnSubmit} />);
-      const wrongOption = screen.getByLabelText('Personalized greeting');
-      await userEvent.click(wrongOption);
-      await userEvent.click(submitBtn);
-
-      await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith(false);
-      }, { timeout: 2500 });
+      // incorrect
+      render(<MockQuizSlide onSubmit={onSubmit} />);
+      await userEvent.click(screen.getByLabelText('Personalized greeting'));
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(false), { timeout: 2500 });
     });
   });
 });
