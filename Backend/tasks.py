@@ -116,8 +116,12 @@ def check_high_risk_alerts_task():
         import os
         sys.path.append(os.getcwd())
         
-        from database.models.mongoConnection import db
         from datetime import datetime
+        from database.lazy_db_connection import get_db
+        
+        db = get_db()
+        if db is None:
+            return "Database connection failed"
         
         # Find users with HIGH risk scores
         high_risk_users = list(db["users"].find(
@@ -125,9 +129,8 @@ def check_high_risk_alerts_task():
             {"userID": 1, "email": 1, "firstName": 1, "lastName": 1, "department": 1}
         ))
         
-        # Check if we've already sent alerts for high risk users in the last 24 hours
+        # Check for existing notifications to prevent duplicates on backend restart
         from datetime import timedelta
-        one_day_ago = datetime.utcnow() - timedelta(hours=24)
         
         alerts_sent = 0
         for user in high_risk_users:
@@ -145,20 +148,22 @@ def check_high_risk_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin (check duplicates per admin)
+            # Create notification for each admin (only if no recent alert exists)
             for admin_user in admin_users:
-                # Check if this specific admin already got alert for this user in last 24 hours
-                existing_alert = db["notifications"].find_one({
+                # Check if there's been an alert about this user in the last 5 days
+                five_days_ago = datetime.utcnow() - timedelta(days=5)
+                recent_alert = db["notifications"].find_one({
                     "userID": admin_user['userID'],
                     "type": "ALERT",
                     "title": "High Risk User Alert",
                     "metadata.userID": user['userID'],
-                    "timestamp": {"$gte": one_day_ago}
+                    "timestamp": {"$gte": five_days_ago}
                 })
                 
-                if existing_alert:
-                    continue  # Skip if already notified this admin about this user
+                if recent_alert:
+                    continue  # Skip if alert sent within last 5 days
                 
+                # Create new notification
                 notification = {
                     "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],
@@ -191,8 +196,12 @@ def check_failed_simulation_alerts_task():
         import os
         sys.path.append(os.getcwd())
         
-        from database.models.mongoConnection import db
         from datetime import datetime, timedelta
+        from database.lazy_db_connection import get_db
+        
+        db = get_db()
+        if db is None:
+            return "Database connection failed"
         
         # Check for failed simulations in last 5 minutes
         five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
@@ -229,10 +238,10 @@ def check_failed_simulation_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin (check duplicates per admin)
+            # Create notification for each admin (remove old alerts about same simulation)
             for admin_user in admin_users:
-                # Check if this admin already got alert for this specific simulation failure
-                existing_alert = db["notifications"].find_one({
+                # Remove existing alerts about this specific simulation failure
+                db["notifications"].delete_many({
                     "userID": admin_user['userID'],
                     "type": "WARNING",
                     "title": "Simulation Failure Alert",
@@ -240,9 +249,7 @@ def check_failed_simulation_alerts_task():
                     "metadata.simulationID": sim['simulationID']
                 })
                 
-                if existing_alert:
-                    continue  # Skip if already notified this admin about this failure
-                
+                # Create new notification
                 notification = {
                     "notificationID": f"SIM-FAIL-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{sim['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],

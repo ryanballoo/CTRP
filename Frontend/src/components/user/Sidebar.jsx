@@ -2,20 +2,16 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/logo.png";
 import { Bell } from "lucide-react";
-import NotificationBell from "../common/NotificationBell";
 
 function Sidebar() {
   const location = useLocation();
   
   return (
     <div className="fixed left-0 top-0 h-screen w-64 bg-[#1a1a1a] text-white flex flex-col p-4 shadow-lg z-40">
-      {/* Logo and Notifications */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center space-x-3">
-          <img src={logo} alt="CyberNest Logo" className="h-10 w-10" />
-          <h1 className="text-xl font-semibold">CyberNest Academy</h1>
-        </div>
-        <NotificationBell />
+      {/* Logo */}
+      <div className="flex items-center space-x-3 mb-8">
+        <img src={logo} alt="CyberNest Logo" className="h-10 w-10" />
+        <h1 className="text-xl font-semibold">CyberNest Academy</h1>
       </div>
 
       {/* Navigation Links */}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Sidebar from "../../components/user/Sidebar";
+import NotificationWrapper from "../../components/common/NotificationWrapper";
 import { riskService } from "../../services/riskService";
 import { ShieldExclamationIcon, ClockIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -146,6 +147,7 @@ function RiskScore() {
   return (
     <div className="flex min-h-screen bg-[#111111]">
       <Sidebar />
+      <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
         <div className="max-w-7xl mx-auto pb-8">
           <h1 className="text-3xl font-bold text-white mb-6">Your Risk Score</h1>

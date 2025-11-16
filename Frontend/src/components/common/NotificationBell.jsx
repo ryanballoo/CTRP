@@ -50,7 +50,10 @@ const NotificationBell = () => {
     }
   };
 
-  const getPriorityColor = (priority) => {
+  const getPriorityColor = (priority, type) => {
+    if (type === 'TRAINING') {
+      return 'text-blue-400 bg-blue-900';
+    }
     switch (priority) {
       case 'HIGH': return 'text-red-600 bg-red-50';
       case 'MEDIUM': return 'text-yellow-600 bg-yellow-50';
@@ -62,6 +65,7 @@ const NotificationBell = () => {
     switch (type) {
       case 'ALERT': return '🚨';
       case 'WARNING': return '⚠️';
+      case 'TRAINING': return '🎓';
       default: return '📢';
     }
   };
@@ -71,7 +75,7 @@ const NotificationBell = () => {
       {/* Bell Icon */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-600 hover:text-gray-900 focus:outline-none"
+        className="relative p-2 text-white hover:text-gray-300 focus:outline-none bg-gray-800 rounded-full"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
@@ -111,19 +115,29 @@ const NotificationBell = () => {
               notifications.map((notification) => (
                 <div
                   key={notification.notificationID}
-                  className={`p-4 border-b border-gray-700 hover:bg-gray-700 cursor-pointer ${
+                  className={`p-4 border-b border-gray-700 hover:bg-gray-700 ${
                     !notification.read ? 'bg-gray-700' : ''
                   }`}
-                  onClick={() => handleMarkAsRead(notification.notificationID)}
                 >
                   <div className="flex items-start space-x-3">
                     <span className="text-lg">{getTypeIcon(notification.type)}</span>
-                    <div className="flex-1 min-w-0">
+                    <div 
+                      className="flex-1 min-w-0 cursor-pointer"
+                      onClick={async () => {
+                        // Always mark as read first
+                        await handleMarkAsRead(notification.notificationID);
+                        
+                        // Then handle redirection
+                        if (notification.type === 'TRAINING' && notification.metadata?.moduleId) {
+                          window.location.href = `/modules/${notification.metadata.moduleId}`;
+                        }
+                      }}
+                    >
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-medium text-white truncate">
                           {notification.title}
                         </p>
-                        <span className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(notification.priority)}`}>
+                        <span className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(notification.priority, notification.type)}`}>
                           {notification.priority}
                         </span>
                       </div>
@@ -134,9 +148,22 @@ const NotificationBell = () => {
                         {new Date(notification.timestamp).toLocaleString()}
                       </p>
                     </div>
-                    {!notification.read && (
-                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    )}
+                    <div className="flex flex-col items-center space-y-2">
+                      {!notification.read && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleMarkAsRead(notification.notificationID);
+                          }}
+                          className="text-xs text-blue-400 hover:text-blue-300 px-2 py-1 rounded"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                      {!notification.read && (
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))
