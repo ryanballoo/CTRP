@@ -12,10 +12,10 @@ function Login() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    otp: "" // ✅ NEW: Added OTP field
+    otp: ""
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [showOtpInput, setShowOtpInput] = useState(false); // ✅ NEW: Track OTP input visibility
+  const [showOtpInput, setShowOtpInput] = useState(false);
 
   // Handle input changes
   const handleInputChange = (e) => {
@@ -27,53 +27,73 @@ function Login() {
   };
 
   // Handle form submission
-  const handleSignIn = async (e) => {
-    e.preventDefault();
-    
-    // Basic validation
-    if (!formData.email || !formData.password) {
-      toast.error("Please fill in all fields");
+  // Frontend/src/pages/auth/Login.jsx - UPDATE the MFA_NOT_CONFIGURED handler
+
+// ... (keep all existing code, just update this section)
+
+const handleSignIn = async (e) => {
+  e.preventDefault();
+  
+  // Basic validation
+  if (!formData.email || !formData.password) {
+    toast.error("Please fill in all fields");
+    return;
+  }
+
+  // If OTP input is showing, require OTP
+  if (showOtpInput) {
+    if (!formData.otp || formData.otp.length !== 6) {
+      toast.error("Please enter a valid 6-digit OTP code");
       return;
     }
+  }
 
-    // ✅ NEW: If OTP input is showing, require OTP
-    if (showOtpInput) {
-      if (!formData.otp || formData.otp.length !== 6) {
-        toast.error("Please enter a valid 6-digit OTP code");
-        return;
-      }
-    }
-
-    setIsLoading(true);
-    try {
-      // ✅ NEW: Pass OTP if we have it
-      const otpValue = showOtpInput && formData.otp ? formData.otp : null;
-      
-      await login(formData.email, formData.password, otpValue);
-      
-      // Navigation will be handled by AuthContext based on user role
-    } catch (error) {
-      console.error("Login error:", error);
-      
-      // ✅ NEW: Check if backend is asking for OTP
-      if (error.status === "MFA_REQUIRED") {
-        setShowOtpInput(true);
-        toast.success("Please enter your 6-digit authenticator code");
-      } else {
-        // Check if error message mentions OTP/MFA
-        const errorMsg = error.response?.data?.message || error.message || "";
-        if (errorMsg.toLowerCase().includes("otp") || 
-            errorMsg.toLowerCase().includes("authenticator") ||
-            errorMsg.toLowerCase().includes("required")) {
-          setShowOtpInput(true);
-          toast.error("Please enter your OTP code");
+  setIsLoading(true);
+  try {
+    // Pass OTP if we have it
+    const otpValue = showOtpInput && formData.otp ? formData.otp : null;
+    
+    await login(formData.email, formData.password, otpValue);
+    
+    // Navigation will be handled by AuthContext based on user role
+  } catch (error) {
+    console.error("Login error:", error);
+    
+    // ✅ UPDATED: Pass mfa_setup_token to MFASetup page
+    if (error.status === "MFA_NOT_CONFIGURED") {
+      toast("First-time login detected. Please set up MFA to continue.", {
+        icon: "🔐",
+        duration: 4000
+      });
+      // Redirect to MFA setup page with token
+      navigate("/mfa-setup", {
+        state: {
+          email: formData.email,
+          userID: error.data?.userID,
+          mfa_setup_token: error.data?.mfa_setup_token  // ✅ Add this
         }
-      }
-      // Error handling is done in AuthContext with toast
-    } finally {
-      setIsLoading(false);
+      });
+      return;
     }
-  };
+    
+    // Check if backend is asking for OTP (MFA already configured)
+    if (error.status === "MFA_REQUIRED") {
+      setShowOtpInput(true);
+      // Don't show toast - just reveal OTP input
+    } else if (error.response?.data?.message || error.message) {
+      // Check if error message mentions OTP/MFA
+      const errorMsg = error.response?.data?.message || error.message || "";
+      if (errorMsg.toLowerCase().includes("otp") || 
+          errorMsg.toLowerCase().includes("authenticator") ||
+          errorMsg.toLowerCase().includes("missing credentials")) {
+        setShowOtpInput(true);
+      }
+    }
+    // Error handling is done in AuthContext with toast
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="relative min-h-screen bg-[#111111] flex flex-col justify-center items-center px-4">
@@ -95,7 +115,7 @@ function Login() {
             placeholder="Email"
             value={formData.email}
             onChange={handleInputChange}
-            disabled={isLoading || showOtpInput} // ✅ Disable when showing OTP
+            disabled={isLoading || showOtpInput}
             className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             autoComplete="email"
           />
@@ -107,12 +127,12 @@ function Login() {
             placeholder="Password"
             value={formData.password}
             onChange={handleInputChange}
-            disabled={isLoading || showOtpInput} // ✅ Disable when showing OTP
+            disabled={isLoading || showOtpInput}
             className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             autoComplete="current-password"
           />
 
-          {/* ✅ NEW: OTP Input - Only shown when needed */}
+          {/* OTP Input - Only shown when MFA is already configured */}
           {showOtpInput && (
             <div className="space-y-2">
               <input
@@ -124,7 +144,7 @@ function Login() {
                 disabled={isLoading}
                 maxLength="6"
                 pattern="[0-9]{6}"
-                className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 text-center text-2xl tracking-widest"
+                className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-md border border-[#2a2a2a] focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 text-center tracking-widest"
                 autoComplete="one-time-code"
                 autoFocus
               />
