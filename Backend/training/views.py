@@ -7,6 +7,7 @@ from database.models.mongoConnection import db
 from middleware.auth_middleware.auth_middleware import CustomJWTAuthentication
 from rest_framework.permissions import IsAuthenticated
 from .tasks import create_training_notification
+from database.models.training_metrics.training_metrics import update_training_assigned
 
 @api_view(['POST'])
 @authentication_classes([CustomJWTAuthentication])
@@ -93,7 +94,35 @@ def assign_training(request):
             }
             result2 = db["notifications"].insert_one(notification)
             print(f"✅ Created notification: {result2.inserted_id}")
+            
+            # Update training metrics
+            update_training_assigned(user_id, user_org_id)
+            print(f"✅ Updated training metrics for user {user_id}")
+            
             assignments_created += 1
+        
+        # Create admin confirmation notification
+        admin_user = db["users"].find_one({"userID": admin_id})
+        admin_org_id = admin_user.get('organizationID') if admin_user else None
+        
+        admin_notification = {
+            "notificationID": f"ADMIN-TRAINING-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{admin_id}",
+            "userID": admin_id,
+            "organizationID": admin_org_id,
+            "type": "INFO",
+            "title": "Training Assignment Completed",
+            "message": f"Successfully assigned '{module_title}' to {assignments_created} users",
+            "timestamp": datetime.utcnow(),
+            "read": False,
+            "priority": "LOW",
+            "metadata": {
+                "moduleId": module_id,
+                "moduleTitle": module_title,
+                "assignedCount": assignments_created,
+                "action": "training_assignment"
+            }
+        }
+        db["notifications"].insert_one(admin_notification)
         
         return Response({
             'success': True,
