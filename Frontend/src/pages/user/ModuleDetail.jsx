@@ -245,11 +245,18 @@ const ModuleDetail = () => {
               Quiz
             </button>
             <button
-              onClick={() => setCurrentView('interactive')}
+              onClick={() => {
+                if (progress.quizScore !== null && progress.quizScore !== undefined) {
+                    setCurrentView('interactive');
+                }
+              }}
+              disabled={progress.quizScore === null || progress.quizScore === undefined}
               className={`px-4 py-2 rounded-lg transition-colors ${
                 currentView === 'interactive'
                   ? `${colorTheme.bg} ${colorTheme.text}`
-                  : 'bg-[#1a1a1a] text-gray-300 hover:text-white'
+                  : progress.quizScore !== null
+                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white'
+                    : 'bg-[#1a1a1a] text-gray-600 cursor-not-allowed'
               }`}
             >
               Interactive
