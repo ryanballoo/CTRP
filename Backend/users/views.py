@@ -17,7 +17,7 @@ from utils.security import hash_password, verify_password
 from utils.jwt_service import create_token
 from utils.jwt_auth import CustomJWTAuthentication
 from ml.survey_risk import survey_risk_scorer
-from Security_Tools.keycloak_config import keycloak_openid, KEYCLOAK_REALM, create_user_in_keycloak
+from Security_Tools.keycloak_config import keycloak_openid, KEYCLOAK_REALM, create_user_in_keycloak, keycloak_admin
 import datetime
 import uuid
 import logging
@@ -26,6 +26,8 @@ import io
 import json
 import secrets
 import string
+import qrcode
+import base64
 
 logger = logging.getLogger(__name__)
 
@@ -48,23 +50,30 @@ logger = logging.getLogger(__name__)
 # 
 # ============================================================================
 
-# ----------------- LOGIN WITH MFA -----------------
+# Backend/users/views.py - FIXED login() function
+
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
     """
-    Single-step login with password + TOTP MFA via Keycloak
+    Multi-step login with password + TOTP MFA
+    
+    Step 1: Email + password (no OTP) → Check if MFA configured
+        - If MFA configured → Return MFA_REQUIRED
+        - If MFA NOT configured → Return MFA_NOT_CONFIGURED with setup token
+    Step 2: Email + password + OTP → Returns SUCCESS with tokens + role
     """
     try:
         email = request.data.get("email", "").lower().strip()
         password = request.data.get("password")
         otp = request.data.get("otp")
         
-        if not (email and password and otp):
+        # Basic validation
+        if not (email and password):
             return Response({
                 "error": "Missing credentials",
-                "message": "Email, password, and OTP code are required"
+                "message": "Email and password are required"
             }, status=400)
         
         # Check if user exists in Django
@@ -74,27 +83,102 @@ def login(request):
                 "error": "Invalid credentials"
             }, status=401)
         
-        try:
-            # Authenticate with Keycloak (validates password + OTP)
-            token = keycloak_openid.token(email, password, totp=otp)
-            
-            # Update last login in Django
-            user_id = user.get("userID") or str(user.get("_id"))
-            user_repo.update_lastLogin(user_id)
-            
+        # Verify password first
+        if "passwordHash" not in user:
+            logger.error(f"User {email} missing password hash")
             return Response({
-                "status": "SUCCESS",
-                "access_token": token["access_token"],
-                "refresh_token": token["refresh_token"],
+                "error": "Authentication error"
+            }, status=500)
+        
+        if not verify_password(user["passwordHash"], password):
+            return Response({
+                "error": "Invalid credentials"
+            }, status=401)
+        
+        user_id = user.get("userID") or str(user.get("_id"))
+        user_role = user.get("role")
+        
+        # ✅ STEP 1: If no OTP provided, check if MFA is configured in Django
+        if not otp:
+            # Check if user has TOTP configured in Django
+            if not user.get("totp_configured") or not user.get("totp_secret"):
+                # ✅ Generate temporary MFA setup token
+                from utils.jwt_service import create_token
+                
+                mfa_setup_token = create_token(
+                    user_id=user_id,
+                    role="MFA_SETUP",  # Special role for setup only
+                    email=email,
+                    organizationID=user.get("organizationID")
+                )
+                
+                logger.info(f"MFA_NOT_CONFIGURED for {email}")
+                return Response({
+                    "status": "MFA_NOT_CONFIGURED",
+                    "message": "Please set up two-factor authentication",
+                    "userID": user_id,
+                    "email": email,
+                    "mfa_setup_token": mfa_setup_token
+                }, status=200)
+            
+            # TOTP is configured - request OTP code
+            logger.info(f"MFA_REQUIRED for {email}")
+            return Response({
+                "status": "MFA_REQUIRED",
+                "message": "Please enter your 6-digit authenticator code",
                 "userID": user_id,
                 "email": email
             }, status=200)
+        
+        # ✅ STEP 2: OTP provided, verify against Django's stored TOTP secret
+        try:
+            # Get user's TOTP secret from Django
+            if not user.get("totp_secret"):
+                return Response({
+                    "error": "MFA not configured",
+                    "message": "Please set up MFA first"
+                }, status=401)
             
-        except Exception as kc_error:
-            print(f"❌ Keycloak auth failed for {email}:", kc_error)
+            # Verify OTP against stored secret
+            import pyotp
+            totp = pyotp.TOTP(user["totp_secret"])
+            
+            if not totp.verify(otp, valid_window=1):
+                logger.warning(f"Invalid OTP provided by {email}")
+                return Response({
+                    "error": "Invalid OTP code",
+                    "message": "Please check your authenticator code and try again"
+                }, status=401)
+            
+            logger.info(f"✅ OTP verified successfully for {email}")
+            
+            # Generate our own JWT token (not using Keycloak token)
+            from utils.jwt_service import create_token
+            token = create_token(
+                user_id=user_id,
+                role=user_role,
+                email=email,
+                organizationID=user.get("organizationID")
+            )
+            
+            # Update last login in Django
+            user_repo.update_lastLogin(user_id)
+            
+            # Return success with tokens and role
             return Response({
-                "error": "Invalid credentials or OTP code",
-                "message": "Please check your password and authenticator code"
+                "status": "SUCCESS",
+                "access_token": token,
+                "refresh_token": token,  # Using same token for now
+                "userID": user_id,
+                "email": email,
+                "role": user_role
+            }, status=200)
+            
+        except Exception as verify_error:
+            logger.error(f"❌ OTP verification failed for {email}: {verify_error}")
+            return Response({
+                "error": "Invalid OTP code",
+                "message": "Please check your authenticator code and try again"
             }, status=401)
         
     except Exception as e:
@@ -1481,3 +1565,221 @@ def get_organization_info(request):
             "message": "An error occurred while fetching organization details"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+# Backend/users/views.py - UPDATE MFA endpoints
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])  # Still AllowAny, but we verify token manually
+def get_mfa_qr_code(request):
+    """
+    Generate QR code for MFA setup.
+    Requires mfa_setup_token from login response.
+    """
+    try:
+        # ✅ Get token from Authorization header
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        if not auth_header.startswith("Bearer "):
+            return Response({
+                "error": "Unauthorized",
+                "message": "MFA setup token required"
+            }, status=401)
+        
+        token = auth_header.split(" ")[1]
+        
+        # ✅ Verify it's a valid MFA_SETUP token
+        from utils.jwt_service import decode_token
+        payload = decode_token(token)
+        
+        if not payload or payload.get("role") != "MFA_SETUP":
+            return Response({
+                "error": "Invalid token",
+                "message": "Please log in again to set up MFA"
+            }, status=401)
+        
+        email = payload.get("email")
+        user_id = payload.get("user_id")
+        
+        if not (email and user_id):
+            return Response({
+                "error": "Invalid token",
+                "message": "Token missing required claims"
+            }, status=401)
+        
+        try:
+            # Check if TOTP already configured
+            user = user_repo.get_user_by_email(email)
+            if user and user.get("totp_configured"):
+                return Response({
+                    "message": "TOTP already configured",
+                    "totp_configured": True
+                }, status=200)
+            
+            # Generate our own TOTP secret and QR code
+            import pyotp
+            import qrcode
+            import io
+            import base64
+            
+            secret = pyotp.random_base32()
+            
+            totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
+                name=email,
+                issuer_name="CyberNest CTRP"
+            )
+            
+            # Generate QR code
+            qr = qrcode.QRCode(version=1, box_size=10, border=5)
+            qr.add_data(totp_uri)
+            qr.make(fit=True)
+            
+            img = qr.make_image(fill_color="black", back_color="white")
+            
+            # Convert to base64
+            buffer = io.BytesIO()
+            img.save(buffer, format='PNG')
+            img_str = base64.b64encode(buffer.getvalue()).decode()
+            
+            # Store the secret temporarily in Django user record for verification
+            user_repo.get_users_collection().update_one(
+                {"userID": user_id},
+                {"$set": {"pending_totp_secret": secret}}
+            )
+            
+            return Response({
+                "qr_code": f"data:image/png;base64,{img_str}",
+                "secret": secret,
+                "totp_configured": False,
+                "instructions": [
+                    "Download FreeOTP or Google Authenticator from your app store",
+                    "Open the app and tap '+' or 'Add account'",
+                    "Scan this QR code with your phone's camera",
+                    "Enter the 6-digit code below to verify setup"
+                ]
+            }, status=200)
+            
+        except Exception as db_error:
+            logger.error(f"Database error in get_mfa_qr_code: {db_error}")
+            return Response({
+                "error": "Failed to generate QR code",
+                "message": str(db_error)
+            }, status=500)
+        
+    except Exception as e:
+        logger.error(f"Error in get_mfa_qr_code: {e}")
+        return Response({
+            "error": "Internal server error"
+        }, status=500)
+
+
+# Backend/users/views.py - UPDATE verify_mfa_setup to return full JWT token
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def verify_mfa_setup(request):
+    """
+    Verify OTP and store the TOTP secret for the user in Django.
+    Returns a full JWT token for immediate login after setup.
+    """
+    try:
+        # Get token from Authorization header
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        if not auth_header.startswith("Bearer "):
+            return Response({
+                "error": "Unauthorized",
+                "message": "MFA setup token required"
+            }, status=401)
+        
+        token = auth_header.split(" ")[1]
+        
+        # Verify it's a valid MFA_SETUP token
+        from utils.jwt_service import decode_token, create_token
+        payload = decode_token(token)
+        
+        if not payload or payload.get("role") != "MFA_SETUP":
+            return Response({
+                "error": "Invalid token",
+                "message": "Please log in again to set up MFA"
+            }, status=401)
+        
+        email = payload.get("email")
+        user_id = payload.get("user_id")
+        
+        otp = request.data.get("otp")
+        secret = request.data.get("secret")
+        
+        if not (otp and secret):
+            return Response({
+                "error": "Missing parameters",
+                "message": "OTP and secret are required"
+            }, status=400)
+        
+        # Verify OTP against the secret
+        import pyotp
+        totp = pyotp.TOTP(secret)
+        
+        if not totp.verify(otp, valid_window=1):
+            logger.warning(f"Invalid OTP provided for {email}")
+            return Response({
+                "error": "Invalid OTP",
+                "message": "The code you entered is incorrect. Please try again."
+            }, status=401)
+        
+        logger.info(f"✅ OTP verified successfully for {email}")
+        
+        # Get full user data
+        user = user_repo.get_user_by_email(email)
+        if not user:
+            return Response({
+                "error": "User not found"
+            }, status=404)
+        
+        # Store the verified TOTP secret in Django user record
+        try:
+            user_repo.get_users_collection().update_one(
+                {"userID": user_id},
+                {
+                    "$set": {
+                        "totp_secret": secret,
+                        "totp_configured": True
+                    },
+                    "$unset": {"pending_totp_secret": ""}
+                }
+            )
+            
+            logger.info(f"✅ TOTP secret stored for {email}")
+            
+            # ✅ Generate a FULL JWT token with actual user role for immediate login
+            user_role = user.get("role")
+            access_token = create_token(
+                user_id=user_id,
+                role=user_role,
+                email=email,
+                organizationID=user.get("organizationID")
+            )
+            
+            # Update last login
+            user_repo.update_lastLogin(user_id)
+            
+            return Response({
+                "status": "SUCCESS",
+                "message": "MFA setup completed successfully!",
+                "totp_configured": True,
+                "access_token": access_token,      # ✅ Add full JWT token
+                "refresh_token": access_token,     # ✅ Add refresh token
+                "userID": user_id,
+                "email": email,
+                "role": user_role                   # ✅ Add user role
+            }, status=200)
+            
+        except Exception as store_error:
+            logger.error(f"Error storing TOTP secret: {store_error}")
+            return Response({
+                "error": "Failed to save MFA configuration"
+            }, status=500)
+        
+    except Exception as e:
+        logger.error(f"Error in verify_mfa_setup: {e}")
+        return Response({
+            "error": "Internal server error"
+        }, status=500)
