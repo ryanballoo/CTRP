@@ -570,7 +570,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         
         await trainingService.assignTraining(userIds, parseInt(selectedTraining), moduleTitle);
         
-        alert(`Training "${moduleTitle}" successfully assigned to ${userIds.length} users!`);
+        console.log(`Training "${moduleTitle}" successfully assigned to ${userIds.length} users!`);
         
         // Reset form
         setSelectedTraining('');
