@@ -3,7 +3,36 @@
 import re
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
+from rest_framework.authentication import BaseAuthentication
+from rest_framework.exceptions import AuthenticationFailed
 from utils.jwt_service import decode_token
+
+class User:
+    def __init__(self, user_id, role, organization_id):
+        self.userID = user_id
+        self.role = role
+        self.organizationID = organization_id
+        self.is_authenticated = True
+
+class CustomJWTAuthentication(BaseAuthentication):
+    def authenticate(self, request):
+        auth_header = request.META.get('HTTP_AUTHORIZATION')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return None
+        
+        token = auth_header.split(' ')[1]
+        payload = decode_token(token)
+        
+        if not payload:
+            raise AuthenticationFailed('Invalid or expired token')
+        
+        user = User(
+            user_id=payload.get('user_id'),
+            role=payload.get('role'),
+            organization_id=payload.get('organizationID')
+        )
+        
+        return (user, token)
 
 class AuthenticationMiddleware(MiddlewareMixin):
     def process_request(self, request):

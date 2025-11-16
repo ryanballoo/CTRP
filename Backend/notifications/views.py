@@ -11,15 +11,16 @@ from datetime import datetime
 def get_notifications(request):
     """Get notifications for current user"""
     try:
-        # Get user info from request.user (same as ML APIs)
-        user_id = getattr(request.user, 'userID', None)
+        # Get user info from request.user - handle both field names
+        user_id = getattr(request.user, 'userID', None) or getattr(request.user, 'user_id', None)
         org_id = getattr(request.user, 'organizationID', None)
         user_role = getattr(request.user, 'role', None)
         
         print(f"🔔 API Debug: userID={user_id}, orgID={org_id}, role={user_role}")
         print(f"🔔 API Debug: request.user attributes: {dir(request.user)}")
         
-        # Use actual user_id (don't change to generic SECURITY_ADMIN)
+        if not user_id:
+            return Response({"success": False, "error": "User ID not found"}, status=400)
         
         notifications = list(db["notifications"].find(
             {"userID": user_id, "organizationID": org_id},

@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import Sidebar from "../../components/user/Sidebar";
+import NotificationWrapper from "../../components/common/NotificationWrapper";
 import { AuthContext } from "../../context/AuthContext";
 
 function Settings() {
@@ -8,6 +9,7 @@ function Settings() {
   return (
     <div className="flex min-h-screen bg-[#0e0e0e] text-gray-200">
       <Sidebar />
+      <NotificationWrapper />
       <main className="flex-1 p-10 ml-64">
         <div className="max-w-5xl mx-auto space-y-8">
           {/* Page Header */}
