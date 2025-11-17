@@ -10,7 +10,7 @@ function MFASetup() {
   const navigate = useNavigate();
   const location = useLocation();
   const { setToken, setUser } = useContext(AuthContext);  // ✅ Get auth functions
-  const { email, userID, mfa_setup_token } = location.state || {};
+  const { email, userID, mfa_setup_token, isReset } = location.state || {};  // ✅ Add isReset flag
 
   const [qrCode, setQrCode] = useState(null);
   const [secret, setSecret] = useState(null);

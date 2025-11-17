@@ -53,6 +53,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
         mfa_paths = [
             "/api/users/mfa/qr-code/",
             "/api/users/mfa/verify-setup/",
+             "/api/users/mfa/reset/",
         ]
         
         # Combine both lists

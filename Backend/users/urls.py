@@ -10,6 +10,7 @@ urlpatterns = [
     path("import-employees/", views.import_employees, name="import_employees"),
     path("mfa/qr-code/", views.get_mfa_qr_code, name="get_mfa_qr_code"),
     path("mfa/verify-setup/", views.verify_mfa_setup, name="verify_mfa_setup"),
+     path("mfa/reset/", views.reset_mfa, name="reset_mfa"),
     
     # Employee Management
     path("employees/", views.employee_list, name="employee_list"),
