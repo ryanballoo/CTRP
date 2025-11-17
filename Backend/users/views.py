@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 # 
 # ============================================================================
 
-# Backend/users/views.py - FIXED login() function
+# ======================= MFA LOGIN FLOW ===========================
 
 @csrf_exempt
 @api_view(["POST"])
@@ -1536,7 +1536,7 @@ def get_organization_info(request):
             "message": "An error occurred while fetching organization details"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-# Backend/users/views.py - UPDATE MFA endpoints
+# =========================== MFA ENDPOINTS ============================
 
 @csrf_exempt
 @api_view(["POST"])
@@ -1751,6 +1751,103 @@ def verify_mfa_setup(request):
         
     except Exception as e:
         logger.error(f"Error in verify_mfa_setup: {e}")
+        return Response({
+            "error": "Internal server error"
+        }, status=500)
+    
+    # Backend/users/views.py - ADD THIS NEW ENDPOINT
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def reset_mfa(request):
+    """
+    Reset MFA/TOTP configuration for a user who has lost access to their authenticator.
+    
+    Security:
+    - Requires email + password verification (same as login)
+    - Clears existing TOTP secret
+    - Issues new mfa_setup_token for reconfiguration
+    - User must set up MFA again from scratch
+    
+    Use case: User lost phone, deleted FreeOTP, or needs to switch devices
+    """
+    try:
+        email = request.data.get("email", "").lower().strip()
+        password = request.data.get("password")
+        
+        # Validate input
+        if not (email and password):
+            return Response({
+                "error": "Missing credentials",
+                "message": "Email and password are required"
+            }, status=400)
+        
+        # Get user
+        user = user_repo.get_user_by_email(email)
+        if not user:
+            return Response({
+                "error": "Invalid credentials"
+            }, status=401)
+        
+        # Verify password
+        if not verify_password(user["passwordHash"], password):
+            return Response({
+                "error": "Invalid credentials"
+            }, status=401)
+        
+        user_id = user.get("userID") or str(user.get("_id"))
+        user_role = user.get("role")
+        
+        # Check if MFA is actually configured
+        if not user.get("totp_configured"):
+            return Response({
+                "error": "MFA not configured",
+                "message": "Your account doesn't have MFA set up yet"
+            }, status=400)
+        
+        logger.info(f"MFA reset requested for {email}")
+        
+        # Clear existing TOTP configuration
+        try:
+            user_repo.get_users_collection().update_one(
+                {"userID": user_id},
+                {
+                    "$unset": {
+                        "totp_secret": "",
+                        "pending_totp_secret": ""
+                    },
+                    "$set": {
+                        "totp_configured": False
+                    }
+                }
+            )
+            logger.info(f"✅ TOTP configuration cleared for {email}")
+        except Exception as db_error:
+            logger.error(f"Failed to clear TOTP config: {db_error}")
+            return Response({
+                "error": "Failed to reset MFA"
+            }, status=500)
+        
+        # Generate new MFA setup token
+        from utils.jwt_service import create_token
+        mfa_setup_token = create_token(
+            user_id=user_id,
+            role="MFA_SETUP",
+            email=email,
+            organizationID=user.get("organizationID")
+        )
+        
+        return Response({
+            "status": "MFA_RESET_SUCCESS",
+            "message": "MFA has been reset. Please set up your authenticator again.",
+            "mfa_setup_token": mfa_setup_token,
+            "userID": user_id,
+            "email": email
+        }, status=200)
+        
+    except Exception as e:
+        logger.error(f"Unexpected error during MFA reset: {e}")
         return Response({
             "error": "Internal server error"
         }, status=500)
