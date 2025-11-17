@@ -29,6 +29,7 @@ class RoleBasedAccessMiddleware:
             "/api/users/admin-signup/",
             "/api/users/mfa/qr-code/",       
             "/api/users/mfa/verify-setup/",   
+              "/api/users/mfa/reset/",
             "/health/",
         ]
 
