@@ -120,10 +120,24 @@ function MFASetup() {
         }
         
       } else {
-        toast.error(data.message || "Invalid OTP code");
+        // ✅ FIXED: Check error type before redirecting
         if (response.status === 401) {
-          toast.error("Session expired. Please log in again.");
-          navigate("/login");
+          // Check if it's an invalid OTP vs expired token
+          const errorMsg = data.error || data.message || "";
+          
+          if (errorMsg.toLowerCase().includes("invalid otp") || 
+              errorMsg.toLowerCase().includes("incorrect")) {
+            // ✅ Invalid OTP - stay on page, let user retry
+            toast.error("Invalid OTP code. Please check your authenticator and try again.");
+            setOtp("");  // Clear the input for retry
+          } else {
+            // ✅ Token expired or other auth error - redirect to login
+            toast.error("Session expired. Please log in again.");
+            navigate("/login");
+          }
+        } else {
+          // Other errors (not 401)
+          toast.error(data.message || "Verification failed. Please try again.");
         }
       }
     } catch (error) {
@@ -162,18 +176,27 @@ function MFASetup() {
         {/* Header */}
         <div className="text-center space-y-2">
           <h2 className="text-white text-3xl font-semibold">
-            {isVerified ? "Setup Complete!" : "Set Up Two-Factor Authentication"}
+            {isVerified ? "Setup Complete!" : isReset ? "Reset Your Authenticator" : "Set Up Two-Factor Authentication"}
           </h2>
           <p className="text-gray-400">
             {isVerified 
               ? "Your account is now secured with MFA"
+              : isReset 
+              ? "Scan the new QR code with FreeOTP to reconfigure your authenticator"
               : "Secure your account with MFA using FreeOTP authenticator app"
             }
           </p>
-          {!isVerified && (
+          {!isVerified && !isReset && (
             <div className="bg-red-900/30 border border-red-500 rounded-lg p-3 mt-4">
               <p className="text-red-300 text-sm font-medium">
                 ⚠️ This step is MANDATORY. You cannot access the platform without completing MFA setup.
+              </p>
+            </div>
+          )}
+          {!isVerified && isReset && (
+            <div className="bg-orange-900/30 border border-orange-500 rounded-lg p-3 mt-4">
+              <p className="text-orange-300 text-sm font-medium">
+                🔄 Your old authenticator codes have been invalidated. Please scan the new QR code below.
               </p>
             </div>
           )}
