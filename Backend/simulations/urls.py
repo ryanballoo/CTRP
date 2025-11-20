@@ -17,4 +17,6 @@ urlpatterns = [
     path('<str:simulation_id>/delete/', views.delete_simulation, name='delete_simulation'),
     # VPS-specific endpoint for marking simulations as sent (automated)
     path('vps/<str:simulation_id>/mark-sent/', views.vps_mark_simulation_sent, name='vps_mark_simulation_sent'),
+    # VPS campaign completion callback endpoint
+    path('vps/<str:simulation_id>/campaign-callback/', views.vps_campaign_callback, name='vps_campaign_callback'),
 ]
