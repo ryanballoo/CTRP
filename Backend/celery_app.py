@@ -3,33 +3,36 @@
 Celery Application Configuration
 """
 
-from celery import Celery
-from celery.schedules import crontab
 import os
+import sys
 
-# Configure Celery
-app = Celery('security_training_platform')
+# Add current directory to Python path to ensure imports work
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-# Configuration
+# Import the existing Celery app from celery_tasks.py
+from celery_tasks import app
+
+# Configure additional Celery settings
 app.conf.update(
-    broker_url='redis://localhost:6379/0',
-    result_backend='redis://localhost:6379/0',
     task_serializer='json',
     accept_content=['json'],
     result_serializer='json',
     timezone='UTC',
     enable_utc=True,
+    worker_prefetch_multiplier=1,
+    task_acks_late=True,
+    worker_max_tasks_per_child=1000,
     beat_schedule={
         'train-ml-models-every-hour': {
-            'task': 'tasks.train_ml_models_task',
+            'task': 'celery_tasks.train_ml_models_task',
             'schedule': 3600.0,  # Every 1 hour (3600 seconds)
         },
         'check-high-risk-users': {
-            'task': 'tasks.check_high_risk_alerts_task',
-            'schedule': 30.0,  # Every 30 seconds
+            'task': 'celery_tasks.check_high_risk_alerts_task',
+            'schedule': 60.0,  # Every 1 minute
         },
         'check-failed-simulations': {
-            'task': 'tasks.check_failed_simulation_alerts_task',
+            'task': 'celery_tasks.check_failed_simulation_alerts_task',
             'schedule': 30.0,  # Every 30 seconds
         },
         'check-missed-trainings': {
@@ -37,7 +40,7 @@ app.conf.update(
             'schedule': 3600.0,  # Every 1 hour
         },
         'sync-training-metrics': {
-            'task': 'tasks.training_tasks.sync_training_metrics_task',
+            'task': 'celery_tasks.training_tasks.sync_training_metrics_task',
             'schedule': 86400.0,  # Every 24 hours
         },
         'update-training-days': {
@@ -47,7 +50,18 @@ app.conf.update(
     },
 )
 
-# Tasks will be registered when imported
+# Auto-discover tasks from Django apps if Django is configured
+if 'DJANGO_SETTINGS_MODULE' in os.environ:
+    try:
+        import django
+        from django.conf import settings
+        django.setup()
+        app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)
+    except Exception as e:
+        print(f"Django autodiscovery failed: {e}")
+
+# Export for celery command line
+celery = app
 
 if __name__ == '__main__':
     app.start()
