@@ -123,7 +123,7 @@ def send_to_vps_mailer(payload: Dict, simulation_id: str) -> Dict:
         "processing_options": {
             "sendgrid_format": True,
             "use_personalization": False,  # Use simple format to avoid personalization errors
-            "add_tracking_pixels": True,
+            "add_tracking_pixels": False,  # We already injected tracking in Django - don't override
             "enable_analytics": True,
             "priority": payload.get("priority", "normal")
         }
