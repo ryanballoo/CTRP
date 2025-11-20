@@ -276,13 +276,16 @@ def vps_mark_simulation_sent(request, simulation_id):
         from database.models.simulations.simulations import updateSimulation
         
         # Update simulation with sent status and timestamp
+        from django.utils import timezone as django_timezone
+        now_timestamp = django_timezone.now().isoformat()
+        
         update_fields = {
             "generationData.sent": True,  # Boolean flag for sent status
             "generationData.status": "sent",  # Status string
-            "generationData.sentAt": datetime.now(timezone.utc).isoformat(),
+            "generationData.sentAt": now_timestamp,
             "sent": True,  # Also set top-level sent flag
-            "sentAt": datetime.now(timezone.utc).isoformat(),
-            "updatedAt": datetime.now(timezone.utc).isoformat()
+            "sentAt": now_timestamp,
+            "updatedAt": now_timestamp
         }
         
         # Add VPS metadata if provided
@@ -309,4 +312,114 @@ def vps_mark_simulation_sent(request, simulation_id):
         logger.error(f"❌ VPS notification error for simulation {simulation_id}: {str(e)}")
         return Response({
             "error": "Internal server error"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@csrf_exempt
+def vps_campaign_callback(request, simulation_id):
+    """
+    VPS Campaign Completion Callback Endpoint
+    
+    This endpoint receives callbacks from the VPS when a campaign is completed.
+    The VPS sends status updates about the campaign execution including:
+    - Completion status (success/failed/partial)
+    - Email delivery statistics
+    - Error messages if any
+    - Execution metadata
+    """
+    import logging
+    from django.utils import timezone
+    from django.conf import settings
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Extract authentication token (same as other VPS endpoints)
+        auth_token = request.META.get('HTTP_X_AUTH_TOKEN', '') or request.headers.get('X-Auth-Token', '')
+        expected_token = getattr(settings, 'SIMULATION_UPDATE_TOKEN', 'cybernest-secure-update-key-2025')
+        
+        # Validate token
+        if not auth_token or auth_token != expected_token:
+            logger.warning(f"VPS Campaign Callback unauthorized: simulation {simulation_id}")
+            return Response({
+                "error": "Unauthorized: Invalid or missing token"
+            }, status=status.HTTP_401_UNAUTHORIZED)
+        
+        # Parse the callback data
+        callback_data = request.data
+        logger.info(f"VPS Campaign Callback received for simulation {simulation_id}: {callback_data}")
+        
+        # Check if simulation exists
+        simulation = getSimulationByID(simulation_id)
+        if not simulation:
+            logger.error(f"VPS Campaign Callback failed: simulation {simulation_id} not found")
+            return Response({
+                "error": "Simulation not found"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Extract callback information
+        campaign_status = callback_data.get('status', 'unknown')
+        completion_time = callback_data.get('completed_at', timezone.now().isoformat())
+        success_count = callback_data.get('success_count', 0)
+        failed_count = callback_data.get('failed_count', 0)
+        total_count = callback_data.get('total_count', 0)
+        error_message = callback_data.get('error_message')
+        execution_time = callback_data.get('execution_time_seconds')
+        
+        # Import the MongoDB update function
+        from database.models.simulations.simulations import updateSimulation
+        
+        # Prepare update fields for campaign completion
+        update_fields = {
+            "campaignData.status": campaign_status,
+            "campaignData.completedAt": completion_time,
+            "campaignData.statistics": {
+                "successCount": success_count,
+                "failedCount": failed_count,
+                "totalCount": total_count
+            },
+            "campaignData.vpsCallback": {
+                "receivedAt": timezone.now().isoformat(),
+                "rawData": callback_data
+            },
+            "status": campaign_status,  # Top-level status
+            "updatedAt": timezone.now().isoformat()
+        }
+        
+        # Add error information if campaign failed
+        if error_message:
+            update_fields["campaignData.errorMessage"] = error_message
+            
+        # Add execution time if provided
+        if execution_time:
+            update_fields["campaignData.executionTimeSeconds"] = execution_time
+        
+        # Update the simulation with campaign completion data
+        success = updateSimulation(simulation_id, update_fields)
+        
+        if success:
+            logger.info(f"✅ VPS Campaign Callback processed successfully for simulation {simulation_id}")
+            return Response({
+                "message": "Campaign callback processed successfully",
+                "simulationID": simulation_id,
+                "campaignStatus": campaign_status,
+                "statistics": {
+                    "success": success_count,
+                    "failed": failed_count,
+                    "total": total_count
+                },
+                "processedAt": update_fields["campaignData.vpsCallback"]["receivedAt"]
+            }, status=status.HTTP_200_OK)
+        else:
+            logger.error(f"❌ VPS Campaign Callback failed to update simulation {simulation_id}")
+            return Response({
+                "error": "Failed to update simulation with campaign data"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    except Exception as e:
+        logger.error(f"❌ VPS Campaign Callback error for simulation {simulation_id}: {str(e)}")
+        return Response({
+            "error": "Internal server error",
+            "details": str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
