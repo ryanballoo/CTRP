@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
-import SystemAlertsWidget from "../../components/admin/widgets/SystemAlertsWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
@@ -11,6 +10,8 @@ import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
+import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
+import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -42,6 +43,7 @@ function AdminDashboard() {
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
+  const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
 
   // Widget drill-down handlers
   const handleUserProgressDetails = (data) => {
@@ -50,6 +52,12 @@ function AdminDashboard() {
 
   const handleAlertDetails = (data) => {
     setShowAlertDetailsModal(true);
+  };
+
+  const handleEmployeeAnalytics = (data) => {
+    console.log('🎯 [Dashboard] Simulation Analytics button clicked with data:', data);
+    setShowSimulationAnalyticsModal(true);
+    console.log('🎯 [Dashboard] Modal state set to true');
   };
 
   const handleRiskDetails = (data) => {
@@ -112,10 +120,11 @@ function AdminDashboard() {
             loading={loading} 
             onViewDetails={handleUserProgressDetails}
           />
-          <SystemAlertsWidget 
+          <EnhancedSystemAlertsWidget 
             data={data} 
             loading={loading} 
             onViewDetails={handleAlertDetails}
+            onEmployeeAnalytics={handleEmployeeAnalytics}
           />
           <RiskScoresWidget 
             data={data} 
@@ -226,6 +235,12 @@ function AdminDashboard() {
       <RiskAnalysisModal
         isOpen={showRiskAnalysisModal}
         onClose={() => setShowRiskAnalysisModal(false)}
+      />
+
+      <SimulationAnalyticsModal
+        isOpen={showSimulationAnalyticsModal}
+        onClose={() => setShowSimulationAnalyticsModal(false)}
+        data={data}
       />
     </AdminLayout>
   );
