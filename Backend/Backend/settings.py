@@ -11,6 +11,10 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'utils.jwt_auth.CustomJWTAuthentication',
+    ],
     # Don't set global authentication - apply it per view as needed
     # This prevents JWT authentication from interfering with login endpoint
 }
@@ -40,6 +44,10 @@ DEBUG = os.getenv("DEBUG", "true").lower() == "true"
 MONGO_URI = os.getenv("MONGO_URI")
 MONGO_DB_NAME = os.getenv("MONGO_DB_NAME")
 
+# Aliases for consistency across codebase
+MONGO_CONNECTION_STRING = MONGO_URI
+MONGO_DATABASE_NAME = MONGO_DB_NAME
+
 # Optional flags
 ENABLE_LOGGING = os.getenv("ENABLE_LOGGING", "false").lower() == "true"
 
@@ -52,6 +60,9 @@ VPS_RETRY_ATTEMPTS = int(os.getenv("VPS_RETRY_ATTEMPTS", "3"))
 # VPS Notification Security Token
 # TODO: Set SIMULATION_UPDATE_TOKEN in environment variables for production
 SIMULATION_UPDATE_TOKEN = os.getenv("SIMULATION_UPDATE_TOKEN", "cybernest-secure-update-key-2025")
+
+# Backend URL for email tracking (use ngrok URL for external access)
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
 # At the bottom or near other core Django settings
 ROOT_URLCONF = "Backend.urls"
@@ -86,12 +97,18 @@ INSTALLED_APPS = [
 
     # Third-party
     'rest_framework',
+    'rest_framework.authtoken',
     'corsheaders',
     'rest_framework_simplejwt',
 
     # Local apps
     'users',
+    'tracking',
 ]
+
+# Additional database configuration for concurrency
+DATABASE_CONNECTION_POOL_MAX_SIZE = 1  # Limit connection pool for SQLite
+DATABASE_QUERY_TIMEOUT = 60  # Query timeout in seconds
 
 
 MIDDLEWARE = [
@@ -135,6 +152,23 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / "db.sqlite3",   # file will be created in project root
+        'OPTIONS': {
+            'timeout': 60,  # Increase timeout to 60 seconds
+            'init_command': """
+                PRAGMA foreign_keys=ON;
+                PRAGMA journal_mode=WAL; 
+                PRAGMA synchronous=NORMAL;
+                PRAGMA cache_size=10000;
+                PRAGMA temp_store=MEMORY;
+                PRAGMA busy_timeout=60000;
+                PRAGMA mmap_size=268435456;
+                PRAGMA wal_autocheckpoint=1000;
+                PRAGMA optimize;
+                PRAGMA threads=4;
+            """,
+        },
+        'CONN_MAX_AGE': 0,  # Don't persist connections to avoid locks
+        'ATOMIC_REQUESTS': False,  # Disable automatic transactions for better concurrency
     }
 }
 
