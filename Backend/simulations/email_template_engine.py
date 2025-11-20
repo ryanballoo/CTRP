@@ -1094,3 +1094,136 @@ class EmailTemplateEngine:
     </div>
 </body>
 </html>"""
+    
+    def inject_tracking(self, html_content: str, tracking_id: str, base_url: str = 'http://localhost:8000') -> str:
+        """
+        Inject tracking pixels and modify links in HTML email content
+        
+        Args:
+            html_content: Original HTML email content
+            tracking_id: UUID tracking ID for this email
+            base_url: Base URL for tracking endpoints
+            
+        Returns:
+            HTML content with tracking injected
+        """
+        try:
+            from tracking.services import wrap_links_with_tracking
+            import re
+            import base64
+            from urllib.parse import quote
+            
+            # 1. Inject open tracking pixel (1x1 transparent image)
+            # Use multiple methods to track opens since email clients may block images
+            
+            # Method 1: Standard tracking pixel (hidden)
+            open_pixel = f'<img src="{base_url}/track/open/{tracking_id}/" width="1" height="1" style="display:none;" alt="" />'
+            
+            # Method 2: Visible pixel (as backup, positioned absolutely)
+            visible_pixel = f'<img src="{base_url}/track/open/{tracking_id}/" width="1" height="1" style="position:absolute;bottom:0;right:0;opacity:0.01;" alt="" />'
+            
+            # Method 3: Background image CSS (some clients allow this)
+            bg_pixel = f'<div style="background:url({base_url}/track/open/{tracking_id}/) no-repeat;width:1px;height:1px;"></div>'
+            
+            # Combine all methods
+            tracking_pixels = f'{open_pixel}{visible_pixel}{bg_pixel}'
+            
+            # Insert pixels before closing body tag
+            if '</body>' in html_content:
+                html_content = html_content.replace('</body>', f'{tracking_pixels}</body>')
+            else:
+                # Fallback: add at the end
+                html_content += tracking_pixels
+            
+            # 2. Wrap all links with click tracking
+            def replace_link(match):
+                full_tag = match.group(0)
+                href = match.group(1)
+                
+                # Skip if already a tracking URL or email/tel links
+                if 'track/click' in href or href.startswith('mailto:') or href.startswith('tel:'):
+                    return full_tag
+                
+                # Encode original URL
+                encoded_url = base64.b64encode(href.encode()).decode()
+                
+                # Extract link text for better tracking
+                link_text_match = re.search(r'>([^<]*)</a>', full_tag)
+                link_text = link_text_match.group(1) if link_text_match else ''
+                
+                # Determine button type from classes or styles
+                button_type = 'link'
+                if 'button' in full_tag.lower() or 'btn' in full_tag.lower():
+                    button_type = 'button'
+                if 'cta' in full_tag.lower() or 'call-to-action' in full_tag.lower():
+                    button_type = 'cta_primary'
+                
+                # Create tracking URL with parameters
+                tracking_url = f"{base_url}/track/click/{tracking_id}/?url={encoded_url}&link_text={quote(link_text[:100])}&button_type={button_type}"
+                
+                # Replace href in original tag
+                return full_tag.replace(f'href="{href}"', f'href="{tracking_url}"')
+            
+            # Replace all <a> tags with href attributes
+            link_pattern = r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>.*?</a>'
+            html_content = re.sub(link_pattern, replace_link, html_content, flags=re.DOTALL | re.IGNORECASE)
+            
+            # 3. Inject engagement tracking JavaScript (optional)
+            engagement_script = f"""
+<script>
+(function() {{
+    // Track engagement metrics
+    var trackingId = '{tracking_id}';
+    var startTime = Date.now();
+    var maxScroll = 0;
+    var actions = {{}};
+    
+    // Track scroll depth
+    function trackScroll() {{
+        var scrollPercent = Math.round((window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100);
+        maxScroll = Math.max(maxScroll, scrollPercent);
+    }}
+    
+    // Track copy events
+    document.addEventListener('copy', function() {{
+        actions.copied_text = true;
+    }});
+    
+    // Track right-click
+    document.addEventListener('contextmenu', function() {{
+        actions.right_clicked = true;
+    }});
+    
+    // Send engagement data on page unload
+    function sendEngagementData() {{
+        var timeSpent = Math.round((Date.now() - startTime) / 1000);
+        var data = {{
+            time_spent_seconds: timeSpent,
+            scroll_percentage: maxScroll,
+            actions: actions
+        }};
+        
+        if (navigator.sendBeacon) {{
+            navigator.sendBeacon('{base_url}/track/engagement/{tracking_id}/', JSON.stringify(data));
+        }}
+    }}
+    
+    // Event listeners
+    window.addEventListener('scroll', trackScroll);
+    window.addEventListener('beforeunload', sendEngagementData);
+    
+    // Send data every 30 seconds for active sessions
+    setInterval(sendEngagementData, 30000);
+}})();
+</script>"""
+            
+            # Inject engagement script before closing head tag
+            if '</head>' in html_content:
+                html_content = html_content.replace('</head>', f'{engagement_script}</head>')
+            
+            logger.info(f"✅ Tracking injected for {tracking_id}")
+            return html_content
+            
+        except Exception as e:
+            logger.error(f"❌ Error injecting tracking: {e}")
+            return html_content  # Return original content if tracking fails
