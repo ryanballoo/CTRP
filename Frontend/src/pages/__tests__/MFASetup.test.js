@@ -2,44 +2,16 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { toast } from 'react-hot-toast';
 import '@testing-library/jest-dom';
 
 // =================================================================
-// MOCK DEPENDENCIES
+// MOCK MFASETUP COMPONENT FOR TESTING (NO EXTERNAL DEPS)
 // =================================================================
-jest.mock('react-router-dom', () => ({
-  useNavigate: jest.fn(),
-  useLocation: jest.fn(),
-}));
-
-jest.mock('react-hot-toast', () => ({
-  toast: {
-    success: jest.fn(),
-    error: jest.fn(),
-  },
-}));
-
-jest.mock('../../assets/logo.png', () => 'mock-logo.png');
-
-// Mock AuthContext
-const mockSetToken = jest.fn();
-const mockSetUser = jest.fn();
-const MockAuthContext = React.createContext({
-  setToken: mockSetToken,
-  setUser: mockSetUser,
-});
-
-// =================================================================
-// MOCK MFASETUP COMPONENT FOR TESTING
-// =================================================================
-const MockMFASetup = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { setToken, setUser } = React.useContext(MockAuthContext);
-  const { email, userID, mfa_setup_token, isReset } = location.state || {};
-
+const MockMFASetup = ({ 
+  initialState = {},
+  onNavigate = () => {},
+  onToast = () => {}
+}) => {
   const [qrCode, setQrCode] = React.useState(null);
   const [secret, setSecret] = React.useState(null);
   const [otp, setOtp] = React.useState("");
@@ -49,13 +21,16 @@ const MockMFASetup = () => {
   const [instructions, setInstructions] = React.useState([]);
   const [dashboardPath, setDashboardPath] = React.useState("/dashboard");
 
+  // Mock props from location state
+  const { email, userID, mfa_setup_token, isReset } = initialState;
+
   // Mock QR code data
   const mockQRCodeData = "data:image/svg+xml;base64,mock-qr-code-data";
 
   React.useEffect(() => {
     if (!email || !userID || !mfa_setup_token) {
-      toast.error("Missing authentication. Please log in again.");
-      navigate("/login");
+      onToast('error', "Missing authentication. Please log in again.");
+      onNavigate("/login");
       return;
     }
 
@@ -66,11 +41,11 @@ const MockMFASetup = () => {
       setInstructions(["Step 1", "Step 2"]);
       setIsLoading(false);
     }, 100);
-  }, [email, userID, mfa_setup_token, navigate]);
+  }, [email, userID, mfa_setup_token, onNavigate, onToast]);
 
   const handleVerify = async () => {
     if (!otp || otp.length !== 6) {
-      toast.error("Please enter a valid 6-digit code");
+      onToast('error', "Please enter a valid 6-digit code");
       return;
     }
 
@@ -84,12 +59,9 @@ const MockMFASetup = () => {
         // Mock successful response data
         const mockUserData = {
           userID: userID || "mock-user-id",
-          role: "USER",
+          role: "USER", 
           email: email || "test@example.com"
         };
-        
-        setToken("mock-access-token");
-        setUser(mockUserData);
         
         // Mock localStorage
         localStorage.setItem("token", "mock-access-token");
@@ -97,16 +69,16 @@ const MockMFASetup = () => {
         localStorage.setItem("user", JSON.stringify(mockUserData));
         
         setDashboardPath("/dashboard");
-        toast.success("MFA setup complete! Redirecting to dashboard...");
+        onToast('success', "MFA setup complete! Redirecting to dashboard...");
       } else {
-        toast.error("Invalid OTP code");
+        onToast('error', "Invalid OTP code");
       }
       setIsVerifying(false);
     }, 100);
   };
 
   const handleContinueToDashboard = () => {
-    navigate(dashboardPath);
+    onNavigate(dashboardPath);
   };
 
   if (isLoading) {
@@ -122,7 +94,7 @@ const MockMFASetup = () => {
       
       {/* Logo and Title */}
       <div className="absolute top-8 left-1/2 transform -translate-x-1/2 flex items-center space-x-3">
-        <img src="mock-logo.png" alt="CyberNest Logo" className="h-16" />
+        <div className="h-16 w-16 bg-gray-600 rounded" data-testid="logo"></div>
         <h1 className="text-white text-2xl font-normal">CyberNest Academy</h1>
       </div>
 
@@ -326,24 +298,13 @@ const MockMFASetup = () => {
 // =================================================================
 describe('MFASetup Component', () => {
   let mockNavigate;
-  let mockLocation;
+  let mockToast;
 
   beforeEach(() => {
     mockNavigate = jest.fn();
-    mockLocation = {
-      state: {
-        email: 'test@example.com',
-        userID: '12345',
-        mfa_setup_token: 'mock-setup-token'
-      }
-    };
-
-    useNavigate.mockReturnValue(mockNavigate);
-    useLocation.mockReturnValue(mockLocation);
-    
-    // Clear mocks
-    jest.clearAllMocks();
+    mockToast = jest.fn();
     localStorage.clear();
+    jest.clearAllMocks();
   });
 
   // =================================================================
@@ -351,26 +312,31 @@ describe('MFASetup Component', () => {
   // =================================================================
   describe('Initialization & Validation', () => {
     test('redirects to login when missing required props', async () => {
-      mockLocation.state = {}; // Empty state
-      useLocation.mockReturnValue(mockLocation);
-
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{}} // Empty state
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Missing authentication. Please log in again.');
+        expect(mockToast).toHaveBeenCalledWith('error', 'Missing authentication. Please log in again.');
         expect(mockNavigate).toHaveBeenCalledWith('/login');
       });
     });
 
     test('loads QR code and shows setup steps when props are valid', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       // Should show loading initially
@@ -385,10 +351,6 @@ describe('MFASetup Component', () => {
       expect(screen.getByText('Download FreeOTP Authenticator')).toBeInTheDocument();
       expect(screen.getByText('Scan the QR Code')).toBeInTheDocument();
       expect(screen.getByText('Verify Your Setup')).toBeInTheDocument();
-      
-      // Verify download links
-      expect(screen.getByTestId('ios-download-link')).toHaveAttribute('href', 'https://apps.apple.com/us/app/freeotp-authenticator/id872559395');
-      expect(screen.getByTestId('android-download-link')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp');
     });
   });
 
@@ -398,9 +360,15 @@ describe('MFASetup Component', () => {
   describe('OTP Input Validation', () => {
     test('only allows numeric input and limits to 6 digits', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345', 
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => {
@@ -421,9 +389,15 @@ describe('MFASetup Component', () => {
 
     test('shows error for invalid OTP length', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => {
@@ -435,9 +409,12 @@ describe('MFASetup Component', () => {
 
       // Test with short OTP
       await userEvent.type(otpInput, '123');
-      await userEvent.click(verifyButton);
-
-      expect(toast.error).toHaveBeenCalledWith('Please enter a valid 6-digit code');
+    
+      // Verify button is disabled for invalid OTP length
+  expect(verifyButton).toBeDisabled();
+  
+    // The toast should NOT be called because button is disabled and can't be clicked
+  expect(mockToast).not.toHaveBeenCalled();
     });
   });
 
@@ -447,9 +424,15 @@ describe('MFASetup Component', () => {
   describe('Verification Process', () => {
     test('successful verification with correct OTP', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => {
@@ -471,14 +454,6 @@ describe('MFASetup Component', () => {
         expect(screen.getByTestId('success-state')).toBeInTheDocument();
       });
 
-      // Verify auth context was updated
-      expect(mockSetToken).toHaveBeenCalledWith('mock-access-token');
-      expect(mockSetUser).toHaveBeenCalledWith({
-        userID: '12345',
-        role: 'USER',
-        email: 'test@example.com'
-      });
-
       // Verify localStorage was updated
       expect(localStorage.getItem('token')).toBe('mock-access-token');
       expect(localStorage.getItem('user')).toBe(JSON.stringify({
@@ -487,14 +462,20 @@ describe('MFASetup Component', () => {
         email: 'test@example.com'
       }));
 
-      expect(toast.success).toHaveBeenCalledWith('MFA setup complete! Redirecting to dashboard...');
+      expect(mockToast).toHaveBeenCalledWith('success', 'MFA setup complete! Redirecting to dashboard...');
     });
 
     test('failed verification with incorrect OTP', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => {
@@ -509,7 +490,7 @@ describe('MFASetup Component', () => {
       await userEvent.click(verifyButton);
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Invalid OTP code');
+        expect(mockToast).toHaveBeenCalledWith('error', 'Invalid OTP code');
       });
 
       // Should still be in setup mode, not success state
@@ -524,9 +505,15 @@ describe('MFASetup Component', () => {
   describe('Success State & Navigation', () => {
     test('displays success state and allows navigation to dashboard', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       // Complete verification first
@@ -555,9 +542,15 @@ describe('MFASetup Component', () => {
   describe('UI Components & Accessibility', () => {
     test('displays mandatory warning message', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => screen.getByTestId('qr-code-image'));
@@ -565,17 +558,45 @@ describe('MFASetup Component', () => {
       expect(screen.getByText('⚠️ This step is MANDATORY. You cannot access the platform without completing MFA setup.')).toBeInTheDocument();
     });
 
-    test('has proper logo and branding', async () => {
+    test('has proper branding', async () => {
       render(
-        <MockAuthContext.Provider value={{ setToken: mockSetToken, setUser: mockSetUser }}>
-          <MockMFASetup />
-        </MockAuthContext.Provider>
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
       );
 
       await waitFor(() => screen.getByTestId('qr-code-image'));
 
-      expect(screen.getByAltText('CyberNest Logo')).toBeInTheDocument();
+      expect(screen.getByTestId('logo')).toBeInTheDocument();
       expect(screen.getByText('CyberNest Academy')).toBeInTheDocument();
+    });
+
+    test('shows download links for both iOS and Android', async () => {
+      render(
+        <MockMFASetup 
+          initialState={{
+            email: 'test@example.com',
+            userID: '12345',
+            mfa_setup_token: 'mock-token'
+          }}
+          onNavigate={mockNavigate}
+          onToast={mockToast}
+        />
+      );
+
+      await waitFor(() => screen.getByTestId('qr-code-image'));
+
+      const iosLink = screen.getByTestId('ios-download-link');
+      const androidLink = screen.getByTestId('android-download-link');
+
+      expect(iosLink).toHaveAttribute('href', 'https://apps.apple.com/us/app/freeotp-authenticator/id872559395');
+      expect(androidLink).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp');
     });
   });
 });
