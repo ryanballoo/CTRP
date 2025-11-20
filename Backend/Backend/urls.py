@@ -12,6 +12,7 @@ urlpatterns = [
     path('api/simulations/', include('simulations.urls')),  
     path('api/ml/', include('ml.api.urls')),  # ML risk scoring endpoints
     path('api/notifications/', include('notifications.urls')),  # Notification endpoints
+    path('track/', include('tracking.urls')),  # Email tracking endpoints
     path('api/training/', include('training.urls')),  # Training assignment endpoints
     path('api/quiz/', include('quiz.urls')),  # Quiz endpoints
     path('health/', health_check),
