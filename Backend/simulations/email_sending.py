@@ -23,6 +23,7 @@ from database.models.simulations.simulations import getSimulationByID
 from .vps_mailer import send_to_vps_mailer, validate_vps_configuration
 from .llm_sendgrid_wrapper import prepare_for_sendgrid
 from .email_template_engine import EmailTemplateEngine
+from tracking.services import TrackingService
 
 logger = logging.getLogger(__name__)
 
@@ -339,6 +340,89 @@ def send_email_campaign(request):
                     "schedule_type": validated_data.get('schedule_type', 'immediate')
                 }
             }
+        
+        # 🎯 INJECT EMAIL TRACKING BEFORE SENDING TO VPS
+        logger.info("🎯 Injecting email tracking pixels and click tracking...")
+        
+        try:
+            # Initialize template engine for tracking injection
+            template_engine = EmailTemplateEngine()
+            
+            # Create tracking records for each recipient and inject tracking
+            tracked_recipients = []
+            
+            for recipient in vps_payload['recipients']:
+                try:
+                    # Create tracking record for this specific email
+                    tracking_record = TrackingService.create_tracking_record(
+                        simulation_id=simulation_id,
+                        user_data={
+                            'email': recipient['email'],
+                            'user_id': recipient.get('user_id', ''),
+                            'id': recipient.get('user_id', ''),
+                            'name': recipient.get('name', '')
+                        },
+                        email_data={
+                            'subject': vps_payload['subject'],
+                            'template_type': 'corporate_urgent',
+                            'sender_profile': 'corporate_generic'
+                        },
+                        organization_id=organization_id,
+                        employee_id=recipient.get('user_id', '')
+                    )
+                    
+                    if tracking_record:
+                        tracking_id = tracking_record.get('tracking_id') or tracking_record.get('_id')
+                        logger.info(f"✅ Created tracking record {tracking_id} for {recipient['email']}")
+                        
+                        # Create recipient with tracking ID for metadata
+                        tracked_recipient = recipient.copy()
+                        tracked_recipient['tracking_id'] = str(tracking_id)
+                        tracked_recipients.append(tracked_recipient)
+                        
+                    else:
+                        logger.error(f"❌ Failed to create tracking record for {recipient['email']}")
+                        tracked_recipients.append(recipient)
+                        
+                except Exception as e:
+                    logger.error(f"❌ Tracking record creation failed for {recipient['email']}: {e}")
+                    tracked_recipients.append(recipient)
+            
+            # Inject tracking into email body using first tracking ID
+            if tracked_recipients and tracked_recipients[0].get('tracking_id'):
+                first_tracking_id = tracked_recipients[0]['tracking_id']
+                
+                # Inject tracking pixel and click tracking URLs
+                from django.conf import settings
+                backend_url = getattr(settings, 'BACKEND_URL', 'http://localhost:8000')
+                logger.info(f"📍 Using BACKEND_URL for tracking: {backend_url}")
+                logger.info(f"📍 Tracking pixel URL will be: {backend_url}/track/open/{first_tracking_id}/")
+                
+                tracked_body = template_engine.inject_tracking(
+                    vps_payload['body'], 
+                    first_tracking_id,
+                    base_url=backend_url  # Django backend URL for tracking (ngrok or production)
+                )
+                
+                # Verify tracking pixel was injected
+                if f'/track/open/{first_tracking_id}/' in tracked_body:
+                    logger.info(f"✅ Tracking pixel CONFIRMED in email body")
+                else:
+                    logger.error(f"❌ Tracking pixel NOT FOUND in email body!")
+                
+                # Update VPS payload with tracked content
+                vps_payload['body'] = tracked_body
+                vps_payload['recipients'] = tracked_recipients
+                
+                logger.info(f"🎯 Tracking injection complete: pixel + click tracking added to email")
+                logger.info(f"📧 Tracking IDs: {[r.get('tracking_id', 'None') for r in tracked_recipients]}")
+                
+            else:
+                logger.warning("⚠️ No tracking IDs available - sending without tracking")
+                
+        except Exception as tracking_error:
+            logger.error(f"❌ Tracking injection failed: {tracking_error}")
+            logger.info("📧 Continuing with email send without tracking...")
         
         # Send to VPS mailer
         vps_result = send_to_vps_mailer(vps_payload, simulation_id)
