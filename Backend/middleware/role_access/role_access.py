@@ -33,8 +33,13 @@ class RoleBasedAccessMiddleware:
             "/health/",
         ]
 
-        # Check for VPS notification endpoint (uses X-Auth-Token, not JWT)
-        if request.path.startswith("/api/simulations/vps/") and request.path.endswith("/mark-sent/"):
+        # Check for VPS notification endpoints (uses X-Auth-Token, not JWT)
+        if (request.path.startswith("/api/simulations/vps/") and 
+            (request.path.endswith("/mark-sent/") or request.path.endswith("/campaign-callback/"))):
+            return self.get_response(request)
+            
+        # Check for tracking endpoints (public access for email tracking)
+        if request.path.startswith("/track/") or request.path.startswith("/api/track/"):
             return self.get_response(request)
             
         if request.path in open_paths or request.path.startswith("/auth") or request.path.startswith("/admin/"):
