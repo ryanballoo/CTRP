@@ -46,6 +46,7 @@ export const useDashboardData = (initialInterval = 30000) => {
       try {
         const dashboardData = await riskService.getDashboardData();
         const organizationData = await riskService.getOrganizationRiskOverview();
+        const organizationRiskScore = await riskService.getOrganizationRiskScore();
         const employeeResponse = await getEmployeeList();
         const employeeCount = employeeResponse.data?.data?.employees?.length || 0;
         
@@ -81,6 +82,10 @@ export const useDashboardData = (initialInterval = 30000) => {
         const avgRiskScore = employeesOnly.length > 0 ? 
           employeesOnly.reduce((sum, emp) => sum + (emp.current_risk_score || 0), 0) / employeesOnly.length : 0;
         
+        // Use organization risk score from dedicated collection
+        const orgRiskScore = organizationRiskScore.risk_score || 50;
+        const orgRiskLevel = organizationRiskScore.risk_level || 'MEDIUM';
+        
         // The API returns data directly, not nested under data property
         result = {
           userProgress: dashboardData.userProgress || {
@@ -96,8 +101,8 @@ export const useDashboardData = (initialInterval = 30000) => {
             alertTypes: { phishing: 0, malware: 0, dataBreach: 0, suspicious: 0 }
           },
           riskScores: {
-            overallRisk: avgRiskScore,
-            level: avgRiskScore <= 30 ? 'Low' : avgRiskScore <= 70 ? 'Medium' : 'High',
+            overallRisk: orgRiskScore,
+            level: orgRiskLevel,
             distribution: employeeRiskDistribution,
             trend: 'stable',
             recommendations: organizationData.recommendations || []
@@ -105,7 +110,7 @@ export const useDashboardData = (initialInterval = 30000) => {
           metrics: {
             activeUsers: employeeCount,
             recentAlerts: dashboardData.systemAlerts?.totalAlerts || 0,
-            overallRisk: avgRiskScore,
+            overallRisk: orgRiskScore,
             simulationsToday: dashboardData.metrics?.simulationsToday || 0,
             trainingCompleted: dashboardData.metrics?.trainingCompleted || 0,
             lastUpdated: new Date().toISOString()

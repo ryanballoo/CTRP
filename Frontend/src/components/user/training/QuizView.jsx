@@ -65,8 +65,8 @@ const QuizView = ({
             />
           </svg>
         </div>
-        <h3 className="text-xl font-semibold text-white mb-2">No Quiz Available</h3>
-        <p className="text-gray-400">This module doesn't have a quiz yet.</p>
+        <h3 className="text-xl font-semibold text-white mb-2">No Interactive Quiz Available</h3>
+        <p className="text-gray-400">This module doesn't have an interactive quiz yet.</p>
       </div>
     );
   }
@@ -131,7 +131,7 @@ const QuizView = ({
     return (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-white mb-4">Quiz Results</h2>
+          <h2 className="text-3xl font-bold text-white mb-4">Interactive Quiz Results</h2>
           
           {/* Score Display */}
           <div className={`${colorTheme.bg} rounded-xl p-8 mb-6`}>
@@ -187,7 +187,7 @@ const QuizView = ({
                   focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-white
                 `}
               >
-                Retake Quiz
+                Retake Interactive Quiz
               </button>
             )}
           </div>
@@ -265,7 +265,7 @@ const QuizView = ({
       {/* Quiz Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Module Quiz</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">Interactive Quiz</h2>
           <p className="text-gray-400">
             Complete all questions to finish the module
           </p>
@@ -393,7 +393,7 @@ const QuizView = ({
                 }
               `}
             >
-              <span>Submit Quiz</span>
+              <span>Submit Interactive Quiz</span>
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>

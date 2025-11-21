@@ -1,7 +1,8 @@
 // Frontend/src/pages/user/ModuleDetail.jsx
-import React, { useState, useEffect, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useContext } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import Sidebar from "../../components/user/Sidebar";
+import { AuthContext } from "../../context/AuthContext";
 import ModuleHeader from "../../components/user/training/ModuleHeader";
 import LessonView from "../../components/user/training/LessonView";
 import QuizView from "../../components/user/training/QuizView";
@@ -26,6 +27,8 @@ import { trainingModulesService, COLOR_THEMES } from "../../services/trainingMod
 
 const ModuleDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [module, setModule] = useState(null);
   const [progress, setProgress] = useState({});
@@ -48,8 +51,8 @@ const ModuleDetail = () => {
    setScore(0);
   };
 
-  // Mock user ID - in real app this would come from auth context
-  const userId = 'user-123';
+  // Get actual user ID from auth context
+  const userId = user?.userID || user?.email || user?.id || 'anonymous';
 
   const loadModuleData = useCallback(async () => {
     try {
@@ -124,8 +127,8 @@ const ModuleDetail = () => {
     if (currentLessonIndex < module.lessons.length - 1) {
       setCurrentLessonIndex(currentLessonIndex + 1);
     } else {
-      // All lessons completed, move to quiz
-      setCurrentView('quiz');
+      // All lessons completed, navigate to quiz URL
+      navigate(`/modules/${id}/quiz`);
     }
   };
 
@@ -232,7 +235,13 @@ const ModuleDetail = () => {
               Lessons
             </button>
             <button
-              onClick={() => setCurrentView('quiz')}
+              onClick={() => {
+                if (completedLessons.length >= module.lessons.length) {
+                  navigate(`/modules/${id}/quiz`);
+                } else {
+                  setCurrentView('quiz');
+                }
+              }}
               disabled={completedLessons.length < module.lessons.length}
               className={`px-4 py-2 rounded-lg transition-colors ${
                 currentView === 'quiz' 
@@ -242,25 +251,9 @@ const ModuleDetail = () => {
                     : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
               }`}
             >
-              Quiz
+              Interactive Quiz
             </button>
-            <button
-              onClick={() => {
-                if (progress.quizScore !== null && progress.quizScore !== undefined) {
-                    setCurrentView('interactive');
-                }
-              }}
-              disabled={progress.quizScore === null || progress.quizScore === undefined}
-              className={`px-4 py-2 rounded-lg transition-colors ${
-                currentView === 'interactive'
-                  ? `${colorTheme.bg} ${colorTheme.text}`
-                  : progress.quizScore !== null
-                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white'
-                    : 'bg-[#1a1a1a] text-gray-600 cursor-not-allowed'
-              }`}
-            >
-              Interactive
-            </button>
+
           </div>
 
           {/* Content area */}
@@ -531,7 +524,7 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
 
       {/* Quiz section */}
       <div className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-4">Quiz</h3>
+        <h3 className="text-lg font-semibold text-white mb-4">Interactive Quiz</h3>
         <div className="p-4 bg-gray-800 rounded-lg">
           <p className="text-gray-300 mb-2">
             Test your knowledge with {module.quiz.questions.length} questions
@@ -542,26 +535,7 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
         </div>
       </div>
 
-      {/* Interactive section */}
-      <div className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-4">Interactive</h3>
 
-        <div className={`p-4 rounded-lg ${
-            progress.quizScore !== null && progress.quizScore !== undefined
-              ? "bg-gray-800 border border-green-600"
-              : "bg-gray-800 border border-gray-600 opacity-60"
-        }`}>
-          <p className="text-gray-300 mb-2">
-            Practice what you learned through interactive slides and scenarios.
-          </p>
-
-          {progress.quizScore !== null ? (
-            <p className="text-sm text-green-400">Unlocked</p>
-          ) : (
-            <p className="text-sm text-gray-400">Complete the quiz to unlock</p>
-          )}
-        </div>
-      </div>
 
       {/* Action button */}
       <div className="flex justify-center">

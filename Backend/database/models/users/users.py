@@ -112,11 +112,11 @@ def create_user(
     passwordHash: str,
     role: str,
     department: str,
-    individualRisk: float,
     firstName: str = "",
     lastName: str = "",
     username: str = "", 
     status: str = "ACTIVE",
+    individualRisk: float = 0,
     organizationID: str = None,
     createdByAdmin: str = None
   ) -> str:
@@ -225,6 +225,11 @@ def getUsersByOrganization(organizationID: str) -> List[Dict[str, Any]]:
 def getUserByID(userID: str) -> Optional[Dict[str, Any]]:
     """Alias for get_user_by_userID for backward compatibility"""
     return get_user_by_userID(userID)
+
+def get_users_by_organization(organizationID: str) -> List[Dict[str, Any]]:
+    """Get all users in a specific organization"""
+    collection = get_users_collection()
+    return list(collection.find({"organizationID": organizationID}, {"_id": 0}))
 
 # run the module 
 if __name__ == "__main__":

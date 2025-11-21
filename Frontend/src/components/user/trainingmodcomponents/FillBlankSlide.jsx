@@ -7,6 +7,7 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
+		console.log('🎯 FillBlankSlide handleSubmit called:', { userAnswer, correctAnswer });
 
 		//normalize both strings for comparison (ignore case & space)
 		const isCorrect = 
@@ -18,7 +19,8 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 
 		//give user 1.5 seconds to see feedback before moving to the next slide
         setTimeout(() => {
-        onSubmit(isCorrect); 
+			console.log('🎯 FillBlankSlide calling onSubmit:', isCorrect);
+			onSubmit(isCorrect); 
         }, 1500);
 
 	};

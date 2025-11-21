@@ -3,17 +3,7 @@ import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-
 import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
-
-=======
-import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
->>>>>>> Stashed changes
-=======
-import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
->>>>>>> Stashed changes
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
@@ -21,19 +11,9 @@ import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
-
-
-=======
 import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
->>>>>>> Stashed changes
-=======
-import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
->>>>>>> Stashed changes
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -142,7 +122,7 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores, AI Phishing) */}
+        {/* Top Row: Main Widgets */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <UserProgressWidget 
             data={data} 
@@ -172,10 +152,6 @@ function AdminDashboard() {
           <PhishingManagementWidget />
         </div>
 
-
-
-
-
         {/* Highlighted Metrics Section */}
         <div className="mb-6">
           <h3 className="text-xl font-semibold text-white mb-6">Highlighted Metrics</h3>
@@ -184,31 +160,28 @@ function AdminDashboard() {
             <EnhancedMetricsCard
               title="Active Users"
               description="Number of users currently engaged in training modules."
-              value={data?.metrics?.activeUsers || 247}
+              value={data?.metrics?.activeUsers || 0}
               icon={UsersIcon}
               color="blue"
-              trend={{ direction: 'up', value: '+12%' }}
-              onClick={() => console.log('Navigate to user details')}
+              onClick={() => setShowUserAnalyticsModal(true)}
             />
 
             <EnhancedMetricsCard
               title="Recent Alerts"
               description="Count of new alerts generated in the last 24 hours."
-              value={data?.metrics?.recentAlerts || 8}
+              value={data?.metrics?.recentAlerts || 0}
               icon={ExclamationTriangleIcon}
               color="red"
-              trend={{ direction: 'down', value: '-15%' }}
-              onClick={() => console.log('Navigate to alerts')}
+              onClick={() => setShowAlertDetailsModal(true)}
             />
 
             <EnhancedMetricsCard
               title="Overall Risk"
               description="Current overall risk level based on user activities and alerts."
-              value={data?.metrics?.overallRisk || "6.2"}
+              value={data?.metrics?.overallRisk || 0}
               icon={ShieldExclamationIcon}
               color="blue"
-              trend={{ direction: 'down', value: '-0.3' }}
-              onClick={() => console.log('Navigate to risk analysis')}
+              onClick={() => setShowRiskAnalysisModal(true)}
             />
 
           </div>
@@ -284,6 +257,7 @@ function AdminDashboard() {
         onClose={() => setShowSimulationAnalyticsModal(false)}
         data={data}
       />
+
       <UserAnalyticsModal
         isOpen={showUserAnalyticsModal}
         onClose={() => setShowUserAnalyticsModal(false)}
