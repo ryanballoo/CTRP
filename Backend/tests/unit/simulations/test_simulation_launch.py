@@ -80,7 +80,9 @@ class TestLaunchSimulationView(TestCase):
         # Create request
         launch_data = {
             'launchType': 'immediate',
-            'description': 'Security awareness campaign launch'
+            'description': 'Security awareness campaign launch',
+            'target_users': ['USR123', 'USR456'],
+            'target_departments': ['IT', 'HR']
         }
         request = self.create_authenticated_request('POST', launch_data)
         
@@ -99,8 +101,8 @@ class TestLaunchSimulationView(TestCase):
         mock_update_sim.assert_called_once()
         
         # Verify launch metadata structure
-        call_args = mock_update_sim.call_args[0]
-        update_fields = call_args[1]
+        call_args = mock_update_sim.call_args
+        update_fields = call_args[0][1]  # Get second positional argument
         self.assertIn('launchMetadata', update_fields)
         self.assertIn('generationData', update_fields)
         self.assertEqual(update_fields['generationData']['status'], 'launched')
@@ -198,8 +200,11 @@ class TestLaunchSimulationView(TestCase):
         mock_get_sim.return_value = self.mock_simulation
         mock_update_sim.side_effect = Exception("Database update failed")  # Database update fails
         
-        # Create request
-        request = self.create_authenticated_request()
+        # Create request with required targeting
+        launch_data = {
+            'target_users': ['USR123']
+        }
+        request = self.create_authenticated_request('POST', launch_data)
         
         # Execute
         response = launch_simulation(request, self.simulation_id)
@@ -226,8 +231,11 @@ class TestLaunchSimulationView(TestCase):
         launched_sim['generationData']['status'] = 'launched'
         mock_get_sim.return_value = launched_sim
         
-        # Create request
-        request = self.create_authenticated_request()
+        # Create request with required targeting
+        launch_data = {
+            'target_users': ['USR123']
+        }
+        request = self.create_authenticated_request('POST', launch_data)
         
         # Execute
         response = launch_simulation(request, self.simulation_id)
@@ -255,8 +263,11 @@ class TestLaunchSimulationView(TestCase):
         mock_get_sim.return_value = self.mock_simulation
         mock_update_sim.return_value = True
         
-        # Create request
-        request = self.create_authenticated_request()
+        # Create request with required targeting
+        launch_data = {
+            'target_users': ['USR123']
+        }
+        request = self.create_authenticated_request('POST', launch_data)
         
         # Execute
         with patch('simulations.launch_view.datetime') as mock_datetime:
@@ -264,8 +275,8 @@ class TestLaunchSimulationView(TestCase):
             response = launch_simulation(request, self.simulation_id)
         
         # Verify launch metadata structure
-        call_args = mock_update_sim.call_args[0]
-        update_fields = call_args[1]
+        call_args = mock_update_sim.call_args
+        update_fields = call_args[0][1]  # Get second positional argument
         launch_metadata = update_fields['launchMetadata']
         
         # Check required fields in launch_metadata
@@ -278,7 +289,8 @@ class TestLaunchSimulationView(TestCase):
         campaign_data = launch_metadata['campaignData']
         self.assertIn('launchType', campaign_data)
         self.assertIn('simulationID', campaign_data)
-        self.assertIn('targetEmployees', campaign_data)
+        self.assertIn('targetUsers', campaign_data)
+        self.assertIn('targetDepartments', campaign_data)
         
         # Verify values
         self.assertEqual(launch_metadata['launchedBy'], self.mock_user_data['user_id'])
@@ -373,7 +385,9 @@ class TestLaunchMetadataGeneration(TestCase):
             # Create proper Django request using APIRequestFactory
             from rest_framework.test import APIRequestFactory
             factory = APIRequestFactory()
-            request = factory.post('/api/simulations/SIM-PHISH-1234567890/launch/', {})
+            request = factory.post('/api/simulations/SIM-PHISH-1234567890/launch/', {
+                'target_users': ['USR123']
+            })
             request.user = mock_user
             request.user.role = 'SECURITYADMIN'
             request.user.organizationID = 'ORG-TEST001'
@@ -382,8 +396,8 @@ class TestLaunchMetadataGeneration(TestCase):
             response = launch_simulation(request, 'SIM-PHISH-1234567890')
             
             # Verify campaign data structure (no separate campaignId in actual implementation)
-            call_args = mock_update_sim.call_args[0]
-            campaign_data = call_args[1]['launchMetadata']['campaignData']
+            call_args = mock_update_sim.call_args
+            campaign_data = call_args[0][1]['launchMetadata']['campaignData']
             
             # Check that campaign data has proper structure
             self.assertEqual(campaign_data['simulationID'], 'SIM-PHISH-1234567890')
@@ -414,15 +428,17 @@ class TestLaunchMetadataGeneration(TestCase):
             # Create proper Django request using APIRequestFactory
             from rest_framework.test import APIRequestFactory
             factory = APIRequestFactory()
-            request = factory.post('/api/simulations/SIM-PHISH-1234567890/launch/', {})
+            request = factory.post('/api/simulations/SIM-PHISH-1234567890/launch/', {
+                'target_users': ['USR123']
+            })
             request.user = mock_user
             
             # Execute
             response = launch_simulation(request, 'SIM-PHISH-1234567890')
             
             # Verify timestamp
-            call_args = mock_update_sim.call_args[0]
-            launched_at = call_args[1]['launchMetadata']['launchedAt']
+            call_args = mock_update_sim.call_args
+            launched_at = call_args[0][1]['launchMetadata']['launchedAt']
             
             self.assertEqual(launched_at, mock_dt.isoformat())
 
