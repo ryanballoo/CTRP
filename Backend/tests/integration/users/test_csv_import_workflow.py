@@ -511,7 +511,7 @@ class TestCSVImportWorkflowDatabaseIntegration(TestCase):
                 self.assertEqual(call_args['department'], 'IT')
                 self.assertEqual(call_args['role'], 'EMPLOYEE')
                 self.assertEqual(call_args['status'], 'ACTIVE')
-                self.assertEqual(call_args['individualRisk'], 0.0)
+                self.assertEqual(call_args['risk_score'], 0)
                 
     def test_csv_import_database_error_handling(self):
         """Test handling of database errors during user creation"""
