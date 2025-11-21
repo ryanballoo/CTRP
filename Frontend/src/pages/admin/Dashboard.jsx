@@ -3,6 +3,7 @@ import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
+
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
@@ -12,6 +13,8 @@ import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
+
+
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -43,7 +46,11 @@ function AdminDashboard() {
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
+
   const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
+
+
+
 
   // Widget drill-down handlers
   const handleUserProgressDetails = (data) => {
@@ -63,6 +70,8 @@ function AdminDashboard() {
   const handleRiskDetails = (data) => {
     setShowRiskAnalysisModal(true);
   };
+
+
 
   const handleAction = (action) => {
     if (action === 'simulation') {
@@ -133,6 +142,8 @@ function AdminDashboard() {
           />
           <PhishingManagementWidget />
         </div>
+
+
 
         {/* Highlighted Metrics Section */}
         <div className="mb-6">
@@ -236,6 +247,7 @@ function AdminDashboard() {
         isOpen={showRiskAnalysisModal}
         onClose={() => setShowRiskAnalysisModal(false)}
       />
+
 
       <SimulationAnalyticsModal
         isOpen={showSimulationAnalyticsModal}
