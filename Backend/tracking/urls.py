@@ -25,7 +25,7 @@ urlpatterns = [
     
     # Preview and testing
     path('preview/<uuid:tracking_id>/', views.email_preview, name='email_preview'),
-    path('test-open/<uuid:tracking_id>/', views.test_tracking_open, name='test_tracking_open'),
+    path('test-open/<uuid:tracking_id>/', views.manual_tracking_open, name='manual_tracking_open'),
     
     # MongoDB-based Employee Analytics Endpoints (replacing Django-based)
     path('analytics/organization/dashboard/', views.organization_analytics_dashboard, name='org_analytics_dashboard'),  # Keep original for compatibility
