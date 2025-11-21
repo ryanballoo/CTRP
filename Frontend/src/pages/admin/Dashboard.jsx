@@ -4,9 +4,13 @@ import UserProgressWidget from "../../components/admin/widgets/UserProgressWidge
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 
 import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
 
+=======
+import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
+>>>>>>> Stashed changes
 =======
 import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
 >>>>>>> Stashed changes
@@ -18,11 +22,15 @@ import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
 
 
+=======
+import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
+>>>>>>> Stashed changes
 =======
 import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
 >>>>>>> Stashed changes
@@ -59,12 +67,7 @@ function AdminDashboard() {
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
   const [showUserAnalyticsModal, setShowUserAnalyticsModal] = useState(false);
   const [analyticsData, setAnalyticsData] = useState(null);
-
-
   const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
-
-
-
 
   // Widget drill-down handlers
   const handleUserProgressDetails = (data) => {
@@ -281,7 +284,6 @@ function AdminDashboard() {
         onClose={() => setShowSimulationAnalyticsModal(false)}
         data={data}
       />
-
       <UserAnalyticsModal
         isOpen={showUserAnalyticsModal}
         onClose={() => setShowUserAnalyticsModal(false)}
