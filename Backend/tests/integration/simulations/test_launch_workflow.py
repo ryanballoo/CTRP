@@ -119,7 +119,8 @@ class TestSimulationLaunchIntegration(TestCase):
         launch_data = {
             'launchType': 'scheduled',
             'scheduleDateTime': '2025-10-29T09:00:00Z',
-            'description': 'Scheduled phishing simulation campaign'
+            'description': 'Scheduled phishing simulation campaign',
+            'target_users': ['USR123']
         }
         
         # Execute request
@@ -543,7 +544,7 @@ class TestLaunchErrorHandling(TestCase):
         
         # Execute request - use simulations API which actually does database operations
         url = f'/api/simulations/{self.simulation_id}/launch/'
-        response = self.client.post(url, {'launchType': 'immediate'}, format='json')
+        response = self.client.post(url, {'launchType': 'immediate', 'target_users': ['USR123']}, format='json')
         
         # Assertions
         self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
