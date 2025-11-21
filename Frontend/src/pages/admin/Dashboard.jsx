@@ -3,9 +3,13 @@ import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
+<<<<<<< Updated upstream
 
 import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
 
+=======
+import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
+>>>>>>> Stashed changes
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
@@ -13,11 +17,15 @@ import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
+<<<<<<< Updated upstream
 
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
 
 
+=======
+import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
+>>>>>>> Stashed changes
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -49,6 +57,8 @@ function AdminDashboard() {
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
+  const [showUserAnalyticsModal, setShowUserAnalyticsModal] = useState(false);
+  const [analyticsData, setAnalyticsData] = useState(null);
 
 
   const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
@@ -75,7 +85,10 @@ function AdminDashboard() {
     setShowRiskAnalysisModal(true);
   };
 
-
+  const handleAnalyticsDetails = (data) => {
+    setAnalyticsData(data);
+    setShowUserAnalyticsModal(true);
+  };
 
   const handleAction = (action) => {
     if (action === 'simulation') {
@@ -144,6 +157,15 @@ function AdminDashboard() {
             loading={loading} 
             onViewDetails={handleRiskDetails}
           />
+          <UserAnalyticsWidget 
+            data={data} 
+            loading={loading} 
+            onViewDetails={handleAnalyticsDetails}
+          />
+        </div>
+
+        {/* Second Row: Additional Widgets */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <PhishingManagementWidget />
         </div>
 
@@ -254,11 +276,16 @@ function AdminDashboard() {
         onClose={() => setShowRiskAnalysisModal(false)}
       />
 
-
       <SimulationAnalyticsModal
         isOpen={showSimulationAnalyticsModal}
         onClose={() => setShowSimulationAnalyticsModal(false)}
         data={data}
+      />
+
+      <UserAnalyticsModal
+        isOpen={showUserAnalyticsModal}
+        onClose={() => setShowUserAnalyticsModal(false)}
+        data={analyticsData}
       />
     </AdminLayout>
   );
