@@ -1,0 +1,186 @@
+"""
+Email Tracking Risk Integration Signals
+Integrates email tracking with existing risk scoring pipeline
+"""
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+import logging
+
+from .models import EmailTracking, EmailClick
+from simulations.risk_integration import trigger_risk_update_on_simulation
+
+logger = logging.getLogger(__name__)
+
+@receiver(post_save, sender=EmailTracking)
+def email_tracking_risk_handler(sender, instance, created, **kwargs):
+    """
+    Handle risk score updates when email tracking records are updated
+    Integrates with existing risk scoring pipeline
+    """
+    try:
+        # Only process if employee data is available
+        if not instance.employee_id or instance.risk_score_updated:
+            return
+        
+        # Check if risk update should be triggered
+        if not instance.should_trigger_risk_update():
+            return
+            
+        logger.info(f"Processing risk update for employee {instance.employee_id} based on email tracking {instance.tracking_id}")
+        
+        # Calculate behavior metrics for risk system
+        behavior_score = instance.get_employee_behavior_score()
+        
+        # Prepare simulation result data compatible with existing risk system
+        simulation_result = {
+            'simulation_id': instance.simulation_id,
+            'passed': not instance.is_clicked,  # Employee "failed" if they clicked
+            'score': max(0, 100 - behavior_score),  # Convert behavior score to performance score
+            'mistakes': 1 if instance.is_clicked else 0,
+            'response_time': instance.calculate_time_to_open() or 0,
+            'email_interaction_data': {
+                'template_type': instance.template_type,
+                'opened': instance.is_opened,
+                'clicked': instance.is_clicked,
+                'open_count': instance.open_count,
+                'click_count': instance.click_count,
+                'time_to_open_minutes': instance.calculate_time_to_open(),
+                'time_to_click_minutes': instance.calculate_time_to_click(),
+                'behavior_score': behavior_score,
+                'device_type': instance.device_type,
+                'email_client': instance.email_client
+            }
+        }
+        
+        # Trigger risk update using existing system
+        risk_update_result = trigger_risk_update_on_simulation(
+            user_id=instance.employee_id,
+            simulation_id=instance.simulation_id,
+            simulation_result=simulation_result
+        )
+        
+        if risk_update_result.get('success'):
+            # Mark as processed to avoid duplicate updates
+            EmailTracking.objects.filter(id=instance.id).update(
+                risk_score_updated=True,
+                risk_impact_calculated=True
+            )
+            
+            logger.info(f"Risk update queued successfully for employee {instance.employee_id}, task_id: {risk_update_result.get('task_id')}")
+        else:
+            logger.error(f"Risk update failed for employee {instance.employee_id}: {risk_update_result.get('error')}")
+            
+    except Exception as e:
+        logger.error(f"Error in email tracking risk handler for {instance.tracking_id}: {str(e)}")
+
+@receiver(post_save, sender=EmailClick)
+def email_click_risk_handler(sender, instance, created, **kwargs):
+    """
+    Handle high-priority risk updates for email clicks
+    Clicks are always considered high-risk interactions
+    """
+    if not created:  # Only process new clicks
+        return
+        
+    try:
+        email_tracking = instance.email_tracking
+        
+        # Only process if employee data is available and not already processed
+        if not email_tracking.employee_id or email_tracking.risk_score_updated:
+            return
+            
+        logger.info(f"Processing high-priority click risk update for employee {email_tracking.employee_id}")
+        
+        # Prepare high-risk simulation result for clicks
+        simulation_result = {
+            'simulation_id': email_tracking.simulation_id,
+            'passed': False,  # Clicking always means failed
+            'score': 0,  # Minimum score for clicking
+            'mistakes': 1,
+            'click_data': {
+                'original_url': instance.original_url,
+                'link_text': instance.link_text,
+                'link_position': instance.link_position,
+                'button_type': instance.button_type,
+                'time_to_click': email_tracking.calculate_time_to_click(),
+                'device_info': {
+                    'device_type': email_tracking.device_type,
+                    'browser': email_tracking.browser,
+                    'os': email_tracking.operating_system
+                }
+            }
+        }
+        
+        # Trigger immediate risk update for click
+        risk_update_result = trigger_risk_update_on_simulation(
+            user_id=email_tracking.employee_id,
+            simulation_id=email_tracking.simulation_id,
+            simulation_result=simulation_result
+        )
+        
+        if risk_update_result.get('success'):
+            # Mark tracking record as processed
+            EmailTracking.objects.filter(id=email_tracking.id).update(
+                risk_score_updated=True,
+                risk_impact_calculated=True
+            )
+            
+            logger.info(f"High-priority click risk update queued for employee {email_tracking.employee_id}")
+        
+    except Exception as e:
+        logger.error(f"Error in email click risk handler: {str(e)}")
+
+# Additional utility functions for risk integration
+
+def get_employee_simulation_history(employee_id, days=30):
+    """
+    Get employee's simulation history for risk assessment
+    """
+    from datetime import timedelta
+    from django.utils import timezone
+    
+    cutoff_date = timezone.now() - timedelta(days=days)
+    
+    return EmailTracking.objects.filter(
+        employee_id=employee_id,
+        sent_at__gte=cutoff_date
+    ).select_related().order_by('-sent_at')
+
+def calculate_employee_risk_trend(employee_id):
+    """
+    Calculate risk trend for employee based on recent interactions
+    """
+    recent_tracking = get_employee_simulation_history(employee_id, days=30)
+    
+    if not recent_tracking.exists():
+        return {
+            'trend': 'no_data',
+            'risk_score': 0,
+            'interaction_count': 0
+        }
+    
+    behavior_scores = [t.get_employee_behavior_score() for t in recent_tracking]
+    avg_behavior_score = sum(behavior_scores) / len(behavior_scores)
+    
+    # Calculate trend (improving/declining/stable)
+    if len(behavior_scores) >= 3:
+        recent_avg = sum(behavior_scores[:3]) / 3
+        older_avg = sum(behavior_scores[-3:]) / 3
+        
+        if recent_avg < older_avg - 10:
+            trend = 'improving'
+        elif recent_avg > older_avg + 10:
+            trend = 'declining'
+        else:
+            trend = 'stable'
+    else:
+        trend = 'insufficient_data'
+    
+    return {
+        'trend': trend,
+        'average_behavior_score': round(avg_behavior_score, 2),
+        'interaction_count': len(behavior_scores),
+        'click_count': sum(1 for t in recent_tracking if t.is_clicked),
+        'click_rate': round(sum(1 for t in recent_tracking if t.is_clicked) / len(behavior_scores) * 100, 2)
+    }

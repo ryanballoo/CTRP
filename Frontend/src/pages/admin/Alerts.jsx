@@ -63,6 +63,7 @@ const Alerts = () => {
     switch (type) {
       case 'ALERT': return '🚨';
       case 'WARNING': return '⚠️';
+      case 'employee_interaction': return '👤';
       case 'INFO': return 'ℹ️';
       default: return '📢';
     }
@@ -109,18 +110,19 @@ const Alerts = () => {
 
         {/* Filter Tabs */}
         <div className="bg-gray-800 rounded-lg p-4">
-          <div className="flex space-x-4">
-            {['all', 'unread', 'read'].map((filterType) => (
+          <div className="flex space-x-4 flex-wrap">
+            {['all', 'unread', 'read', 'ALERT', 'WARNING', 'employee_interaction'].map((filterType) => (
               <button
                 key={filterType}
                 onClick={() => setFilter(filterType)}
-                className={`px-4 py-2 rounded-lg transition-colors ${
+                className={`px-4 py-2 rounded-lg transition-colors mb-2 ${
                   filter === filterType
                     ? 'bg-blue-600 text-white'
                     : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                 }`}
               >
-                {filterType.charAt(0).toUpperCase() + filterType.slice(1)}
+                {filterType === 'employee_interaction' ? 'Employee Alerts' : 
+                 filterType.charAt(0).toUpperCase() + filterType.slice(1)}
               </button>
             ))}
           </div>

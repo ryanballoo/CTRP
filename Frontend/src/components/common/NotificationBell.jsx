@@ -65,6 +65,8 @@ const NotificationBell = () => {
     switch (type) {
       case 'ALERT': return '🚨';
       case 'WARNING': return '⚠️';
+      case 'employee_interaction': return '👤';
+      case 'INFO': return 'ℹ️';
       case 'TRAINING': return '🎓';
       default: return '📢';
     }

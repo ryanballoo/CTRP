@@ -9,6 +9,10 @@ from celery import Celery
 app = Celery('security_training_platform',
              broker='redis://localhost:6379/0',
              backend='redis://localhost:6379/0')
+
+# Export for celery command line
+celery = app
+
 import time
 
 @app.task
@@ -116,12 +120,8 @@ def check_high_risk_alerts_task():
         import os
         sys.path.append(os.getcwd())
         
+        from database.models.mongoConnection import db
         from datetime import datetime
-        from database.lazy_db_connection import get_db
-        
-        db = get_db()
-        if db is None:
-            return "Database connection failed"
         
         # Find users with HIGH risk scores
         high_risk_users = list(db["users"].find(
@@ -129,8 +129,9 @@ def check_high_risk_alerts_task():
             {"userID": 1, "email": 1, "firstName": 1, "lastName": 1, "department": 1}
         ))
         
-        # Check for existing notifications to prevent duplicates on backend restart
+        # Check if we've already sent alerts for high risk users in the last 24 hours
         from datetime import timedelta
+        one_day_ago = datetime.utcnow() - timedelta(hours=24)
         
         alerts_sent = 0
         for user in high_risk_users:
@@ -148,22 +149,20 @@ def check_high_risk_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin (only if no recent alert exists)
+            # Create notification for each admin (check duplicates per admin)
             for admin_user in admin_users:
-                # Check if there's been an alert about this user in the last 5 days
-                five_days_ago = datetime.utcnow() - timedelta(days=5)
-                recent_alert = db["notifications"].find_one({
+                # Check if this specific admin already got alert for this user in last 24 hours
+                existing_alert = db["notifications"].find_one({
                     "userID": admin_user['userID'],
                     "type": "ALERT",
                     "title": "High Risk User Alert",
                     "metadata.userID": user['userID'],
-                    "timestamp": {"$gte": five_days_ago}
+                    "timestamp": {"$gte": one_day_ago}
                 })
                 
-                if recent_alert:
-                    continue  # Skip if alert sent within last 5 days
+                if existing_alert:
+                    continue  # Skip if already notified this admin about this user
                 
-                # Create new notification
                 notification = {
                     "notificationID": f"ALERT-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],
@@ -189,19 +188,84 @@ def check_high_risk_alerts_task():
         return f"High risk check failed: {str(e)}"
 
 @app.task
-def check_failed_simulation_alerts_task():
-    """Check for recent failed simulations and send alerts"""
+def process_employee_interaction_alert(tracking_id, interaction_type):
+    """Process employee email interaction and create alerts for admins"""
     try:
         import sys
         import os
         sys.path.append(os.getcwd())
         
-        from datetime import datetime, timedelta
-        from database.lazy_db_connection import get_db
+        from datetime import datetime
+        from pymongo import MongoClient
         
-        db = get_db()
-        if db is None:
-            return "Database connection failed"
+        # Direct MongoDB connection (no Django needed)
+        client = MongoClient('mongodb+srv://cybernest82_db_user:Y9TXS9fyQgpLMQJR@ctrp.bcfvwan.mongodb.net/')
+        db = client['ctrp_db']
+        
+        # Get tracking record directly from MongoDB
+        # Tracking ID is a UUID string, not ObjectId
+        tracking_record = db["email_tracking_enhanced"].find_one({"_id": tracking_id})
+        
+        if not tracking_record:
+            return f"Tracking record not found: {tracking_id}"
+        
+        # Only process if we have employee data
+        employee_email = tracking_record.get('email_address')
+        organization_id = tracking_record.get('organization_id')
+        
+        if not employee_email or not organization_id:
+            return "No employee data available for alert processing"
+        
+        # Get organization admins
+        admin_users = list(db["users"].find(
+            {"role": "SECURITYADMIN", "organizationID": organization_id},
+            {"userID": 1}
+        ))
+        
+        if not admin_users:
+            return "No admin users found for notifications"
+        
+        alerts_sent = 0
+        for admin_user in admin_users:
+            # Create notification
+            notification = {
+                "notificationID": f"INTERACTION-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{employee_email}-{admin_user['userID']}",
+                "userID": admin_user['userID'],
+                "organizationID": organization_id,
+                "type": "employee_interaction",
+                "title": f"Employee {interaction_type.replace('_', ' ').title()} Alert",
+                "message": f"Employee {employee_email} has {interaction_type.replace('_', ' ')} a phishing simulation email.",
+                "created_at": datetime.utcnow(),
+                "read": False,
+                "priority": "high",
+                "metadata": {
+                    "employee_email": employee_email,
+                    "simulationID": tracking_record.get('simulation_id'),
+                    "interaction_type": interaction_type,
+                    "tracking_id": str(tracking_id),
+                    "subject": tracking_record.get('subject', 'N/A'),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            }
+            
+            db["notifications"].insert_one(notification)
+            alerts_sent += 1
+        
+        return f"Interaction alert processed: {alerts_sent} notifications sent for {interaction_type}"
+        
+    except Exception as e:
+        return f"Failed to process interaction alert: {str(e)}"
+
+@app.task
+def check_failed_simulation_alerts_task():
+    """Check for users who failed simulations and send alerts"""
+    try:
+        import sys
+        import os
+        sys.path.append(os.getcwd())
+        
+        from database.models.mongoConnection import db
+        from datetime import datetime, timedelta
         
         # Check for failed simulations in last 5 minutes
         five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
@@ -238,10 +302,10 @@ def check_failed_simulation_alerts_task():
                 {"userID": 1}
             ))
             
-            # Create notification for each admin (remove old alerts about same simulation)
+            # Create notification for each admin (check duplicates per admin)
             for admin_user in admin_users:
-                # Remove existing alerts about this specific simulation failure
-                db["notifications"].delete_many({
+                # Check if this admin already got alert for this specific simulation failure
+                existing_alert = db["notifications"].find_one({
                     "userID": admin_user['userID'],
                     "type": "WARNING",
                     "title": "Simulation Failure Alert",
@@ -249,7 +313,9 @@ def check_failed_simulation_alerts_task():
                     "metadata.simulationID": sim['simulationID']
                 })
                 
-                # Create new notification
+                if existing_alert:
+                    continue  # Skip if already notified this admin about this failure
+                
                 notification = {
                     "notificationID": f"SIM-FAIL-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{sim['userID']}-{admin_user['userID']}",
                     "userID": admin_user['userID'],

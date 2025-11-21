@@ -59,10 +59,22 @@ class AuthenticationMiddleware(MiddlewareMixin):
         # Combine both lists
         all_open_paths = open_paths + mfa_paths
         
-        # Check for VPS notification endpoint (uses X-Auth-Token instead of JWT)
-        if path.startswith("/api/simulations/vps/") and path.endswith("/mark-sent/"):
+        # Check for VPS notification endpoints (uses X-Auth-Token instead of JWT)
+        if (path.startswith("/api/simulations/vps/") and 
+            (path.endswith("/mark-sent/") or path.endswith("/campaign-callback/"))):
             print(f"➡️ Skipping JWT auth for VPS endpoint: {path}")
             return None
+
+        # Check for tracking endpoints - only skip auth for basic tracking, not analytics
+        if path.startswith("/track/") or path.startswith("/api/track/"):
+            # Analytics endpoints require authentication - let DRF handle it
+            if "/analytics/" in path:
+                print(f"🔒 Analytics endpoint - letting DRF handle auth: {path}")
+                return None  # Let DRF authentication handle it
+            else:
+                # Basic tracking endpoints (open, click, create) are public
+                print(f"➡️ Skipping auth for basic tracking endpoint: {path}")
+                return None
 
         # Check if path is in open routes or starts with /admin/
         if path in all_open_paths or path.startswith("/admin/"):

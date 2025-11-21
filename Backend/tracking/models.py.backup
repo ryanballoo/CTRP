@@ -1,0 +1,322 @@
+# tracking/models.py
+"""
+Email Tracking Models - MONGODB ONLY
+The EmailTracking Django model has been removed and replaced with MongoDB implementation.
+See: database/models/email_tracking/email_tracking.py for EmailTrackingMongo class
+"""
+
+from django.db import models
+from django.contrib.auth.models import User
+from django.utils import timezone
+import uuid
+
+# EmailTracking model has been migrated to MongoDB
+# Use EmailTrackingMongo class from database.models.email_tracking.email_tracking instead
+
+class LegacyModelPlaceholder(models.Model):
+    """Main tracking record for each sent email"""
+    tracking_id = models.UUIDField(default=uuid.uuid4, unique=True, db_index=True)
+    simulation_id = models.CharField(max_length=100, db_index=True)  # Reference to simulation ID
+    user_id = models.CharField(max_length=100, db_index=True)  # User ID from recipient data
+    email_address = models.EmailField()
+    
+    # NEW: Employee & Organization Analytics Fields
+    employee_id = models.CharField(max_length=100, blank=True, db_index=True)  # Employee ID from user system
+    organization_id = models.CharField(max_length=100, blank=True, db_index=True)  # Organization ID
+    employee_name = models.CharField(max_length=200, blank=True)  # Full name for quick reference
+    employee_department = models.CharField(max_length=100, blank=True)  # Department for analytics
+    employee_job_title = models.CharField(max_length=100, blank=True)  # Job title for risk profiling
+    employee_manager_email = models.EmailField(blank=True)  # Manager for escalation
+    
+    # NEW: Risk Tracking Integration
+    initial_risk_score = models.FloatField(null=True, blank=True)  # Risk score before simulation
+    risk_score_updated = models.BooleanField(default=False)  # Whether risk was updated based on this interaction
+    risk_impact_calculated = models.BooleanField(default=False)  # Whether impact was processed
+    
+    # Email metadata
+    sent_at = models.DateTimeField(auto_now_add=True)
+    subject = models.TextField()
+    template_type = models.CharField(max_length=100, default='corporate_urgent')
+    sender_profile = models.CharField(max_length=100, default='corporate_generic')
+    
+    # Tracking status
+    is_opened = models.BooleanField(default=False)
+    first_opened_at = models.DateTimeField(null=True, blank=True)
+    last_opened_at = models.DateTimeField(null=True, blank=True)
+    open_count = models.PositiveIntegerField(default=0)
+    
+    # Click tracking
+    is_clicked = models.BooleanField(default=False)
+    first_clicked_at = models.DateTimeField(null=True, blank=True)
+    last_clicked_at = models.DateTimeField(null=True, blank=True)
+    click_count = models.PositiveIntegerField(default=0)
+    
+    # Engagement metrics
+    total_read_time_seconds = models.PositiveIntegerField(default=0)
+    is_forwarded = models.BooleanField(default=False)
+    is_printed = models.BooleanField(default=False)
+    
+    # Device/Browser info (from first open)
+    user_agent = models.TextField(blank=True)
+    device_type = models.CharField(max_length=50, blank=True)  # mobile, desktop, tablet
+    browser = models.CharField(max_length=50, blank=True)
+    email_client = models.CharField(max_length=50, blank=True)  # Gmail, Outlook, etc.
+    operating_system = models.CharField(max_length=50, blank=True)
+    
+    # Location info (from IP)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    country = models.CharField(max_length=100, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    timezone = models.CharField(max_length=50, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'tracking_email_tracking'
+        indexes = [
+            models.Index(fields=['tracking_id']),
+            models.Index(fields=['simulation_id', 'user_id']),
+            models.Index(fields=['employee_id', 'organization_id']),  # NEW: Employee analytics index
+            models.Index(fields=['sent_at']),
+            models.Index(fields=['is_opened', 'is_clicked']),
+            models.Index(fields=['organization_id', 'employee_department']),  # NEW: Org + department analytics
+        ]
+    
+    def __str__(self):
+        return f"Tracking {self.tracking_id} - {self.email_address}"
+    
+    # NEW: Employee Analytics Methods
+    def calculate_time_to_open(self):
+        """Calculate time from sent to first open in minutes"""
+        if self.first_opened_at and self.sent_at:
+            delta = self.first_opened_at - self.sent_at
+            return round(delta.total_seconds() / 60, 2)
+        return None
+    
+    def calculate_time_to_click(self):
+        """Calculate time from first open to first click in minutes"""
+        if self.first_clicked_at and self.first_opened_at:
+            delta = self.first_clicked_at - self.first_opened_at
+            return round(delta.total_seconds() / 60, 2)
+        return None
+    
+    def get_employee_behavior_score(self):
+        """Calculate behavior score for this specific interaction (0-100, higher = riskier)"""
+        score = 0
+        
+        # Base scoring
+        if self.is_opened:
+            score += 25  # Opening suspicious email
+            
+            # Quick opening is riskier
+            time_to_open = self.calculate_time_to_open()
+            if time_to_open and time_to_open < 5:  # Opened within 5 minutes
+                score += 15
+                
+        if self.is_clicked:
+            score += 40  # Clicking is much riskier
+            
+            # Quick clicking after opening is very risky
+            time_to_click = self.calculate_time_to_click()
+            if time_to_click and time_to_click < 2:  # Clicked within 2 minutes of opening
+                score += 20
+                
+        # Multiple interactions suggest lack of caution
+        if self.open_count > 2:
+            score += 5
+        if self.click_count > 1:
+            score += 10
+            
+        # Reading time factor (very short or very long could be suspicious)
+        if self.total_read_time_seconds > 0:
+            if self.total_read_time_seconds < 10:  # Too quick, not reading
+                score += 10
+            elif self.total_read_time_seconds > 300:  # Too long, might be studying
+                score += 5
+                
+        return min(100, score)
+    
+    def should_trigger_risk_update(self):
+        """Determine if this interaction should trigger a risk score update"""
+        behavior_score = self.get_employee_behavior_score()
+        
+        # Trigger risk update for significant interactions
+        return (
+            behavior_score >= 25 or  # Any concerning behavior
+            self.is_clicked or       # Any click is significant
+            (self.is_opened and self.calculate_time_to_open() and self.calculate_time_to_open() < 5)  # Quick opens
+        )
+
+class EmailOpen(models.Model):
+    """Individual email open events (multiple per email)"""
+    email_tracking = models.ForeignKey(EmailTracking, on_delete=models.CASCADE, related_name='opens')
+    opened_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField()
+    user_agent = models.TextField()
+    
+    # Location data
+    country = models.CharField(max_length=100, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    
+    # Email client detection
+    email_client = models.CharField(max_length=50, blank=True)
+    device_type = models.CharField(max_length=50, blank=True)
+    
+    class Meta:
+        db_table = 'tracking_email_opens'
+    
+    def __str__(self):
+        return f"Open {self.email_tracking.tracking_id} at {self.opened_at}"
+
+class EmailClick(models.Model):
+    """Individual link click events"""
+    email_tracking = models.ForeignKey(EmailTracking, on_delete=models.CASCADE, related_name='clicks')
+    clicked_at = models.DateTimeField(auto_now_add=True)
+    
+    # Click details
+    original_url = models.URLField()
+    link_text = models.TextField(blank=True)
+    link_position = models.CharField(max_length=50, blank=True)  # header, body, footer
+    button_type = models.CharField(max_length=50, blank=True)   # cta_primary, cta_secondary, link
+    
+    # User context
+    ip_address = models.GenericIPAddressField()
+    user_agent = models.TextField()
+    referrer = models.URLField(blank=True)
+    
+    # Location data
+    country = models.CharField(max_length=100, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    
+    class Meta:
+        db_table = 'tracking_email_clicks'
+    
+    def __str__(self):
+        return f"Click {self.email_tracking.tracking_id} -> {self.original_url[:50]}"
+
+class EmailEngagement(models.Model):
+    """Detailed engagement tracking (time spent, scrolling, etc.)"""
+    email_tracking = models.ForeignKey(EmailTracking, on_delete=models.CASCADE, related_name='engagements')
+    session_start = models.DateTimeField(auto_now_add=True)
+    session_end = models.DateTimeField(null=True, blank=True)
+    
+    # Engagement metrics
+    time_spent_seconds = models.PositiveIntegerField(default=0)
+    scroll_percentage = models.PositiveIntegerField(default=0)  # Max scroll depth
+    is_active_reading = models.BooleanField(default=True)  # vs passive open
+    
+    # Actions taken
+    copied_text = models.BooleanField(default=False)
+    right_clicked = models.BooleanField(default=False)
+    keyboard_shortcuts_used = models.JSONField(default=list, blank=True)
+    
+    # Context
+    ip_address = models.GenericIPAddressField()
+    user_agent = models.TextField()
+    
+    class Meta:
+        db_table = 'tracking_email_engagement'
+    
+    def __str__(self):
+        return f"Engagement {self.email_tracking.tracking_id} - {self.time_spent_seconds}s"
+
+
+# Add safe transaction methods for EmailTracking
+from django.db import transaction
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Extend EmailTracking with safe transaction methods with retry logic
+import time
+import random
+
+def safe_create_tracking(cls, **kwargs):
+    """Create EmailTracking with proper transaction management and retry logic"""
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            with transaction.atomic():
+                return cls.objects.create(**kwargs)
+        except Exception as e:
+            if "database is locked" in str(e).lower() and attempt < max_retries - 1:
+                # Wait with exponential backoff
+                wait_time = (2 ** attempt) + random.uniform(0, 1)
+                time.sleep(wait_time)
+                logger.warning(f"Database locked, retry {attempt + 1}/{max_retries} in {wait_time:.2f}s")
+                continue
+            logger.error(f"EmailTracking creation failed: {e}")
+            raise
+
+def safe_update_tracking(self, **kwargs):
+    """Update EmailTracking with proper transaction management and retry logic"""
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            with transaction.atomic():
+                for key, value in kwargs.items():
+                    setattr(self, key, value)
+                self.save()
+                return True
+        except Exception as e:
+            if "database is locked" in str(e).lower() and attempt < max_retries - 1:
+                # Wait with exponential backoff
+                wait_time = (2 ** attempt) + random.uniform(0, 1)
+                time.sleep(wait_time)
+                logger.warning(f"Database locked, retry {attempt + 1}/{max_retries} in {wait_time:.2f}s")
+                continue
+            logger.error(f"EmailTracking update failed: {e}")
+            return False
+    return False
+
+def safe_increment_count(self, field_name):
+    """Safely increment a counter field with retry logic"""
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            with transaction.atomic():
+                # Use F() expressions for atomic updates
+                from django.db.models import F
+                kwargs = {field_name: F(field_name) + 1}
+                self.__class__.objects.filter(pk=self.pk).update(**kwargs)
+                self.refresh_from_db()
+                return True
+        except Exception as e:
+            if "database is locked" in str(e).lower() and attempt < max_retries - 1:
+                # Wait with exponential backoff
+                wait_time = (2 ** attempt) + random.uniform(0, 1)
+                time.sleep(wait_time)
+                logger.warning(f"Database locked, retry {attempt + 1}/{max_retries} in {wait_time:.2f}s")
+                continue
+            logger.error(f"Counter increment failed for {field_name}: {e}")
+            return False
+    return False
+
+def safe_create_click_record(email_tracking, **click_data):
+    """Safely create EmailClick record with retry logic"""
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            with transaction.atomic():
+                from .models import EmailClick  # Import here to avoid circular imports
+                return EmailClick.objects.create(
+                    email_tracking=email_tracking,
+                    **click_data
+                )
+        except Exception as e:
+            if "database is locked" in str(e).lower() and attempt < max_retries - 1:
+                # Wait with exponential backoff
+                wait_time = (2 ** attempt) + random.uniform(0, 1)
+                time.sleep(wait_time)
+                logger.warning(f"Database locked, retry {attempt + 1}/{max_retries} in {wait_time:.2f}s")
+                continue
+            logger.error(f"EmailClick creation failed: {e}")
+            return None
+    return None
+
+# Add methods to EmailTracking class
+EmailTracking.safe_create = classmethod(safe_create_tracking)
+EmailTracking.safe_update = safe_update_tracking  
+EmailTracking.safe_increment_count = safe_increment_count
+EmailTracking.safe_create_click_record = safe_create_click_record
