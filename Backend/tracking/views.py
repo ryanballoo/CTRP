@@ -497,9 +497,9 @@ def email_preview(request, tracking_id):
         logger.error(f"Error previewing email {tracking_id}: {str(e)}")
         return JsonResponse({'error': 'Email not found'}, status=404)
 
-def test_tracking_open(request, tracking_id):
+def manual_tracking_open(request, tracking_id):
     """
-    Test endpoint to manually trigger an email open event
+    Manual endpoint to trigger an email open event for testing
     URL: /track/test-open/<tracking_id>/
     """
     try:
