@@ -4,6 +4,8 @@ import UserProgressWidget from "../../components/admin/widgets/UserProgressWidge
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
 
+import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
+
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
@@ -11,6 +13,7 @@ import PerformanceModal from "../../components/admin/modals/PerformanceModal";
 import UserProgressModal from "../../components/admin/modals/UserProgressModal";
 import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
+
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
 
@@ -46,6 +49,7 @@ function AdminDashboard() {
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
+
 
   const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
 
@@ -142,6 +146,8 @@ function AdminDashboard() {
           />
           <PhishingManagementWidget />
         </div>
+
+
 
 
 
