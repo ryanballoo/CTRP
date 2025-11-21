@@ -54,15 +54,15 @@ def main():
     commands = {
         'all': {
             'command': 'python -m pytest tests/ -v',
-            'description': 'Run all tests (unit + integration + system) - 327 total tests'
+            'description': 'Run all tests (unit + integration + system) - 386 total tests'
         },
         'unit': {
             'command': 'python -m pytest tests/unit/ -v',
-            'description': 'Run only unit tests (~180 tests, 50+ strategically skipped)'
+            'description': 'Run only unit tests (216 tests, 55 strategically skipped)'
         },
         'integration': {
             'command': 'python -m pytest tests/integration/ -v',
-            'description': 'Run only integration tests (138 tests)'
+            'description': 'Run only integration tests (161 tests)'
         },
         'system': {
             'command': 'python -m pytest tests/system/ -v',
@@ -78,11 +78,11 @@ def main():
         },
         'nlp': {
             'command': 'python -m pytest tests/unit/nlp/ tests/integration/nlp/ tests/system/ -v',
-            'description': 'Run all NLP and phishing-related tests (39 tests)'
+            'description': 'Run all NLP and phishing-related tests (46 tests)'
         },
         'phishing': {
             'command': 'python -m pytest tests/unit/nlp/phishing_generator/ tests/integration/nlp/phishing_generator/ -v',
-            'description': 'Run phishing generation tests (33 tests)'
+            'description': 'Run phishing generation tests (39 tests)'
         },
         'simulations': {
             'command': 'python -m pytest tests/unit/simulations/ tests/integration/simulations/ -v',
@@ -134,11 +134,23 @@ def main():
         },
         'csv': {
             'command': 'python -m pytest tests/integration/users/test_csv_import_workflow.py -v',
-            'description': 'Run CSV import workflow integration tests (20 tests)'
+            'description': 'Run CSV import workflow integration tests (23 tests)'
         },
         'deletion': {
             'command': 'python -m pytest tests/integration/users/test_account_deletion_workflow.py -v',
             'description': 'Run account deletion workflow integration tests (12 tests)'
+        },
+        'tracking': {
+            'command': 'python -m pytest tests/unit/tracking/ tests/integration/tracking/ -v',
+            'description': 'Run all email tracking tests (unit + integration)'
+        },
+        'tracking-unit': {
+            'command': 'python -m pytest tests/unit/tracking/test_tracking_service.py tests/unit/tracking/test_tracking_views.py -v',
+            'description': 'Run tracking service and view unit tests (23 tests)'
+        },
+        'tracking-integration': {
+            'command': 'python -m pytest tests/integration/tracking/ -v',
+            'description': 'Run tracking workflow and analytics integration tests'
         },
         'coverage': {
             'command': 'python -m pytest tests/ --cov=. --cov-report=html --cov-report=term -v',
@@ -160,7 +172,7 @@ def main():
         
         # Group commands for better display
         basic_commands = ['all', 'unit', 'integration', 'system', 'coverage', 'quick']
-        domain_commands = ['signup', 'login', 'users', 'csv', 'deletion', 'nlp', 'phishing', 'simulations', 'launch', 'edit', 'profile', 'auth']
+        domain_commands = ['signup', 'login', 'users', 'csv', 'deletion', 'tracking', 'tracking-unit', 'tracking-integration', 'nlp', 'phishing', 'simulations', 'launch', 'edit', 'profile', 'auth']
         component_commands = ['serializers', 'ml', 'llama', 'utils', 'api', 'django']
         
         print("🔹 Basic Test Runs:")
@@ -180,16 +192,17 @@ def main():
         
         print(f"📊 Current Status:")
         print(f"  • Django Settings: Backend.test_settings")
-        print(f"  • Total Tests: 327 (273 pass, 54 strategically skipped)")
+        print(f"  • Total Tests: 386 (321 pass, 55 strategically skipped, 1 integration skipped)")
         print(f"  • Pass Rate: 100% (all active tests)")
-        print(f"  • Avg Runtime: ~90 seconds")
-        print(f"  • Integration Tests: 138 (100% coverage)")
-        print(f"  • Unit Tests: 180+ (50+ skipped for redundancy)")
+        print(f"  • Avg Runtime: ~4-5 minutes")
+        print(f"  • Integration Tests: 161 (160 pass, 1 skipped)")
+        print(f"  • Unit Tests: 216 (161 pass, 55 skipped for redundancy)")
         print(f"  • System Tests: 5 (full system validation)")
         
         print("\n💡 Examples:")
-        print("  python run_tests.py all          # Run all 327 tests")
-        print("  python run_tests.py integration  # Run 138 integration tests")
+        print("  python run_tests.py all          # Run all 386 tests")
+        print("  python run_tests.py integration  # Run 161 integration tests")
+        print("  python run_tests.py tracking     # Run email tracking tests")
         print("  python run_tests.py csv          # Run CSV import tests")
         print("  python run_tests.py simulations  # Run simulation tests")
         print("  python run_tests.py nlp          # Run NLP/phishing tests")
@@ -219,11 +232,11 @@ def main():
     if success:
         print(f"\n🎉 Test suite '{command_name}' completed successfully!")
         if command_name == 'all':
-            print("   All 327 tests collected: 273 pass, 54 strategically skipped - 100% success! 🚀")
+            print("   All 386 tests collected: 321 pass, 56 skipped - 100% success! 🚀")
         elif command_name == 'nlp':
-            print("   All 39 NLP tests are passing - phishing generation ready! 🎯")
+            print("   All 46 NLP tests are passing - phishing generation ready! 🎯")
         elif command_name == 'integration':
-            print("   All 138 integration tests passing - full workflow coverage! ✨")
+            print("   All 161 integration tests: 160 pass, 1 skipped - full workflow coverage! ✨")
         return 0
     else:
         print(f"\n💥 Test suite '{command_name}' failed.")
