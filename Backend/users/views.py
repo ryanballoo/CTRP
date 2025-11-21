@@ -49,7 +49,9 @@ logger = logging.getLogger(__name__)
 # 
 # ============================================================================
 
-# ======================= MFA LOGIN FLOW ===========================
+# ============================================================================
+# LOGIN ENDPOINT WITH MFA SUPPORT
+# ============================================================================
 
 @csrf_exempt
 @api_view(["POST"])
@@ -186,7 +188,10 @@ def login(request):
             "error": "Internal server error"
         }, status=500)
     
-# ----------------- CURRENT USER -----------------
+# ============================================================================
+# ME ENDPOINT
+# ============================================================================
+
 @api_view(["GET"])
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
@@ -197,7 +202,10 @@ def me(request):
         "role": getattr(user, "role", None)
     }, status=status.HTTP_200_OK)
 
-# ----------------- ADMIN SIGNUP WITH SURVEY -----------------
+# ============================================================================
+# ADMIN SIGNUP WITH SURVEY AND RISK SCORING ENDPOINT
+# ============================================================================
+
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
@@ -408,7 +416,10 @@ def admin_signup(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-# ----------------- EMPLOYEE CSV IMPORT -----------------
+# ============================================================================
+# EMPLOYEE IMPORT VIA CSV ENDPOINT
+# ============================================================================
+
 def generate_secure_password(length=12):
     """Generate a secure random password"""
     characters = string.ascii_letters + string.digits + "!@#$%^&*"
@@ -685,7 +696,10 @@ def import_employees(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-# ----------------- EMPLOYEE MANAGEMENT -----------------
+# ============================================================================
+# EMPLOYEE LIST ENDPOINT
+# ============================================================================
+
 @api_view(["GET"])
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
@@ -1365,7 +1379,11 @@ def get_departments(request):
             "error": "Failed to retrieve departments",
             "message": "An error occurred while fetching department list"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
 
+# ============================================================================
+# DEPARTMENT USERS WITH RISK SCORES ENDPOINT
+# ============================================================================
 
 @api_view(['GET'])
 @authentication_classes([CustomJWTAuthentication])
@@ -1456,7 +1474,10 @@ def get_department_users(request, department_name):
             "error": "Failed to retrieve department users",
             "message": "An error occurred while fetching users for the department"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+    
+# ============================================================================
+# ORGANIZATION INFO ENDPOINT
+# ============================================================================
 
 @api_view(['GET'])
 @authentication_classes([CustomJWTAuthentication])
@@ -1536,7 +1557,9 @@ def get_organization_info(request):
             "message": "An error occurred while fetching organization details"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-# =========================== MFA ENDPOINTS ============================
+# ============================================================================
+# MFA QR CODE GENERATION ENDPOINT
+# ============================================================================
 
 @csrf_exempt
 @api_view(["POST"])
@@ -1642,7 +1665,9 @@ def get_mfa_qr_code(request):
         }, status=500)
 
 
-# Backend/users/views.py - UPDATE verify_mfa_setup to return full JWT token
+# ============================================================================
+# MFA VERIFICATION ENDPOINT
+# ============================================================================
 
 @csrf_exempt
 @api_view(["POST"])
@@ -1755,7 +1780,9 @@ def verify_mfa_setup(request):
             "error": "Internal server error"
         }, status=500)
     
-    # Backend/users/views.py - ADD THIS NEW ENDPOINT
+# ============================================================================
+# MFA RESET ENDPOINT
+# ============================================================================
 
 @csrf_exempt
 @api_view(["POST"])
