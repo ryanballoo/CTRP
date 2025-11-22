@@ -15,7 +15,7 @@ import lessonPW1 from '../../../assets/lessons-context/lesson-pw-1-why-passwords
 import lessonPW2 from '../../../assets/lessons-context/lesson-pw-2-create-strong-passwords.js';
 import lessonPW3 from '../../../assets/lessons-context/lesson-pw-3-mfa-and-beyond.js';
 
-const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
+const RichTextLesson = ({ lesson, onNext, showButton = true, isLastLesson = false }) => {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -82,7 +82,7 @@ const RichTextLesson = ({ lesson, onNext, showButton = true }) => {
           onClick={onNext}
           className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-semibold transition-colors flex items-center space-x-2"
         >
-          <span>Next Lesson</span>
+          <span>{isLastLesson ? 'Move to Quiz' : 'Next Lesson'}</span>
         </button>
       </div>
     )}

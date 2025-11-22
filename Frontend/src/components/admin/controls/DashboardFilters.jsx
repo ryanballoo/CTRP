@@ -99,9 +99,9 @@ const DashboardFilters = ({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm
+          className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm
                    focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                   appearance-none cursor-pointer hover:border-gray-500 transition-colors"
+                   appearance-none cursor-pointer hover:border-slate-500 transition-colors"
         >
           {options.map(option => (
             <option key={option.value} value={option.value}>
@@ -115,9 +115,9 @@ const DashboardFilters = ({
   );
 
   return (
-    <div className={`bg-gray-900 border border-gray-700 rounded-lg ${className}`}>
+    <div className={`bg-gradient-to-r from-slate-800 to-slate-900 border border-slate-600/20 rounded-lg ${className}`}>
       {/* Filter Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-700">
+      <div className="flex items-center justify-between p-4 border-b border-slate-600/30">
         <div className="flex items-center space-x-2">
           <FunnelIcon className="w-5 h-5 text-blue-400" />
           <h3 className="text-lg font-semibold text-white">Dashboard Filters</h3>
@@ -193,14 +193,14 @@ const DashboardFilters = ({
 
           {/* Custom Date Range (shown when custom is selected) */}
           {filters.dateRange === 'custom' && (
-            <div className="mt-4 p-4 bg-gray-800 rounded-lg border border-gray-600">
+            <div className="mt-4 p-4 bg-slate-800 rounded-lg border border-slate-600">
               <h4 className="text-sm font-medium text-white mb-3">Custom Date Range</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-gray-300 mb-1">Start Date</label>
                   <input
                     type="date"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm
                              focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
@@ -208,7 +208,7 @@ const DashboardFilters = ({
                   <label className="block text-sm text-gray-300 mb-1">End Date</label>
                   <input
                     type="date"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm
                              focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
@@ -217,7 +217,7 @@ const DashboardFilters = ({
           )}
 
           {/* Filter Summary */}
-          <div className="mt-4 p-3 bg-gray-800 rounded-lg">
+          <div className="mt-4 p-3 bg-slate-800 rounded-lg">
             <h4 className="text-sm font-medium text-white mb-2">Active Filters Summary</h4>
             <div className="flex flex-wrap gap-2">
               {Object.entries(filters).map(([key, value]) => {

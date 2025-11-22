@@ -51,14 +51,14 @@ const Modal = ({
         <div 
           className={`
             relative w-full ${sizeClasses[size]} 
-            bg-gray-800 rounded-lg shadow-2xl 
+            bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg shadow-2xl border border-slate-600/20 
             transform transition-all duration-300 scale-100 opacity-100
           `}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           {(title || showCloseButton) && (
-            <div className="flex items-center justify-between p-6 border-b border-gray-700">
+            <div className="flex items-center justify-between p-6 border-b border-slate-600/30">
               {title && (
                 <h3 className="text-xl font-semibold text-white">
                   {title}

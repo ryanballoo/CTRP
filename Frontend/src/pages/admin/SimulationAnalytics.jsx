@@ -208,7 +208,7 @@ const SimulationAnalytics = () => {
     <div className="space-y-6">
       {/* Key Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gray-600 p-4 rounded-lg">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-lg border border-slate-600/20">
           <div className="flex items-center">
             <UserGroupIcon className="w-8 h-8 text-blue-400 mr-3" />
             <div>
@@ -218,7 +218,7 @@ const SimulationAnalytics = () => {
           </div>
         </div>
         
-        <div className="bg-gray-600 p-4 rounded-lg">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-lg border border-slate-600/20">
           <div className="flex items-center">
             <ChartBarIcon className="w-8 h-8 text-green-400 mr-3" />
             <div>
@@ -228,7 +228,7 @@ const SimulationAnalytics = () => {
           </div>
         </div>
         
-        <div className="bg-gray-600 p-4 rounded-lg">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-lg border border-slate-600/20">
           <div className="flex items-center">
             <EyeIcon className="w-8 h-8 text-yellow-400 mr-3" />
             <div>
@@ -240,7 +240,7 @@ const SimulationAnalytics = () => {
           </div>
         </div>
         
-        <div className="bg-gray-600 p-4 rounded-lg">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-lg border border-slate-600/20">
           <div className="flex items-center">
             <CursorArrowRaysIcon className="w-8 h-8 text-red-400 mr-3" />
             <div>
@@ -254,7 +254,7 @@ const SimulationAnalytics = () => {
       </div>
 
       {/* Department Performance Chart */}
-      <div className="bg-gray-600 p-6 rounded-lg" style={{minHeight: '400px'}}>
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '400px'}}>
         <div className="flex items-center justify-between mb-4">
           <h4 className="text-lg font-semibold text-white">Department Performance</h4>
           <select
@@ -297,7 +297,7 @@ const SimulationAnalytics = () => {
 
       {/* Risk Distribution and High Risk Employees */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gray-600 p-6 rounded-lg" style={{minHeight: '320px'}}>
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '320px'}}>
           <h4 className="text-lg font-semibold text-white mb-4">Risk Distribution</h4>
           {chartData.riskDistribution && chartData.riskDistribution.length > 0 ? (
             <div style={{width: '400px', height: '250px', minWidth: '400px', minHeight: '250px'}}>
@@ -329,7 +329,7 @@ const SimulationAnalytics = () => {
         </div>
 
         {/* High Risk Employees */}
-        <div className="bg-gray-600 p-6 rounded-lg">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20">
           <h4 className="text-lg font-semibold text-white mb-4">High Risk Employees</h4>
           <div className="space-y-3 max-h-60 overflow-y-auto">
             {(Array.isArray(highRiskEmployees) ? highRiskEmployees : []).map((employee, index) => (
@@ -349,7 +349,7 @@ const SimulationAnalytics = () => {
       </div>
 
       {/* Timeline Chart */}
-      <div className="bg-gray-600 p-6 rounded-lg" style={{minHeight: '320px'}}>
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '320px'}}>
         <h4 className="text-lg font-semibold text-white mb-4">7-Day Activity Timeline</h4>
         <div style={{width: '800px', height: '250px', minWidth: '800px', minHeight: '250px', overflowX: 'auto'}}>
           <ResponsiveContainer width={800} height={250}>
@@ -374,7 +374,7 @@ const SimulationAnalytics = () => {
   const renderHeatmapTab = () => (
     <div className="space-y-6">
       {/* Department Risk Overview - Radar Chart */}
-      <div className="bg-gray-600 p-6 rounded-lg" style={{minHeight: '600px'}}>
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '600px'}}>
         <h4 className="text-lg font-semibold text-white mb-4">Department Risk Overview</h4>
         
         {analyticsData?.department_analytics && analyticsData.department_analytics.length > 0 ? (
@@ -552,7 +552,7 @@ const SimulationAnalytics = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-800 text-white p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">

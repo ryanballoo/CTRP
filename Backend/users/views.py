@@ -165,6 +165,14 @@ def login(request):
             # Update last login in Django
             user_repo.update_lastLogin(user_id)
             
+            # Track login session in analytics
+            try:
+                from database.models.user_analytics import user_analytics as analytics_repo
+                analytics_repo.increment_session_count(user_id, user.get("organizationID"))
+                analytics_repo.calculate_weekly_metrics(user_id, user.get("organizationID"))
+            except Exception as analytics_error:
+                logger.warning(f"Failed to track login analytics for {user_id}: {analytics_error}")
+            
             # Return success with tokens and role
             return Response({
                 "status": "SUCCESS",
@@ -302,7 +310,6 @@ def admin_signup(request):
                 department=f"{data['organizationName']} - Security",
                 firstName=data['adminFirstName'],
                 lastName=data['adminLastName'],
-                individualRisk=risk_assessment['risk_score'],
                 status="ACTIVE",
                 organizationID=organization_id  # 🔗 Link admin to organization
             )
@@ -345,21 +352,34 @@ def admin_signup(request):
             # Don't fail the entire signup if survey storage fails
             survey_object_id = None
         
-        # Store initial risk score
-        logger.info(f"Storing initial risk assessment for user: {user_id}")
+        # Store organization risk score in dedicated collection
+        logger.info(f"Storing organization risk assessment for: {organization_id}")
         try:
-            risk_object_id = risk_repo.create_risk_score(
-                riskID=risk_id,
-                userID=user_id,
-                simulationID="SURVEY-INITIAL",  # Special simulation ID for survey-based risk
-                department=f"{data['organizationName']} - Security",
-                score=risk_assessment['risk_score'],
-                riskLevel=risk_assessment['risk_level'],
-                flagged=risk_assessment['risk_level'] == 'HIGH'
-            )
-            logger.info(f"Risk score stored successfully with ID: {risk_id}")
+            from database.models.mongoConnection import db
+            from datetime import datetime
+            
+            org_risk_entry = {
+                "organizationID": organization_id,
+                "risk_score": risk_assessment['risk_score'],
+                "risk_level": risk_assessment['risk_level'],
+                "assessment_type": "INITIAL_SURVEY",
+                "timestamp": datetime.utcnow(),
+                "created_by": user_id,
+                "metadata": {
+                    "survey_responses": "Initial organization assessment",
+                    "organization_name": data['organizationName'],
+                    "industry_type": data['industryType'],
+                    "employee_count": data['numberOfEmployees'],
+                    "risk_factors": risk_assessment['risk_factors'],
+                    "recommendations": risk_assessment['recommendations']
+                }
+            }
+            
+            result = db["organization_risk_scores"].insert_one(org_risk_entry)
+            logger.info(f"Organization risk score stored successfully: {result.inserted_id}")
+            risk_object_id = str(result.inserted_id)
         except Exception as e:
-            logger.error(f"Failed to store risk score: {e}")
+            logger.error(f"Failed to store organization risk score: {e}")
             # Don't fail the entire signup if risk score storage fails
             risk_object_id = None
         
@@ -667,6 +687,15 @@ def import_employees(request):
             except Exception as row_e:
                 errors.append(f"Row {row_number}: Error processing row - {str(row_e)}")
                 continue
+        
+        # Update organization risk score based on employee averages
+        if created_employees:
+            try:
+                from utils.organization_risk_updater import update_organization_risk_from_employees
+                update_organization_risk_from_employees(organization_id)
+                logger.info(f"Updated organization risk score after importing {len(created_employees)} employees")
+            except Exception as e:
+                logger.warning(f"Failed to update organization risk score: {e}")
         
         # Prepare response summary
         response_data = {
@@ -1478,6 +1507,67 @@ def get_department_users(request, department_name):
 # ============================================================================
 # ORGANIZATION INFO ENDPOINT
 # ============================================================================
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+@csrf_exempt
+def get_organization_risk_score(request):
+    """
+    Get latest organization risk score from organization_risk_scores collection
+    """
+    try:
+        user_data = getattr(request, 'user_ctx', {})
+        organization_id = user_data.get('organizationID')
+        
+        if not organization_id:
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ")[1]
+                from utils.jwt_service import decode_token
+                payload = decode_token(token)
+                if payload:
+                    organization_id = payload.get('organizationID')
+        
+        if not organization_id:
+            return Response({
+                "error": "Organization context required"
+            }, status=400)
+        
+        # Get latest organization risk score
+        from database.models.mongoConnection import db
+        latest_risk = db["organization_risk_scores"].find_one(
+            {"organizationID": organization_id},
+            sort=[("timestamp", -1)]
+        )
+        
+        # If latest risk is 0 (employee average), use survey score instead
+        if latest_risk and latest_risk.get('risk_score') == 0:
+            survey_risk = db["organization_risk_scores"].find_one(
+                {"organizationID": organization_id, "assessment_type": "INITIAL_SURVEY"},
+                sort=[("timestamp", -1)]
+            )
+            if survey_risk:
+                latest_risk = survey_risk
+        
+        if not latest_risk:
+            return Response({
+                "risk_score": 50,
+                "risk_level": "MEDIUM",
+                "assessment_type": "DEFAULT",
+                "timestamp": None
+            })
+        
+        return Response({
+            "risk_score": latest_risk.get('risk_score', 50),
+            "risk_level": latest_risk.get('risk_level', 'MEDIUM'),
+            "assessment_type": latest_risk.get('assessment_type', 'UNKNOWN'),
+            "timestamp": latest_risk.get('timestamp')
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting organization risk score: {e}")
+        return Response({"error": "Failed to get risk score"}, status=500)
 
 @api_view(['GET'])
 @authentication_classes([CustomJWTAuthentication])

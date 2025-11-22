@@ -3,7 +3,7 @@ import AdminHeader from "../admin/header/AdminHeader";
 
 function AdminLayout({ children }) {
   return (
-    <div className="min-h-screen bg-[#111111]">
+    <div className="min-h-screen bg-[#0a0f1c]">
       {/* Admin Header */}
       <AdminHeader />
       

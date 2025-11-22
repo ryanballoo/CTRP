@@ -141,7 +141,7 @@ function AdminSettings() {
                 <CsvEmployeeUploadCard />
               </div>
               
-              <div className="mt-8 p-6 bg-[#2a2a2a] rounded-lg">
+              <div className="mt-8 p-6 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg border border-slate-600/20">
                 <h4 className="text-lg font-semibold text-white mb-3">CSV Format Requirements</h4>
                 <div className="text-gray-300 space-y-2">
                   <p><strong>Required columns:</strong> firstName, lastName, email, department</p>
@@ -154,7 +154,7 @@ function AdminSettings() {
                     <li>All employees are automatically linked to your organization</li>
                   </ul>
                   <p><strong>Example:</strong></p>
-                  <div className="mt-3 p-4 bg-[#1a1a1a] rounded border font-mono text-sm">
+                  <div className="mt-3 p-4 bg-gradient-to-r from-slate-900 to-slate-950 rounded border border-slate-600/20 font-mono text-sm">
                     firstName,lastName,email,department<br/>
                     John,Doe,john.doe@company.com,IT<br/>
                     Jane,Smith,jane.smith@company.com,HR
@@ -168,7 +168,7 @@ function AdminSettings() {
       case 'system-config':
         return (
           <div className="space-y-6">
-            <div className="p-6 bg-[#1a1a1a] rounded-lg">
+            <div className="p-6 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg border border-slate-600/20">
               <h3 className="text-xl font-semibold text-white mb-4">System Configuration</h3>
               <p className="text-gray-400">System configuration options coming soon...</p>
             </div>
@@ -178,7 +178,7 @@ function AdminSettings() {
       case 'security':
         return (
           <div className="space-y-6">
-            <div className="p-6 bg-[#1a1a1a] rounded-lg">
+            <div className="p-6 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg border border-slate-600/20">
               <h3 className="text-xl font-semibold text-white mb-4">Security Settings</h3>
               <p className="text-gray-400">Security configuration options coming soon...</p>
             </div>
@@ -188,7 +188,7 @@ function AdminSettings() {
       case 'reports':
         return (
           <div className="space-y-6">
-            <div className="p-6 bg-[#1a1a1a] rounded-lg">
+            <div className="p-6 bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg border border-slate-600/20">
               <h3 className="text-xl font-semibold text-white mb-4">Reports & Logs</h3>
               <p className="text-gray-400">Reporting and logging features coming soon...</p>
             </div>
@@ -213,7 +213,7 @@ function AdminSettings() {
             </div>
 
             {/* Account Deletion Section */}
-            <div className="bg-[#1a1a1a] rounded-lg p-8 border border-gray-700">
+            <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg p-8 border border-slate-600/20">
               <div className="space-y-6">
                 <div>
                   <h3 className="text-2xl font-semibold text-white mb-2">Delete Admin Account</h3>
@@ -221,7 +221,7 @@ function AdminSettings() {
                     Permanently remove your admin account and all organizational data. This includes:
                   </p>
                   
-                  <div className="bg-[#2a2a2a] rounded-lg p-4 mb-6">
+                  <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg p-4 mb-6 border border-slate-600/20">
                     <ul className="space-y-2 text-gray-300">
                       <li className="flex items-center space-x-2">
                         <div className="w-2 h-2 bg-red-400 rounded-full"></div>

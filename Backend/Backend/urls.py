@@ -15,5 +15,6 @@ urlpatterns = [
     path('track/', include('tracking.urls')),  # Email tracking endpoints
     path('api/training/', include('training.urls')),  # Training assignment endpoints
     path('api/quiz/', include('quiz.urls')),  # Quiz endpoints
+    path('api/analytics/', include('analytics.urls')),  # Analytics endpoints
     path('health/', health_check),
 ]

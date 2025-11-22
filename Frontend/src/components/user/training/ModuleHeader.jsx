@@ -133,7 +133,7 @@ const ModuleHeader = ({
                     />
                   </svg>
                   <span className={`${colorTheme.text} opacity-75`}>
-                    {module.quiz.questions.length} quiz questions
+                    {module.quiz.questions.length} interactive quiz questions
                   </span>
                 </div>
               )}
@@ -178,7 +178,7 @@ const ModuleHeader = ({
             {progress.quizScore !== null && progress.quizScore !== undefined && (
               <div className="mt-3 flex items-center justify-between">
                 <span className={`text-sm ${colorTheme.text} opacity-75`}>
-                  Quiz Score:
+                  Interactive Quiz Score:
                 </span>
                 <span className={`text-sm font-semibold ${colorTheme.text}`}>
                   {progress.quizScore}%

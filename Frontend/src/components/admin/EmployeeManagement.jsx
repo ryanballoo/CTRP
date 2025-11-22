@@ -385,7 +385,7 @@ const EmployeeManagement = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-[#2a2a2a] rounded-lg p-6">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg p-6 border border-slate-600/20">
         <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
@@ -471,7 +471,7 @@ const EmployeeManagement = () => {
       )}
 
       {/* Employee Table */}
-      <div className="bg-[#2a2a2a] rounded-lg overflow-hidden">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg overflow-hidden border border-slate-600/20">
         {employees.length === 0 ? (
           <div className="text-center py-12">
             <UserIcon className="w-12 h-12 text-gray-600 mx-auto mb-4" />
@@ -486,7 +486,7 @@ const EmployeeManagement = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-700">
-              <thead className="bg-[#1a1a1a]">
+              <thead className="bg-gradient-to-r from-slate-900 to-slate-950">
                 <tr>
                   <th className="px-6 py-3 text-left">
                     <input
@@ -519,9 +519,9 @@ const EmployeeManagement = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-[#2a2a2a] divide-y divide-gray-700">
+              <tbody className="bg-gradient-to-r from-slate-800 to-slate-900 divide-y divide-slate-600/30">
                 {employees.map((employee) => (
-                  <tr key={employee.userID} className="hover:bg-[#3a3a3a] transition-colors">
+                  <tr key={employee.userID} className="hover:bg-slate-700/50 transition-colors">
                     {/* Checkbox */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <input
@@ -590,7 +590,7 @@ const EmployeeManagement = () => {
 
                         {/* Dropdown Menu */}
                         {openDropdownId === employee.userID && (
-                          <div className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] rounded-md shadow-lg border border-gray-600 z-10">
+                          <div className="absolute right-0 mt-2 w-48 bg-gradient-to-r from-slate-900 to-slate-950 rounded-md shadow-lg border border-slate-600/20 z-10">
                             <div className="py-1">
                               <button
                                 onClick={() => handleDeleteSingleEmployee(employee)}

@@ -243,7 +243,7 @@ const MOCK_MODULES = [
 
   {
       id: 5,
-      title: "Social Enginnering Awareness",
+      title: "Social Engineering Awareness",
       description: "Recognize manipulation techniques used by attackers to exploit human trust.",
       estimatedTime: 8,
       difficulty: "Intermediate",

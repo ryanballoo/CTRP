@@ -165,7 +165,7 @@ const PhishingManagementWidget = () => {
   }
 
   return (
-    <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 hover:border-gray-600 transition-colors overflow-hidden min-w-0">
+    <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg hover:from-slate-800 hover:to-slate-900 transition-all duration-200 border border-slate-600/20 overflow-hidden min-w-0">
       {/* Header */}
       <div className="flex items-center justify-between mb-4 min-w-0">
         <div className="flex items-center min-w-0 flex-1 mr-2">

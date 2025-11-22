@@ -1,6 +1,7 @@
 # Backend/users/urls.py
 from django.urls import path
 from . import views
+from .logout_view import logout_user
 
 urlpatterns = [
     # Note: register endpoint removed - admin accounts created via admin-signup only
@@ -23,4 +24,6 @@ urlpatterns = [
     path("departments/", views.get_departments, name="get_departments"),
     path("departments/<str:department_name>/users/", views.get_department_users, name="get_department_users"),
     path("organization/info/", views.get_organization_info, name="get_organization_info"),
+    path("organization/risk-score/", views.get_organization_risk_score, name="get_organization_risk_score"),
+    path("logout/", logout_user, name="logout"),
 ]

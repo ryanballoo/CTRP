@@ -3,6 +3,7 @@ import AdminLayout from "../../components/layout/AdminLayout";
 import UserProgressWidget from "../../components/admin/widgets/UserProgressWidget";
 import RiskScoresWidget from "../../components/admin/widgets/RiskScoresWidget";
 import PhishingManagementWidget from "../../components/admin/widgets/PhishingManagementWidget";
+import UserAnalyticsWidget from "../../components/admin/widgets/UserAnalyticsWidget";
 import EnhancedMetricsCard from "../../components/admin/widgets/EnhancedMetricsCard";
 import EnhancedActionCard from "../../components/admin/widgets/EnhancedActionCard";
 import PhishingGenerationModal from "../../components/admin/modals/PhishingGenerationModal";
@@ -12,6 +13,7 @@ import AlertDetailsModal from "../../components/admin/modals/AlertDetailsModal";
 import RiskAnalysisModal from "../../components/admin/modals/RiskAnalysisModal";
 import SimulationAnalyticsModal from "../../components/admin/modals/SimulationAnalyticsModal";
 import EnhancedSystemAlertsWidget from "../../components/admin/widgets/EnhancedSystemAlertsWidget";
+import UserAnalyticsModal from "../../components/admin/modals/UserAnalyticsModal";
 import RefreshControl from "../../components/admin/controls/RefreshControl";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { 
@@ -40,9 +42,12 @@ function AdminDashboard() {
 
   const [showSimulationModal, setShowSimulationModal] = useState(false);
   const [showPerformanceModal, setShowPerformanceModal] = useState(false);
+  const [userProgressModalTab, setUserProgressModalTab] = useState('users');
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
+  const [showUserAnalyticsModal, setShowUserAnalyticsModal] = useState(false);
+  const [analyticsData, setAnalyticsData] = useState(null);
   const [showSimulationAnalyticsModal, setShowSimulationAnalyticsModal] = useState(false);
 
   // Widget drill-down handlers
@@ -64,6 +69,11 @@ function AdminDashboard() {
     setShowRiskAnalysisModal(true);
   };
 
+  const handleAnalyticsDetails = (data) => {
+    setAnalyticsData(data);
+    setShowUserAnalyticsModal(true);
+  };
+
   const handleAction = (action) => {
     if (action === 'simulation') {
       setShowSimulationModal(true);
@@ -71,7 +81,8 @@ function AdminDashboard() {
     }
 
     if (action === 'performance') {
-      setShowPerformanceModal(true);
+      setUserProgressModalTab('departments');
+      setShowUserProgressModal(true);
       return;
     }
 
@@ -113,7 +124,7 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* Top Row: Main Widgets (User Progress, System Alerts, Risk Scores, AI Phishing) */}
+        {/* Top Row: Main Widgets */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <UserProgressWidget 
             data={data} 
@@ -134,42 +145,16 @@ function AdminDashboard() {
           <PhishingManagementWidget />
         </div>
 
-        {/* Highlighted Metrics Section */}
+
+
+        {/* User Analytics Section */}
         <div className="mb-6">
-          <h3 className="text-xl font-semibold text-white mb-6">Highlighted Metrics</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            <EnhancedMetricsCard
-              title="Active Users"
-              description="Number of users currently engaged in training modules."
-              value={data?.metrics?.activeUsers || 247}
-              icon={UsersIcon}
-              color="blue"
-              trend={{ direction: 'up', value: '+12%' }}
-              onClick={() => console.log('Navigate to user details')}
-            />
-
-            <EnhancedMetricsCard
-              title="Recent Alerts"
-              description="Count of new alerts generated in the last 24 hours."
-              value={data?.metrics?.recentAlerts || 8}
-              icon={ExclamationTriangleIcon}
-              color="red"
-              trend={{ direction: 'down', value: '-15%' }}
-              onClick={() => console.log('Navigate to alerts')}
-            />
-
-            <EnhancedMetricsCard
-              title="Overall Risk"
-              description="Current overall risk level based on user activities and alerts."
-              value={data?.metrics?.overallRisk || "6.2"}
-              icon={ShieldExclamationIcon}
-              color="blue"
-              trend={{ direction: 'down', value: '-0.3' }}
-              onClick={() => console.log('Navigate to risk analysis')}
-            />
-
-          </div>
+          <h3 className="text-xl font-semibold text-white mb-6">User Analytics</h3>
+          <UserAnalyticsWidget 
+            data={data} 
+            loading={loading} 
+            onViewDetails={handleAnalyticsDetails}
+          />
         </div>
 
         {/* Threat Simulation Section */}
@@ -222,8 +207,12 @@ function AdminDashboard() {
 
       <UserProgressModal
         isOpen={showUserProgressModal}
-        onClose={() => setShowUserProgressModal(false)}
+        onClose={() => {
+          setShowUserProgressModal(false);
+          setUserProgressModalTab('users');
+        }}
         data={data}
+        initialTab={userProgressModalTab}
       />
 
       <AlertDetailsModal
@@ -241,6 +230,12 @@ function AdminDashboard() {
         isOpen={showSimulationAnalyticsModal}
         onClose={() => setShowSimulationAnalyticsModal(false)}
         data={data}
+      />
+
+      <UserAnalyticsModal
+        isOpen={showUserAnalyticsModal}
+        onClose={() => setShowUserAnalyticsModal(false)}
+        data={analyticsData}
       />
     </AdminLayout>
   );
