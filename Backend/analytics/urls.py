@@ -24,4 +24,10 @@ urlpatterns = [
     
     # Auto-update analytics
     path('auto-update/', auto_update.auto_update_analytics, name='auto_update_analytics'),
+    
+    # Debug endpoints
+    path('debug/', views.debug_analytics_data, name='debug_analytics_data'),
+    path('debug/quiz-scores/', views.debug_quiz_scores, name='debug_quiz_scores'),
+    path('module-performance/', views.get_module_performance, name='get_module_performance'),
+    path('module-performance/self/', views.get_my_module_performance, name='get_my_module_performance'),
 ]
