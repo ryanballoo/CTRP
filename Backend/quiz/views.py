@@ -163,6 +163,45 @@ def submit_quiz_result(request):
         print(f"🔍 About to update user quiz statistics for user: {user_id}")
         update_quiz_result(user_id, org_id, passed, completion_time)
         
+        # Determine if this is the first attempt for this module (exclude current submission)
+        try:
+            existing_attempts = db["quiz_results"].count_documents({
+                "userID": user_id,
+                "moduleId": str(module_id),
+                "_id": {"$ne": result.inserted_id}
+            })
+        except Exception:
+            existing_attempts = 0
+
+        # If this is the first attempt (no previous records), persist a module completion
+        if existing_attempts == 0:
+            try:
+                module_completion = {
+                    "userID": user_id,
+                    "organizationID": org_id,
+                    "moduleId": str(module_id),
+                    "moduleTitle": module_title,
+                    "firstAttemptPassed": bool(passed),
+                    "completedAt": datetime.utcnow()
+                }
+
+                # Use upsert to avoid duplicates if another process inserted concurrently
+                db["module_completions"].update_one(
+                    {"userID": user_id, "moduleId": str(module_id)},
+                    {"$setOnInsert": module_completion},
+                    upsert=True
+                )
+
+                # Mark training assignment as completed for assigned entries (first attempt counts)
+                db["training_assignments"].update_one(
+                    {"userID": user_id, "moduleId": str(module_id), "status": "ASSIGNED"},
+                    {"$set": {"status": "COMPLETED", "completedAt": datetime.utcnow()}},
+                    upsert=False
+                )
+                print(f"✅ Recorded module completion for user {user_id}, module {module_id}")
+            except Exception as e:
+                print(f"⚠️ Failed to record module completion: {e}")
+
         # Update user quiz statistics
         if passed:
             # Check if this is the first time passing this module (exclude current submission and recent passes)
@@ -212,11 +251,7 @@ def submit_quiz_result(request):
                     except Exception as fallback_error:
                         print(f"❌ Fallback also failed: {fallback_error}")
             
-            # Mark training assignment as completed
-            db["training_assignments"].update_one(
-                {"userID": user_id, "moduleId": str(module_id), "status": "ASSIGNED"},
-                {"$set": {"status": "COMPLETED", "completedAt": datetime.utcnow()}}
-            )
+            # (Already handled marking assignment completed on first attempt)
         else:
             # Increment failed quizzes count
             print(f"🔍 Attempting to increment failed quizzes for user: {user_id}")
