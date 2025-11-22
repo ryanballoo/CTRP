@@ -28,18 +28,18 @@ const QuizSlide = ({ question, options, correctAnswer, onSubmit }) => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6">
-      <h2 className="text-2xl font-semibold mb-6 text-gray-800">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-[#111111] p-6">
+      <h2 className="text-2xl font-semibold mb-6 text-white">
         {question || "Which of the following is a red flag for phishing?"}
       </h2>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md"
+        className="bg-[#1a1a1a] p-6 rounded-lg shadow-lg w-full max-w-md"
       >
         <div className="flex flex-col gap-4 text-lg mb-6">
           {(options || ["Personalized greeting", "Urgent request for credentials", "Message from a known sender"]).map((option, index) => (
-            <label key={index} className="flex items-center">
+            <label key={index} className="flex items-center text-white">
               <input
                 type="radio"
                 name="quizOption"
