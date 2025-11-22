@@ -82,3 +82,50 @@ def mark_all_read(request):
         })
     except Exception as e:
         return Response({"success": False, "error": str(e)}, status=500)
+
+@api_view(['DELETE'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def delete_notification(request, notification_id):
+    """Delete specific notification"""
+    try:
+        user_id = (request.user.get('user_id') or request.user.get('userID')) if hasattr(request.user, 'get') else (getattr(request.user, 'user_id', None) or getattr(request.user, 'userID', None))
+        org_id = request.user.get('organizationID') if hasattr(request.user, 'get') else getattr(request.user, 'organizationID', None)
+        
+        result = db["notifications"].delete_one({
+            "notificationID": notification_id,
+            "userID": user_id,
+            "organizationID": org_id,
+            "priority": {"$ne": "HIGH"},
+            "type": {"$nin": ["ALERT", "WARNING"]}
+        })
+        
+        return Response({
+            "success": True,
+            "deleted": result.deleted_count > 0
+        })
+    except Exception as e:
+        return Response({"success": False, "error": str(e)}, status=500)
+
+@api_view(['DELETE'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def delete_all_notifications(request):
+    """Delete all notifications for current user"""
+    try:
+        user_id = (request.user.get('user_id') or request.user.get('userID')) if hasattr(request.user, 'get') else (getattr(request.user, 'user_id', None) or getattr(request.user, 'userID', None))
+        org_id = request.user.get('organizationID') if hasattr(request.user, 'get') else getattr(request.user, 'organizationID', None)
+        
+        result = db["notifications"].delete_many({
+            "userID": user_id,
+            "organizationID": org_id,
+            "priority": {"$ne": "HIGH"},
+            "type": {"$nin": ["ALERT", "WARNING"]}
+        })
+        
+        return Response({
+            "success": True,
+            "deleted": result.deleted_count
+        })
+    except Exception as e:
+        return Response({"success": False, "error": str(e)}, status=500)
