@@ -234,7 +234,7 @@ function CsvEmployeeUploadCard() {
   };
 
   return (
-    <div className="bg-[#1a1a1a] rounded-lg p-6 border border-gray-700">
+    <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg p-6 border border-slate-600/20">
       {/* Upload Area */}
       {(uploadState === 'idle' || uploadState === 'validating') && !csvData && (
         <div
@@ -243,7 +243,7 @@ function CsvEmployeeUploadCard() {
               ? 'border-blue-400 bg-blue-400/10'
               : uploadState === 'validating'
               ? 'border-yellow-400 bg-yellow-400/10'
-              : 'border-gray-600 hover:border-gray-500'
+              : 'border-slate-600 hover:border-slate-500'
           }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -268,7 +268,7 @@ function CsvEmployeeUploadCard() {
                   </p>
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center px-4 py-2 border border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-[#2a2a2a] hover:bg-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="inline-flex items-center px-4 py-2 border border-slate-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <DocumentTextIcon className="h-4 w-4 mr-2" />
                     Select CSV File
@@ -303,7 +303,7 @@ function CsvEmployeeUploadCard() {
             </button>
           </div>
           
-          <div className="bg-[#2a2a2a] rounded p-4">
+          <div className="bg-slate-800 rounded p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-gray-300 font-medium">
                 Ready to import {csvData.length} employee{csvData.length !== 1 ? 's' : ''}
@@ -380,7 +380,7 @@ function CsvEmployeeUploadCard() {
           
           <button
             onClick={resetUpload}
-            className="w-full px-4 py-2 border border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-[#2a2a2a] hover:bg-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-slate-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             Import More Employees
           </button>
@@ -408,7 +408,7 @@ function CsvEmployeeUploadCard() {
           
           <button
             onClick={resetUpload}
-            className="w-full px-4 py-2 border border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-[#2a2a2a] hover:bg-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-slate-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             Try Again
           </button>
@@ -429,7 +429,7 @@ function CsvEmployeeUploadCard() {
           
           <button
             onClick={resetUpload}
-            className="w-full px-4 py-2 border border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-[#2a2a2a] hover:bg-[#3a3a3a] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-slate-600 rounded-md shadow-sm text-sm font-medium text-gray-300 bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             Try Again
           </button>
