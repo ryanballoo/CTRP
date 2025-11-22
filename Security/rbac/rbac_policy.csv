@@ -17,6 +17,25 @@ p, SECURITYADMIN, api/ml/risk/comprehensive, access
 p, SECURITYADMIN, api/ml/risk/simulation-impact, access
 p, SECURITYADMIN, api/ml/risk/organization-overview, access
 p, SECURITYADMIN, api/ml/risk/dashboard-data, access
+p, SECURITYADMIN, api/analytics, access
+p, SECURITYADMIN, api/analytics/organization-analytics, access
+p, SECURITYADMIN, api/analytics/debug, access
+p, SECURITYADMIN, api/analytics/session/start, access
+p, SECURITYADMIN, api/analytics/session/activity, access
+p, SECURITYADMIN, api/analytics/session/end, access
+p, SECURITYADMIN, api/analytics/session/stats, access
+p, SECURITYADMIN, api/analytics/track-login, access
+p, SECURITYADMIN, api/analytics/track-page-visit, access
+p, SECURITYADMIN, api/analytics/track-session-duration, access
+p, SECURITYADMIN, api/analytics/module-performance, access
+p, SECURITYADMIN, api/analytics/module-performance/self, access
+
+p, EMPLOYEE, api/analytics/session/start, access
+p, EMPLOYEE, api/analytics/session/activity, access
+p, EMPLOYEE, api/analytics/session/end, access
+p, EMPLOYEE, api/analytics/track-login, access
+p, EMPLOYEE, api/analytics/track-page-visit, access
+p, EMPLOYEE, api/analytics/track-session-duration, access
 p, SECURITYADMIN, api/ml/phishing, access
 p, SECURITYADMIN, api/ml/phishing/test-connection, access
 p, SECURITYADMIN, api/ml/phishing/health-check, access
