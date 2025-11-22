@@ -1,7 +1,7 @@
 import api from "./apiService";
 
 // ✅ UPDATED: Now accepts optional OTP parameter
-export const loginAPI = (email, password, otp = null) => {
+export const loginAPI = async (email, password, otp = null) => {
   const payload = { email, password };
   
   // Include OTP if provided
@@ -9,7 +9,18 @@ export const loginAPI = (email, password, otp = null) => {
     payload.otp = otp;
   }
   
-  return api.post("/api/users/login/", payload);
+  const response = await api.post("/api/users/login/", payload);
+  
+  // Track login after successful authentication
+  if (response.data.success) {
+    try {
+      await api.post('/api/analytics/track-login/');
+    } catch (error) {
+      console.warn('Failed to track login:', error);
+    }
+  }
+  
+  return response;
 };
 
 export const getMe = (token) =>
