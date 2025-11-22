@@ -42,6 +42,7 @@ function AdminDashboard() {
 
   const [showSimulationModal, setShowSimulationModal] = useState(false);
   const [showPerformanceModal, setShowPerformanceModal] = useState(false);
+  const [userProgressModalTab, setUserProgressModalTab] = useState('users');
   const [showUserProgressModal, setShowUserProgressModal] = useState(false);
   const [showAlertDetailsModal, setShowAlertDetailsModal] = useState(false);
   const [showRiskAnalysisModal, setShowRiskAnalysisModal] = useState(false);
@@ -80,7 +81,8 @@ function AdminDashboard() {
     }
 
     if (action === 'performance') {
-      setShowPerformanceModal(true);
+      setUserProgressModalTab('departments');
+      setShowUserProgressModal(true);
       return;
     }
 
@@ -140,51 +142,19 @@ function AdminDashboard() {
             loading={loading} 
             onViewDetails={handleRiskDetails}
           />
+          <PhishingManagementWidget />
+        </div>
+
+
+
+        {/* User Analytics Section */}
+        <div className="mb-6">
+          <h3 className="text-xl font-semibold text-white mb-6">User Analytics</h3>
           <UserAnalyticsWidget 
             data={data} 
             loading={loading} 
             onViewDetails={handleAnalyticsDetails}
           />
-        </div>
-
-        {/* Second Row: Additional Widgets */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          <PhishingManagementWidget />
-        </div>
-
-        {/* Highlighted Metrics Section */}
-        <div className="mb-6">
-          <h3 className="text-xl font-semibold text-white mb-6">Highlighted Metrics</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            <EnhancedMetricsCard
-              title="Active Users"
-              description="Number of users currently engaged in training modules."
-              value={data?.metrics?.activeUsers || 0}
-              icon={UsersIcon}
-              color="blue"
-              onClick={() => setShowUserAnalyticsModal(true)}
-            />
-
-            <EnhancedMetricsCard
-              title="Recent Alerts"
-              description="Count of new alerts generated in the last 24 hours."
-              value={data?.metrics?.recentAlerts || 0}
-              icon={ExclamationTriangleIcon}
-              color="red"
-              onClick={() => setShowAlertDetailsModal(true)}
-            />
-
-            <EnhancedMetricsCard
-              title="Overall Risk"
-              description="Current overall risk level based on user activities and alerts."
-              value={data?.metrics?.overallRisk || 0}
-              icon={ShieldExclamationIcon}
-              color="blue"
-              onClick={() => setShowRiskAnalysisModal(true)}
-            />
-
-          </div>
         </div>
 
         {/* Threat Simulation Section */}
@@ -237,8 +207,12 @@ function AdminDashboard() {
 
       <UserProgressModal
         isOpen={showUserProgressModal}
-        onClose={() => setShowUserProgressModal(false)}
+        onClose={() => {
+          setShowUserProgressModal(false);
+          setUserProgressModalTab('users');
+        }}
         data={data}
+        initialTab={userProgressModalTab}
       />
 
       <AlertDetailsModal
