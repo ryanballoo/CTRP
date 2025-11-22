@@ -12,22 +12,22 @@ const EnhancedActionCard = ({
 
   const colorClasses = {
     blue: {
-      bg: 'bg-blue-600',
-      hoverBg: 'hover:bg-blue-700',
+      bg: 'bg-gradient-to-r from-slate-900 to-blue-950',
+      hoverBg: 'hover:from-slate-800 hover:to-blue-900',
       button: 'bg-blue-700 hover:bg-blue-800',
-      text: 'text-blue-100'
+      text: 'text-gray-300'
     },
     green: {
-      bg: 'bg-green-600',
-      hoverBg: 'hover:bg-green-700', 
+      bg: 'bg-gradient-to-r from-slate-900 to-green-950',
+      hoverBg: 'hover:from-slate-800 hover:to-green-900', 
       button: 'bg-green-700 hover:bg-green-800',
-      text: 'text-green-100'
+      text: 'text-gray-300'
     },
     purple: {
-      bg: 'bg-purple-600',
-      hoverBg: 'hover:bg-purple-700',
+      bg: 'bg-gradient-to-r from-slate-900 to-purple-950',
+      hoverBg: 'hover:from-slate-800 hover:to-purple-900',
       button: 'bg-purple-700 hover:bg-purple-800', 
-      text: 'text-purple-100'
+      text: 'text-gray-300'
     }
   };
 
@@ -37,7 +37,7 @@ const EnhancedActionCard = ({
     <div 
       className={`
         ${colors.bg} ${colors.hoverBg} 
-        p-6 rounded-lg relative overflow-hidden
+        p-6 rounded-lg relative overflow-hidden border border-slate-600/20
         transform transition-all duration-300 ease-in-out
         ${isHovered ? 'scale-105 shadow-2xl' : 'shadow-lg'}
       `}
