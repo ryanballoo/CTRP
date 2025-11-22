@@ -32,6 +32,28 @@ const notificationService = {
       console.error('Error marking all notifications as read:', error);
       throw error;
     }
+  },
+
+  // Delete specific notification
+  deleteNotification: async (notificationId) => {
+    try {
+      const response = await apiService.delete(`/api/notifications/delete/${notificationId}/`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting notification:', error);
+      throw error;
+    }
+  },
+
+  // Delete all notifications
+  deleteAllNotifications: async () => {
+    try {
+      const response = await apiService.delete('/api/notifications/delete-all/');
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting all notifications:', error);
+      throw error;
+    }
   }
 };
 
