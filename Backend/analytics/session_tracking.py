@@ -123,10 +123,11 @@ def end_session(request):
         current_analytics = db["user_analytics"].find_one({"userID": user_id})
         if current_analytics:
             total_duration = current_analytics.get("total_session_duration", 0) + duration_minutes
-            total_sessions = current_analytics.get("total_sessions", 1)
+            total_sessions = current_analytics.get("total_sessions", 0) + 1
             avg_duration = total_duration / total_sessions
         else:
             total_duration = duration_minutes
+            total_sessions = 1
             avg_duration = duration_minutes
         
         db["user_analytics"].update_one(
@@ -135,6 +136,8 @@ def end_session(request):
                 "$set": {
                     "total_session_duration": total_duration,
                     "avg_session_duration": avg_duration,
+                    "total_sessions": total_sessions,
+                    "organizationID": session["organizationID"],
                     "last_updated": datetime.utcnow()
                 }
             },
