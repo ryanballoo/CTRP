@@ -7,7 +7,7 @@ function AdminHeader() {
   const location = useLocation();
 
   return (
-    <header className="bg-black h-16 px-6 flex items-center justify-between">
+    <header className="bg-gradient-to-r from-slate-900 to-slate-800 h-16 px-6 flex items-center justify-between border-b border-slate-600/20">
       {/* Logo and Title */}
       <div className="flex items-center space-x-3">
         <img src={logo} alt="CyberNest Logo" className="h-8 w-8" />
