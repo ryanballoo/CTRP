@@ -109,31 +109,37 @@ def update_page_visit(user_id, organization_id, page_path):
         return False
 
 def update_session_duration(user_id, organization_id, session_duration_minutes):
-    """Update session duration tracking"""
+    """Update session duration tracking automatically"""
     try:
-        # Get current analytics to calculate running average
-        current = db[collectionName].find_one({"userID": user_id})
-        
-        if current:
-            total_duration = current.get("total_session_duration", 0) + session_duration_minutes
-            session_count = current.get("total_sessions", 1)
-            avg_duration = total_duration / session_count if session_count > 0 else session_duration_minutes
-        else:
-            total_duration = session_duration_minutes
-            avg_duration = session_duration_minutes
-        
+        # Skip tracking for security admins
+        if _is_security_admin(user_id):
+            return True
+            
+        # Use atomic operations to update session duration
         result = db[collectionName].update_one(
             {"userID": user_id},
             {
+                "$inc": {"total_session_duration": session_duration_minutes},
                 "$set": {
                     "organizationID": organization_id,
-                    "total_session_duration": total_duration,
-                    "avg_session_duration": avg_duration,
                     "last_updated": datetime.utcnow()
                 }
             },
             upsert=True
         )
+        
+        # Recalculate average after update
+        updated_doc = db[collectionName].find_one({"userID": user_id})
+        if updated_doc:
+            total_duration = updated_doc.get("total_session_duration", 0)
+            session_count = updated_doc.get("total_sessions", 1)
+            avg_duration = total_duration / session_count if session_count > 0 else total_duration
+            
+            db[collectionName].update_one(
+                {"userID": user_id},
+                {"$set": {"avg_session_duration": avg_duration}}
+            )
+        
         return True
     except Exception as e:
         logger.error(f"Error updating session duration for user {user_id}: {e}")
@@ -229,20 +235,78 @@ def update_quiz_metrics(user_id, organization_id):
         logger.error(f"Error updating quiz metrics for user {user_id}: {e}")
         return False
 
-def track_detailed_session(user_id, organization_id, session_data):
-    """Track detailed session information"""
+def finalize_session_on_logout(user_id, organization_id):
+    """Finalize session data and sync all user analytics on logout"""
     try:
-        session_record = {
-            "session_id": session_data.get("session_id"),
-            "start_time": session_data.get("start_time", datetime.utcnow()),
-            "end_time": session_data.get("end_time"),
-            "duration_minutes": session_data.get("duration_minutes", 0),
-            "pages_visited": session_data.get("pages_visited", []),
-            "actions_taken": session_data.get("actions_taken", []),
-            "device_info": session_data.get("device_info", {}),
-            "ip_address": session_data.get("ip_address"),
-            "user_agent": session_data.get("user_agent")
+        # Skip tracking for security admins
+        if _is_security_admin(user_id):
+            return True
+            
+        # Get user data from users collection
+        from database.models.users.users import get_user_by_userID
+        user_data = get_user_by_userID(user_id)
+        if not user_data:
+            return False
+            
+        # Get active session from session tracking
+        active_session = db["active_sessions"].find_one({"userID": user_id, "status": "active"})
+        session_duration = 0
+        if active_session:
+            end_time = datetime.utcnow()
+            start_time = active_session["start_time"]
+            session_duration = (end_time - start_time).total_seconds() / 60
+            
+            # Mark session as completed
+            db["active_sessions"].update_one(
+                {"userID": user_id, "status": "active"},
+                {"$set": {"status": "completed", "end_time": end_time}}
+            )
+        
+        # Sync all analytics from user document to user_analytics collection
+        analytics_update = {
+            "userID": user_id,
+            "organizationID": organization_id,
+            "avg_response_time": user_data.get("avg_response_time", 0),
+            "click_through_rate": user_data.get("click_through_rate", 0),
+            "days_since_training": user_data.get("days_since_training", 0),
+            "failed_simulations": user_data.get("failed_simulations", 0),
+            "feedback_participation_rate": user_data.get("feedback_participation_rate", 0),
+            "login_consistency": user_data.get("login_consistency", 0),
+            "missed_trainings": user_data.get("missed_trainings", 0),
+            "no_of_failed_quizzes": user_data.get("no_of_failed_quizzes", 0),
+            "no_of_quizzes_passed": user_data.get("no_of_quizzes_passed", 0),
+            "total_sessions": user_data.get("total_sessions", 0),
+            "total_simulations": user_data.get("total_simulations", 0),
+            "avg_sessions_per_week": user_data.get("avg_sessions_per_week", 0),
+            "last_logout": datetime.utcnow(),
+            "last_updated": datetime.utcnow()
         }
+        
+        # Add session duration if there was an active session
+        if session_duration > 0:
+            current_analytics = db[collectionName].find_one({"userID": user_id})
+            if current_analytics:
+                total_duration = current_analytics.get("total_session_duration", 0) + session_duration
+                session_count = analytics_update["total_sessions"]
+                avg_duration = total_duration / session_count if session_count > 0 else total_duration
+            else:
+                total_duration = session_duration
+                avg_duration = session_duration
+                
+            analytics_update["total_session_duration"] = total_duration
+            analytics_update["avg_session_duration"] = avg_duration
+        
+        # Update user_analytics collection with all data
+        db[collectionName].update_one(
+            {"userID": user_id},
+            {"$set": analytics_update},
+            upsert=True
+        )
+        
+        return True
+    except Exception as e:
+        logger.error(f"Error finalizing session on logout for user {user_id}: {e}")
+        return False
         
         result = db[collectionName].update_one(
             {"userID": user_id},
