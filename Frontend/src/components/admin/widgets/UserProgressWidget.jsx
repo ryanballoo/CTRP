@@ -50,7 +50,7 @@ const UserProgressWidget = ({ data, loading, onViewDetails }) => {
 
   return (
     <div 
-      className="bg-gray-700 p-6 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors duration-200 group"
+      className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg cursor-pointer hover:from-slate-800 hover:to-slate-900 transition-all duration-200 group border border-slate-600/20"
       onClick={() => onViewDetails && onViewDetails(data)}
     >
       <div className="flex items-center justify-between mb-4">
