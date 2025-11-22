@@ -10,11 +10,19 @@ import {
 } from '@heroicons/react/24/outline';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
+import { analyticsService } from '../../../services/analyticsService';
 import { getModules } from '../../../services/trainingModules';
 import trainingService from '../../../services/trainingService';
 
-const UserProgressModal = ({ isOpen, onClose, data }) => {
-  const [activeTab, setActiveTab] = useState('overview');
+const UserProgressModal = ({ isOpen, onClose, data, initialTab = 'users' }) => {
+  const [activeTab, setActiveTab] = useState(initialTab);
+  
+  // Update active tab when initialTab changes
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [sortBy, setSortBy] = useState('progress');
   const [sortOrder, setSortOrder] = useState('desc');
   const [filterDepartment, setFilterDepartment] = useState('all');
@@ -31,6 +39,8 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   useEffect(() => {
     if (isOpen) {
       fetchRiskData();
+      fetchAnalyticsData();
+      fetchModulePerformance();
     }
   }, [isOpen]);
 
@@ -47,26 +57,126 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     }
   };
 
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [modulePerformance, setModulePerformance] = useState(null);
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
+  const [modulePerformanceError, setModulePerformanceError] = useState(null);
+  const fetchModulePerformance = async () => {
+    try {
+      const resp = await analyticsService.getModulePerformance();
+      setModulePerformance(resp);
+      if (resp && resp.modules && resp.modules.length > 0) {
+        setSelectedModuleId(resp.modules[0].moduleId);
+      }
+      setModulePerformanceError(null);
+    } catch (err) {
+      console.warn('Failed to fetch module performance (admin-only):', err);
+      setModulePerformance(null);
+      // If forbidden, try to fetch self-scoped data and show that instead
+      if (err && err.response && err.response.status === 403) {
+        try {
+          const selfResp = await analyticsService.getMyModulePerformance();
+          // Mark this data as self-view so UI can show a note
+          setModulePerformance({ ...selfResp, selfView: true });
+          if (selfResp && selfResp.modules && selfResp.modules.length > 0) {
+            setSelectedModuleId(selfResp.modules[0].moduleId);
+          }
+          setModulePerformanceError('Showing your personal module performance (limited) — request requires SECURITYADMIN for org-wide data.');
+        } catch (selfErr) {
+          console.warn('Failed to fetch self module performance:', selfErr);
+          setModulePerformanceError('Insufficient permissions — module data requires SECURITYADMIN role.');
+        }
+      } else {
+        setModulePerformanceError('Failed to load module performance data. See console for details.');
+      }
+    }
+  };
+  const fetchAnalyticsData = async () => {
+    try {
+      const resp = await analyticsService.getOrganizationAnalytics();
+      setAnalyticsData(resp);
+    } catch (err) {
+      // non-fatal: analytics may require SECURITYADMIN role
+      console.warn('Failed to fetch organization analytics for UserProgressModal:', err);
+      setAnalyticsData(null);
+    }
+  };
+
+  // Calculate progress from quiz data
+  const calculateProgressFromQuizzes = (userID) => {
+    if (!modulePerformance?.modules) return { progress: 'N/A', completedModules: '0/6' };
+    
+    const totalModules = modulePerformance.modules.length || 6;
+    let totalScore = 0;
+    let completedCount = 0;
+    
+    modulePerformance.modules.forEach(module => {
+      const userResult = module.results?.find(r => r.userID === userID);
+      if (userResult?.latestQuiz?.percentage) {
+        totalScore += userResult.latestQuiz.percentage;
+        completedCount++;
+      }
+    });
+    
+    const avgProgress = completedCount > 0 ? Math.round(totalScore / totalModules) : 0;
+    return {
+      progress: `${avgProgress}%`,
+      completedModules: `${completedCount}/${totalModules}`
+    };
+  };
+
   // Use real API data where available, N/A for unavailable data - EXCLUDE SECURITY ADMIN
   const detailedUserData = useMemo(() => {
     if (riskData?.organization_risk_overview?.length) {
+      // Build analytics lookup by userID if available
+      const analyticsMap = (analyticsData && analyticsData.user_activities)
+        ? analyticsData.user_activities.reduce((m, u) => { m[u.userID] = u; return m; }, {})
+        : {};
+
       return riskData.organization_risk_overview
         .filter(emp => emp.role === 'EMPLOYEE' || (!emp.role && emp.userID !== 'admin'))
-        .map((emp, index) => ({
-          id: index + 1,
-          name: emp.name || emp.userID || `User ${index + 1}`,
-          department: emp.department || 'N/A',
-          progress: 'N/A', // No progress API available
-          completedModules: 'N/A', // No module completion API available
-          totalModules: 'N/A', // No total modules API available
-          lastActivity: emp.last_assessment || 'N/A',
-          riskScore: emp.current_risk_score || 0
-        }));
+        .map((emp, index) => {
+          const analytics = analyticsMap[emp.userID] || {};
+
+          // Prefer the most recent quiz result date from analytics (`last_quiz_date`),
+          // fall back to existing risk `last_assessment` field or 'N/A'.
+          let lastActivityRaw = analytics.last_quiz_date || emp.last_assessment || null;
+          let lastActivity = 'N/A';
+
+          if (lastActivityRaw) {
+            try {
+              // Normalize to a readable date string if possible
+              const d = new Date(lastActivityRaw);
+              if (!isNaN(d.getTime())) {
+                lastActivity = d.toLocaleDateString();
+              } else {
+                lastActivity = String(lastActivityRaw);
+              }
+            } catch (e) {
+              lastActivity = String(lastActivityRaw);
+            }
+          }
+
+          // Calculate progress from quiz data
+          const { progress, completedModules } = calculateProgressFromQuizzes(emp.userID);
+
+          return {
+            id: index + 1,
+            userID: emp.userID,
+            name: emp.name || emp.userID || `User ${index + 1}`,
+            department: emp.department || 'N/A',
+            progress,
+            completedModules,
+            totalModules: 6,
+            lastActivity,
+            riskScore: emp.current_risk_score || 0
+          };
+        });
     }
     
     // Return empty array if no data
     return [];
-  }, [riskData]);
+  }, [riskData, modulePerformance]);
 
   // Department summary data
   const departmentSummary = useMemo(() => {
@@ -76,14 +186,17 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         summary[user.department] = { totalUsers: 0, totalProgress: 0, avgRiskScore: 0, totalRiskScore: 0 };
       }
       summary[user.department].totalUsers++;
-      summary[user.department].totalProgress += user.progress;
+      
+      // Extract numeric progress value
+      const progressNum = parseInt(user.progress.replace('%', '')) || 0;
+      summary[user.department].totalProgress += progressNum;
       summary[user.department].totalRiskScore += user.riskScore;
     });
 
     return Object.entries(summary).map(([dept, stats]) => ({
       department: dept,
       users: stats.totalUsers,
-      avgProgress: 'N/A',
+      avgProgress: `${Math.round(stats.totalProgress / stats.totalUsers)}%`,
       avgRiskScore: (stats.totalRiskScore / stats.totalUsers).toFixed(1)
     }));
   }, [detailedUserData]);
@@ -165,8 +278,8 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const departments = ['all', ...new Set(detailedUserData.map(user => user.department))];
 
   const tabs = [
-    { id: 'overview', name: 'Overview', icon: ChartBarIcon },
     { id: 'users', name: 'User Details', icon: UserIcon },
+    { id: 'quizzes', name: 'Quizzes Completed', icon: ChartBarIcon },
     { id: 'departments', name: 'Departments', icon: BuildingOfficeIcon },
     { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon },
     { id: 'assign', name: 'Assign Training', icon: AcademicCapIcon }
@@ -176,7 +289,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <UserIcon className="w-5 h-5 text-blue-400" />
             <h4 className="text-sm font-medium text-gray-300">Total Users</h4>
@@ -184,7 +297,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           <p className="text-2xl font-bold text-white mt-2">{detailedUserData.length}</p>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <ChartBarIcon className="w-5 h-5 text-green-400" />
             <h4 className="text-sm font-medium text-gray-300">Avg Progress</h4>
@@ -194,7 +307,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           </p>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <ArrowTrendingDownIcon className="w-5 h-5 text-red-400" />
             <h4 className="text-sm font-medium text-gray-300">Avg Risk Score</h4>
@@ -206,7 +319,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       </div>
 
       {/* Risk Distribution Chart */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <div className="bg-slate-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Risk Distribution</h4>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
@@ -300,10 +413,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-gray-800 rounded-lg overflow-hidden">
+      <div className="bg-slate-800 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-700">
+            <thead className="bg-slate-700">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">User</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Department</th>
@@ -313,9 +426,9 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Last Activity</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700">
+            <tbody className="divide-y divide-slate-600/30">
               {filteredAndSortedUsers.map(user => (
-                <tr key={user.id} className="hover:bg-gray-700">
+                <tr key={user.id} className="hover:bg-slate-700/50">
                   <td className="px-4 py-3">
                     <div>
                       <p className="text-white font-medium">{user.name}</p>
@@ -323,10 +436,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                   </td>
                   <td className="px-4 py-3 text-gray-300">{user.department}</td>
                   <td className="px-4 py-3">
-                    <span className="text-gray-400 text-sm">N/A</span>
+                    <span className="text-gray-300 text-sm">{user.progress}</span>
                   </td>
                   <td className="px-4 py-3 text-gray-300">
-                    N/A
+                    {user.completedModules}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
@@ -343,35 +456,153 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     </div>
   );
 
+  const renderTrainingsTab = () => {
+    const modules = (modulePerformance && modulePerformance.modules) || getModules().map(m => ({ moduleId: m.id, moduleTitle: m.title, results: [] }));
+
+    if (modulePerformanceError) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-yellow-300">{modulePerformanceError}</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    if (!modules || modules.length === 0) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-gray-300">No training module data available.</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {modules.map(mod => {
+            const completedCount = (mod.results || []).filter(r => r.completed).length;
+            return (
+              <div key={mod.moduleId} className="bg-slate-800 rounded-lg p-4">
+                <h4 className="text-white font-medium">{mod.moduleTitle}</h4>
+                <p className="text-gray-300 text-sm mt-2">Completed by <strong className="text-white">{completedCount}</strong> users</p>
+                <p className="text-gray-400 text-xs mt-1">Module ID: {mod.moduleId}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const renderQuizzesTab = () => {
+    const modules = (modulePerformance && modulePerformance.modules) || [];
+    const selectedModule = modules.find(m => m.moduleId === selectedModuleId) || modules[0] || null;
+    if (modulePerformanceError) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-yellow-300">{modulePerformanceError}</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    if (!modules || modules.length === 0) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-gray-300">No module performance data available.</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    const selectedResults = (selectedModule && selectedModule.results) || [];
+
+    return (
+      <div className="space-y-4">
+        <div className="flex space-x-4">
+          <div className="w-1/4 bg-slate-800 rounded-lg p-4">
+            <h5 className="text-white font-medium mb-3">Modules</h5>
+            <div className="space-y-2">
+              {(modules.length ? modules : getModules().map(m => ({ moduleId: m.id, moduleTitle: m.title }))).map(mod => (
+                <button
+                  key={mod.moduleId}
+                  onClick={() => setSelectedModuleId(mod.moduleId)}
+                  className={`w-full text-left px-3 py-2 rounded ${selectedModuleId === mod.moduleId ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'}`}
+                >
+                  {mod.moduleTitle}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 bg-slate-800 rounded-lg p-4">
+            <h5 className="text-white font-medium mb-4">{selectedModule ? selectedModule.moduleTitle : 'Module'}</h5>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-700">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">User</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Department</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Latest Score</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Passed</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Date</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Training Completed</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-600/30">
+                  {selectedResults.map((r) => (
+                    <tr key={r.userID} className="hover:bg-slate-700/50">
+                      <td className="px-4 py-3"><p className="text-white font-medium">{r.userName}</p></td>
+                      <td className="px-4 py-3 text-gray-300">{r.department}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? `${r.latestQuiz.percentage}%` : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? (r.latestQuiz.passed ? 'Yes' : 'No') : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300 text-sm">{r.latestQuiz ? new Date(r.latestQuiz.submittedAt).toLocaleDateString() : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? 'Yes' : (r.completed ? (r.firstAttemptPassed ? 'Yes (first passed)' : 'Yes (first failed)') : 'No')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderDepartmentsTab = () => (
     <div className="space-y-6">
       {/* Department Summary Chart */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <div className="bg-slate-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Department Progress Comparison</h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={departmentSummary}>
+            <BarChart data={departmentSummary.map(dept => ({
+              ...dept,
+              avgProgressNum: parseInt(dept.avgProgress.replace('%', '')) || 0
+            }))}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="department" stroke="#9CA3AF" />
               <YAxis stroke="#9CA3AF" />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                 labelStyle={{ color: '#F3F4F6' }}
+                formatter={(value) => [`${value}%`, 'Avg Progress']}
               />
-              <Bar dataKey="avgProgress" fill="#3B82F6" />
+              <Bar dataKey="avgProgressNum" fill="#3B82F6" />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Department Summary Table */}
-      <div className="bg-gray-800 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-700">
+      <div className="bg-slate-800 rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-600/30">
           <h4 className="text-lg font-semibold text-white">Department Summary</h4>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-700">
+            <thead className="bg-slate-700">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Department</th>
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Users</th>
@@ -379,13 +610,13 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Avg Risk Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700">
+            <tbody className="divide-y divide-slate-600/30">
               {departmentSummary.map(dept => (
-                <tr key={dept.department} className="hover:bg-gray-700">
+                <tr key={dept.department} className="hover:bg-slate-700/50">
                   <td className="px-6 py-4 text-white font-medium">{dept.department}</td>
                   <td className="px-6 py-4 text-gray-300">{dept.users}</td>
                   <td className="px-6 py-4">
-                    <span className="text-gray-400 text-sm">N/A</span>
+                    <span className="text-gray-300 text-sm">{dept.avgProgress}</span>
                   </td>
                   <td className="px-6 py-4">
                     <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
@@ -490,7 +721,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-          <div className="bg-gray-700 rounded-lg p-4">
+          <div className="bg-slate-700 rounded-lg p-4">
             <h5 className="text-gray-300 text-sm font-medium mb-2">Total Modules Completed</h5>
             <div className="flex items-center space-x-2">
               <span className="text-2xl font-bold text-blue-400">
@@ -500,7 +731,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
             </div>
           </div>
           
-          <div className="bg-gray-700 rounded-lg p-4">
+          <div className="bg-slate-700 rounded-lg p-4">
             <h5 className="text-gray-300 text-sm font-medium mb-2">Average Completion Rate</h5>
             <div className="flex items-center space-x-2">
               <span className="text-2xl font-bold text-green-400">
@@ -510,7 +741,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
             </div>
           </div>
           
-          <div className="bg-gray-700 rounded-lg p-4">
+          <div className="bg-slate-700 rounded-lg p-4">
             <h5 className="text-gray-300 text-sm font-medium mb-2">Trend Direction</h5>
             <div className="flex items-center space-x-2">
               <span className="text-2xl font-bold text-yellow-400">📈</span>
@@ -763,8 +994,9 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
         {/* Tab Content */}
         <div className="min-h-96">
-          {activeTab === 'overview' && renderOverviewTab()}
           {activeTab === 'users' && renderUsersTab()}
+
+          {activeTab === 'quizzes' && renderQuizzesTab()}
           {activeTab === 'departments' && renderDepartmentsTab()}
           {activeTab === 'trends' && renderTrendsTab()}
           {activeTab === 'assign' && renderAssignTab()}
