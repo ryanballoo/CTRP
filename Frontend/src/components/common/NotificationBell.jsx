@@ -50,6 +50,27 @@ const NotificationBell = () => {
     }
   };
 
+  const handleDeleteNotification = async (notificationId) => {
+    try {
+      await notificationService.deleteNotification(notificationId);
+      fetchNotifications(); // Refresh notifications
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    try {
+      setLoading(true);
+      await notificationService.deleteAllNotifications();
+      fetchNotifications(); // Refresh notifications
+    } catch (error) {
+      console.error('Failed to delete all notifications:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getPriorityColor = (priority, type) => {
     if (type === 'TRAINING') {
       return 'text-blue-400 bg-blue-900';
@@ -96,15 +117,26 @@ const NotificationBell = () => {
           <div className="p-4 border-b border-gray-700">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
-              {unreadCount > 0 && (
-                <button
-                  onClick={handleMarkAllAsRead}
-                  disabled={loading}
-                  className="text-sm text-blue-400 hover:text-blue-300 disabled:opacity-50"
-                >
-                  {loading ? 'Marking...' : 'Mark all read'}
-                </button>
-              )}
+              <div className="flex space-x-2">
+                {unreadCount > 0 && (
+                  <button
+                    onClick={handleMarkAllAsRead}
+                    disabled={loading}
+                    className="text-sm text-blue-400 hover:text-blue-300 disabled:opacity-50"
+                  >
+                    {loading ? 'Marking...' : 'Mark all read'}
+                  </button>
+                )}
+                {notifications.length > 0 && (
+                  <button
+                    onClick={handleDeleteAll}
+                    disabled={loading}
+                    className="text-sm text-red-400 hover:text-red-300 disabled:opacity-50"
+                  >
+                    {loading ? 'Deleting...' : 'Clear all'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -160,6 +192,18 @@ const NotificationBell = () => {
                           className="text-xs text-blue-400 hover:text-blue-300 px-2 py-1 rounded"
                         >
                           Mark read
+                        </button>
+                      )}
+                      {notification.priority !== 'HIGH' && !['ALERT', 'WARNING'].includes(notification.type) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteNotification(notification.notificationID);
+                          }}
+                          className="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded"
+                          title="Delete notification"
+                        >
+                          ✕
                         </button>
                       )}
                       {!notification.read && (
