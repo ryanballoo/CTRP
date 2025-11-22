@@ -26,8 +26,8 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 	};
 
 	return (
-		<div className="flex flex-col items-center justify-center min-h-[70vh] p-6 bg-gray-50 rounded-lg shadow-md">
-		  <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
+		<div className="flex flex-col items-center justify-center min-h-[70vh] p-6 bg-[#1a1a1a] rounded-lg shadow-md">
+		  <h2 className="text-xl font-semibold text-white mb-6 text-center">
 		  {question}
 		  </h2>
 
@@ -37,7 +37,7 @@ const FillBlankSlide = ({ question, correctAnswer, onSubmit }) => {
 			placeholder="Type your answer..."
 			value={userAnswer}
 			onChange={(e) => setUserAnswer(e.target.value)}
-			className="border border-gray-300 rounded-md px-4 py-2 focus: outline-none focus:ring-2 focus:ring-blue-400 w-64 text-center"
+			className="border border-gray-600 bg-gray-800 text-white rounded-md px-4 py-2 focus: outline-none focus:ring-2 focus:ring-blue-400 w-64 text-center placeholder-gray-400"
 		    />
 		    <button
 		    type="submit"
