@@ -27,9 +27,16 @@ class RoleBasedAccessMiddleware:
             "/api/users/register/",
             "/api/users/admin-signup/",
             "/api/users/admin-signup/",
+            "/api/users/mfa/qr-code/",       
+            "/api/users/mfa/verify-setup/",   
+              "/api/users/mfa/reset/",
             "/health/",
         ]
 
+        # Check for VPS notification endpoint (uses X-Auth-Token, not JWT)
+        if request.path.startswith("/api/simulations/vps/") and request.path.endswith("/mark-sent/"):
+            return self.get_response(request)
+            
         if request.path in open_paths or request.path.startswith("/auth") or request.path.startswith("/admin/"):
             return self.get_response(request)
 
@@ -78,6 +85,21 @@ class RoleBasedAccessMiddleware:
             if not allowed and obj.startswith("api/simulations/"):
                 allowed = enforcer.enforce(user_role, "api/simulations", act) or enforcer.enforce(user_role.lower(), "api/simulations", act)
                 print(f"🔐 RBAC Fallback: Using parent permission 'api/simulations' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/notifications/, try parent permission
+            if not allowed and obj.startswith("api/notifications/"):
+                allowed = enforcer.enforce(user_role, "api/notifications", act) or enforcer.enforce(user_role.lower(), "api/notifications", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/notifications' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/quiz/, try parent permission
+            if not allowed and obj.startswith("api/quiz/"):
+                allowed = enforcer.enforce(user_role, "api/quiz", act) or enforcer.enforce(user_role.lower(), "api/quiz", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/quiz' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/training/, try parent permission
+            if not allowed and obj.startswith("api/training/"):
+                allowed = enforcer.enforce(user_role, "api/training", act) or enforcer.enforce(user_role.lower(), "api/training", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/training' ---> {allowed}")
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)

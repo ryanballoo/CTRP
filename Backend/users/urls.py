@@ -20,4 +20,5 @@ urlpatterns = [
     path("departments/", views.get_departments, name="get_departments"),
     path("departments/<str:department_name>/users/", views.get_department_users, name="get_department_users"),
     path("organization/info/", views.get_organization_info, name="get_organization_info"),
+    path("organization/risk-score/", views.get_organization_risk_score, name="get_organization_risk_score"),
 ]
