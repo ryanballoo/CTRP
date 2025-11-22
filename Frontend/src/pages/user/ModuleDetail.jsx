@@ -292,10 +292,10 @@ const ModuleDetail = () => {
           }}
         >
           <div>
-            <h4 className="font-semibold text-lg">{idx + 1}. {lesson.title}</h4>
+            <h4 className="font-semibold text-lg text-white">{idx + 1}. {lesson.title}</h4>
             <p className="text-sm text-gray-400">{lesson.duration} minutes</p>
           </div>
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium text-white">
             {isCompleted ? 'Completed' : isActive ? 'Reading...' : 'Click to read'}
           </span>
         </div>
@@ -306,7 +306,8 @@ const ModuleDetail = () => {
               <RichTextLesson
                 lesson={lesson}
                 onNext={navigateToNextLesson}
-                showButton={idx < module.lessons.length - 1}
+                showButton={true}
+                isLastLesson={idx === module.lessons.length - 1}
               />
             </div>
           </div>
