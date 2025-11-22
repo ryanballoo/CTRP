@@ -27,6 +27,9 @@ class SessionTracker {
       window.addEventListener('beforeunload', this.endSession.bind(this));
       
       console.log('Session tracking started:', this.sessionId);
+      
+      // Track initial page visit
+      await this.trackPageVisit(window.location.pathname);
     } catch (error) {
       console.error('Failed to start session tracking:', error);
     }
@@ -37,8 +40,21 @@ class SessionTracker {
       if (!this.isTracking) return;
       
       await apiService.post('/api/analytics/session/activity/');
+      
+      // Also track page visit
+      await this.trackPageVisit(window.location.pathname);
     } catch (error) {
       console.error('Failed to update activity:', error);
+    }
+  }
+
+  async trackPageVisit(pagePath) {
+    try {
+      await apiService.post('/api/analytics/track-page-visit/', {
+        page_path: pagePath
+      });
+    } catch (error) {
+      console.error('Failed to track page visit:', error);
     }
   }
 
