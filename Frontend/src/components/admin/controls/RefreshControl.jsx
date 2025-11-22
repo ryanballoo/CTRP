@@ -37,7 +37,7 @@ const RefreshControl = ({
   ];
 
   return (
-    <div className="flex items-center space-x-4 bg-gray-800 px-4 py-2 rounded-lg">
+    <div className="flex items-center space-x-4 bg-slate-800 px-4 py-2 rounded-lg border border-slate-600/20">
       
       {/* Manual Refresh Button */}
       <button
@@ -47,7 +47,7 @@ const RefreshControl = ({
           flex items-center space-x-2 px-3 py-1.5 rounded-md text-sm font-medium
           transition-all duration-200
           ${loading 
-            ? 'bg-gray-700 text-gray-400 cursor-not-allowed' 
+            ? 'bg-slate-700 text-gray-400 cursor-not-allowed' 
             : 'bg-blue-600 hover:bg-blue-700 text-white hover:scale-105'
           }
         `}
@@ -72,7 +72,7 @@ const RefreshControl = ({
           onClick={onToggleAutoRefresh}
           className={`
             relative inline-flex h-5 w-9 items-center rounded-full transition-colors
-            ${autoRefresh ? 'bg-blue-600' : 'bg-gray-600'}
+            ${autoRefresh ? 'bg-blue-600' : 'bg-slate-600'}
           `}
           title={`${autoRefresh ? 'Disable' : 'Enable'} auto-refresh`}
         >
@@ -92,7 +92,7 @@ const RefreshControl = ({
           <select
             value={refreshInterval}
             onChange={(e) => onIntervalChange(parseInt(e.target.value))}
-            className="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="bg-slate-700 border border-slate-600 rounded px-2 py-1 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
             title="Set refresh interval"
           >
             {intervalOptions.map(option => (
