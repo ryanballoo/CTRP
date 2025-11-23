@@ -28,7 +28,7 @@ def launch_simulation(request, simulation_id):
     """Launch an approved simulation"""
     try:
         # Validate user role
-        if not hasattr(request.user, 'role') or request.user.role not in ["SECURITYADMIN", "ADMIN"]:
+        if not hasattr(request.user, 'role') or request.user.role != "SECURITYADMIN":
             return Response({
                 "success": False,
                 "error": "Access denied - SECURITYADMIN role required"
@@ -53,21 +53,42 @@ def launch_simulation(request, simulation_id):
         # Parse launch parameters from request
         launch_params = request.data if request.data else {}
         
+        # Get targeting information
+        target_users = launch_params.get('target_users', [])
+        target_departments = launch_params.get('target_departments', [])
+        
+        if not target_users and not target_departments:
+            return Response({
+                'success': False,
+                'message': 'At least one target user or department must be specified'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Validate targeting data
+        organization_id = request.user.organizationID
+        if not organization_id:
+            return Response({
+                'success': False,
+                'message': 'Organization context required for targeting'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         # Create campaign data from simulation
         campaign_data = {
             'simulationID': simulation_id,
             'name': f"Campaign for {generation_data.get('generatedContent', {}).get('subject', 'Untitled')}",
             'status': 'active',
-            'createdBy': request.user.user_id,
+            'createdBy': request.user.user_id or request.user.userID,
+            'organizationID': organization_id,
             'launchedAt': datetime.utcnow().isoformat(),
             'description': launch_params.get('description', f'Campaign launched from simulation {simulation_id}'),
             'launchType': launch_params.get('launchType', 'immediate'),
-            'targetEmployees': [],  # Will be populated by admin in campaign management
+            'targetUsers': target_users,
+            'targetDepartments': target_departments,
             'settings': {
                 'sendTime': launch_params.get('scheduleDateTime', 'immediate'),
                 'trackClicks': True,
                 'trackOpens': True,
-                'trackResponses': True
+                'trackResponses': True,
+                'urgencyLevel': simulation.get('metadata', {}).get('urgency_level', 'medium')
             }
         }
         
@@ -82,8 +103,11 @@ def launch_simulation(request, simulation_id):
         # Update simulation with launch metadata and status
         generation_data['status'] = 'launched'
         update_fields = {
+            'status': 'ACTIVE',  # Set simulation status to ACTIVE when launched
             'launchMetadata': launch_metadata,
-            'generationData': generation_data
+            'generationData': generation_data,
+            'targetUsers': target_users,
+            'targetDepartments': target_departments
         }
         updateSimulation(simulation_id, update_fields)
         

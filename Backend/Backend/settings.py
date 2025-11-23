@@ -2,13 +2,18 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
-load_dotenv(os.path.join(os.path.dirname(__file__), 'Security_Tools', '.env'))
+# Load environment variables from the correct location
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', 'middleware', '.env'))
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
+    ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'utils.jwt_auth.CustomJWTAuthentication',
     ],
     # Don't set global authentication - apply it per view as needed
     # This prevents JWT authentication from interfering with login endpoint
@@ -23,8 +28,8 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TIMEZONE = 'UTC'
 CELERY_ENABLE_UTC = True
 CELERY_TASK_TRACK_STARTED = True
-CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
-CELERY_TASK_SOFT_TIME_LIMIT = 60  # 1 minute
+CELERY_TASK_TIME_LIMIT = 60 * 60  # 60 minutes  
+CELERY_TASK_SOFT_TIME_LIMIT = 10 * 60  # 10 minutes
 
 # Load .env file
 load_dotenv(BASE_DIR / ".env")
@@ -39,8 +44,25 @@ DEBUG = os.getenv("DEBUG", "true").lower() == "true"
 MONGO_URI = os.getenv("MONGO_URI")
 MONGO_DB_NAME = os.getenv("MONGO_DB_NAME")
 
+# Aliases for consistency across codebase
+MONGO_CONNECTION_STRING = MONGO_URI
+MONGO_DATABASE_NAME = MONGO_DB_NAME
+
 # Optional flags
 ENABLE_LOGGING = os.getenv("ENABLE_LOGGING", "false").lower() == "true"
+
+# Phase 6: VPS Email Service Configuration
+VPS_MAILER_URL = os.getenv("VPS_MAILER_URL", "https://security.cybernest-security.online/send-campaign")
+VPS_API_KEY = os.getenv("VPS_API_KEY", "")
+VPS_TIMEOUT = int(os.getenv("VPS_TIMEOUT", "30"))
+VPS_RETRY_ATTEMPTS = int(os.getenv("VPS_RETRY_ATTEMPTS", "3"))
+
+# VPS Notification Security Token
+# TODO: Set SIMULATION_UPDATE_TOKEN in environment variables for production
+SIMULATION_UPDATE_TOKEN = os.getenv("SIMULATION_UPDATE_TOKEN", "cybernest-secure-update-key-2025")
+
+# Backend URL for email tracking (use ngrok URL for external access)
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
 # At the bottom or near other core Django settings
 ROOT_URLCONF = "Backend.urls"
@@ -75,12 +97,18 @@ INSTALLED_APPS = [
 
     # Third-party
     'rest_framework',
+    'rest_framework.authtoken',
     'corsheaders',
     'rest_framework_simplejwt',
 
     # Local apps
     'users',
+    'tracking',
 ]
+
+# Additional database configuration for concurrency
+DATABASE_CONNECTION_POOL_MAX_SIZE = 1  # Limit connection pool for SQLite
+DATABASE_QUERY_TIMEOUT = 60  # Query timeout in seconds
 
 
 MIDDLEWARE = [
@@ -89,14 +117,18 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    
+    # ✅ Move your custom auth BEFORE Django's auth and role middleware
+    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
+    
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-
-    "middleware.auth_middleware.auth_middleware.AuthenticationMiddleware",
     "middleware.role_access.role_access.RoleBasedAccessMiddleware",
     "middleware.log_middleware.log_middleware.LoggingMiddleware",
     "middleware.security_headers.security_headers.SecurityHeadersMiddleware",
     "middleware.risk_trigger.risk_trigger.RiskTriggerMiddleware",
+    "middleware.simulation_trigger.SimulationTriggerMiddleware",
+    "middleware.analytics_middleware.AnalyticsMiddleware",
 
      #argon2 enforcement middleware
      "middleware.argon2_middleware.Argon2EnforceMiddleware",
@@ -121,6 +153,23 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / "db.sqlite3",   # file will be created in project root
+        'OPTIONS': {
+            'timeout': 60,  # Increase timeout to 60 seconds
+            'init_command': """
+                PRAGMA foreign_keys=ON;
+                PRAGMA journal_mode=WAL; 
+                PRAGMA synchronous=NORMAL;
+                PRAGMA cache_size=10000;
+                PRAGMA temp_store=MEMORY;
+                PRAGMA busy_timeout=60000;
+                PRAGMA mmap_size=268435456;
+                PRAGMA wal_autocheckpoint=1000;
+                PRAGMA optimize;
+                PRAGMA threads=4;
+            """,
+        },
+        'CONN_MAX_AGE': 0,  # Don't persist connections to avoid locks
+        'ATOMIC_REQUESTS': False,  # Disable automatic transactions for better concurrency
     }
 }
 
@@ -156,5 +205,14 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = True  # Set to True only for development
+
+# Request timeout settings
+DATA_UPLOAD_MAX_MEMORY_SIZE = None  # Remove upload size limits
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB
+DATA_UPLOAD_MAX_NUMBER_FIELDS = None  # Remove field limit
+
+# Connection and request timeouts
+DEFAULT_TIMEOUT = 300  # 5 minutes for general requests
+LONG_RUNNING_TASK_TIMEOUT = 600  # 10 minutes for ML tasks
 
 

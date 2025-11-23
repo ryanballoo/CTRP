@@ -30,7 +30,7 @@ class EmployeeDeletionSerializer(serializers.Serializer):
     employeeIDs = serializers.ListField(
         child=serializers.CharField(min_length=1, max_length=100),
         min_length=1,
-        max_length=1000,  # Limit to prevent abuse
+        max_length=2000,  # Increased limit to handle larger batches
         help_text="List of employee IDs to delete"
     )
     

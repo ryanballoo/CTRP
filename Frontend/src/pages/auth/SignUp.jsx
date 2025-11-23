@@ -187,7 +187,7 @@ function SignUp() {
             <Step3AdminSetup formData={formData} setFormData={setFormData} />
           )}
           {currentStep === 4 && (
-            <Step4Review formData={formData} onSubmit={handleSubmit} />
+            <Step4Review formData={formData} onSubmit={handleSubmit} setFormData={setFormData} isLoading={isLoading} />
           )}
         </div>
 

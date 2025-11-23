@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import PhishingGenerationModal from '../../components/admin/modals/PhishingGenerationModal';
 import SimulationEditModal from '../../components/admin/modals/SimulationEditModal';
+import SimulationLaunchModal from '../../components/admin/modals/SimulationLaunchModal';
+import DeleteModal from '../../components/DeleteModal';
 import phishingService from '../../services/phishingService';
 import { toast } from 'react-hot-toast';
 import { 
@@ -14,7 +16,8 @@ import {
   SparklesIcon,
   FunnelIcon,
   PencilIcon,
-  PlayIcon
+  PlayIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 
 const PhishingManagement = () => {
@@ -25,6 +28,11 @@ const PhishingManagement = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingSimulation, setEditingSimulation] = useState(null);
   const [editLoading, setEditLoading] = useState(false);
+  const [showLaunchModal, setShowLaunchModal] = useState(false);
+  const [launchingSimulation, setLaunchingSimulation] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingSimulation, setDeletingSimulation] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [filters, setFilters] = useState({
     status: 'all',
     riskLevel: 'all'
@@ -41,7 +49,27 @@ const PhishingManagement = () => {
       if (result.success) {
         // Backend returns: { success: true, phishing_emails: [...], total_count: N }
         const emailsData = result.data.phishing_emails || result.data.results || result.data || [];
-        setPhishingEmails(Array.isArray(emailsData) ? emailsData : []);
+        
+        // Process emails to ensure correct status mapping
+        const processedEmails = (Array.isArray(emailsData) ? emailsData : []).map(email => {
+          // If email already has a status, keep it, otherwise derive from simulation data
+          if (!email.status && email._original) {
+            email.status = getSimulationStatus(email._original);
+          } else if (!email.status) {
+            // Enhanced fallback status determination for emails without _original data
+            // Check for sent status first (most specific)
+            if (email.sentAt || (email.generationData && email.generationData.status === 'sent')) {
+              email.status = 'sent';
+            } else if (email.approved || (email.generationData && email.generationData.approved)) {
+              email.status = 'approved';
+            } else {
+              email.status = 'pending_approval';
+            }
+          }
+          return email;
+        });
+        
+        setPhishingEmails(processedEmails);
       } else {
         console.error('Failed to load phishing emails:', result.error);
         // For demo purposes, use mock data if API fails
@@ -51,9 +79,8 @@ const PhishingManagement = () => {
             subject: 'Urgent: Account Security Update Required',
             status: 'pending_approval',
             created_at: '2025-10-20T19:37:18.688895+00:00',
-            risk_level: 'LOW',
-            industry: 'technology',
-            urgency_level: 'high'
+            urgency_level: 'high',
+            industry: 'technology'
           }
         ]);
       }
@@ -78,18 +105,57 @@ const PhishingManagement = () => {
     }
   };
 
-  const handleLaunchSimulation = async (simulationId) => {
+  const handleLaunchSimulation = (simulationId) => {
+    // Find the simulation data
+    const simulation = phishingEmails.find(email => email.simulation_id === simulationId);
+    setLaunchingSimulation(simulation);
+    setShowLaunchModal(true);
+  };
+
+  const handleLaunchComplete = async (launchData) => {
     try {
       setLoading(true);
+      
+      // Get email content for VPS integration
+      const emailResult = await phishingService.getPhishingEmail(launchingSimulation?.simulation_id);
+      
+      // Use the launch data from the modal
       const launchParams = {
-        simulationId: simulationId,
-        launchType: 'immediate',
-        description: `Campaign for simulation ${simulationId}`
+        simulationId: launchingSimulation?.simulation_id,
+        ...launchData
       };
-      const result = await phishingService.launchSimulation(launchParams);
+      
+      // Pass email content for Phase 6 VPS integration
+      const simulationData = emailResult.success ? emailResult.data : launchingSimulation;
+      
+      const result = await phishingService.launchSimulation(launchParams, simulationData);
       if (result.success) {
-        toast.success('Simulation launched successfully!');
-        loadPhishingEmails(); // Refresh the list
+        // Enhanced success message for VPS campaigns
+        const successMessage = result.vps_campaign_id 
+          ? `✉️ Email sent via VPS! Campaign ID: ${result.vps_campaign_id}. Status will update to "SENT" in a few seconds...`
+          : 'Simulation launched successfully!';
+          
+        toast.success(successMessage, { duration: 5000 });
+        
+        // Log VPS analytics if available
+        if (result.vps_request_id) {
+          console.log('VPS Campaign Analytics:', {
+            campaign_id: result.vps_campaign_id,
+            request_id: result.vps_request_id,
+            recipients_sent: result.recipients_sent,
+            analytics: result.analytics
+          });
+        }
+        
+        loadPhishingEmails(); // Immediate refresh
+        setShowLaunchModal(false);
+        setLaunchingSimulation(null);
+        
+        // Additional refresh after 3 seconds to catch VPS callback status updates
+        setTimeout(() => {
+          loadPhishingEmails();
+          console.log('🔄 Auto-refresh after campaign launch to catch VPS status updates');
+        }, 3000);
       } else {
         toast.error(result.message || 'Failed to launch simulation');
       }
@@ -108,13 +174,25 @@ const PhishingManagement = () => {
       const simulation = result.data.simulation;
       const generatedContent = simulation?.generationData?.generatedContent || {};
       
+      console.log('Simulation data for details view:', simulation);
+      console.log('Generated content:', generatedContent);
+      console.log('Sanitization report:', simulation?.generationData?.sanitizationReport);
+      
+      // Try multiple possible locations for urgency level
+      const urgencyLevel = simulation?.generationData?.sanitizationReport?.urgency_level 
+        || generatedContent?.metadata?.urgency_level
+        || simulation?.urgency_level
+        || 'MEDIUM'; // Default fallback
+      
+      console.log('Extracted urgency level:', urgencyLevel);
+      
       const transformedEmail = {
         simulation_id: simulation?.simulationID || simulationId,
         subject: generatedContent.subject || 'No subject available',
         body: generatedContent.body || 'No content available',
         content: generatedContent.body || 'No content available',
-        status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
-        risk_level: simulation?.generationData?.sanitizationReport?.risk_level || 'UNKNOWN',
+        status: getSimulationStatus(simulation),
+        urgency_level: urgencyLevel,
         industry: generatedContent.metadata?.industry || simulation?.templateType || 'Unknown',
         created_at: simulation?.createdAt || new Date().toISOString(),
         // Include original nested data for debugging
@@ -140,7 +218,7 @@ const PhishingManagement = () => {
           subject: generatedContent.subject || '',
           body: generatedContent.body || '',
           organization_id: simulation?.organizationID || '',
-          status: simulation?.generationData?.approved ? 'approved' : 'pending_approval',
+          status: getSimulationStatus(simulation),
           created_at: simulation?.createdAt || new Date().toISOString(),
           // Include original nested data for reference
           _original: simulation
@@ -175,12 +253,49 @@ const PhishingManagement = () => {
     setEditingSimulation(null);
   };
 
+  const handleDeleteSimulation = (simulationId) => {
+    const simulation = phishingEmails.find(email => email.simulation_id === simulationId);
+    setDeletingSimulation(simulation);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingSimulation) return;
+    
+    setDeleteLoading(true);
+    try {
+      const result = await phishingService.deleteSimulation(deletingSimulation.simulation_id);
+      if (result.success) {
+        toast.success('Simulation deleted successfully');
+        setShowDeleteModal(false);
+        setDeletingSimulation(null);
+        loadPhishingEmails(); // Refresh the list
+      } else {
+        toast.error(result.message || 'Failed to delete simulation');
+      }
+    } catch (error) {
+      console.error('Error deleting simulation:', error);
+      toast.error('Failed to delete simulation');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handleDeleteModalClose = () => {
+    if (!deleteLoading) {
+      setShowDeleteModal(false);
+      setDeletingSimulation(null);
+    }
+  };
+
   const getStatusIcon = (status) => {
     switch (status) {
       case 'pending_approval':
         return <ClockIcon className="w-5 h-5 text-yellow-400" />;
       case 'approved':
-        return <CheckCircleIcon className="w-5 h-5 text-green-400" />;
+        return <CheckCircleIcon className="w-5 h-5 text-blue-400" />;
+      case 'sent':
+        return <EnvelopeIcon className="w-5 h-5 text-green-400" />;
       case 'rejected':
         return <ExclamationTriangleIcon className="w-5 h-5 text-red-400" />;
       default:
@@ -193,12 +308,35 @@ const PhishingManagement = () => {
       case 'pending_approval':
         return 'text-yellow-400 bg-yellow-500 bg-opacity-10 border-yellow-500';
       case 'approved':
+        return 'text-blue-400 bg-blue-500 bg-opacity-10 border-blue-500';
+      case 'sent':
         return 'text-green-400 bg-green-500 bg-opacity-10 border-green-500';
       case 'rejected':
         return 'text-red-400 bg-red-500 bg-opacity-10 border-red-500';
       default:
         return 'text-gray-400 bg-gray-500 bg-opacity-10 border-gray-500';
     }
+  };
+
+  // Helper function to determine simulation status from backend data
+  const getSimulationStatus = (simulation) => {
+    const generationData = simulation?.generationData || {};
+    
+    // Check if simulation has been sent (multiple ways to detect)
+    if (generationData.status === 'sent' || 
+        generationData.sentAt || 
+        simulation?.sentAt ||
+        (generationData.vpsMetadata && generationData.vpsMetadata.status === 'completed')) {
+      return 'sent';
+    }
+    
+    // Check if simulation is approved
+    if (generationData.approved === true || simulation?.approved === true) {
+      return 'approved';
+    }
+    
+    // Default to pending approval
+    return 'pending_approval';
   };
 
   const getRiskLevelColor = (riskLevel) => {
@@ -216,7 +354,7 @@ const PhishingManagement = () => {
 
   const filteredEmails = Array.isArray(phishingEmails) ? phishingEmails.filter(email => {
     const statusMatch = filters.status === 'all' || email.status === filters.status;
-    const riskMatch = filters.riskLevel === 'all' || email.risk_level === filters.riskLevel;
+    const riskMatch = filters.riskLevel === 'all' || email.urgency_level === filters.riskLevel;
     return statusMatch && riskMatch;
   }) : [];
 
@@ -234,13 +372,25 @@ const PhishingManagement = () => {
               Manage LLaMA 3-generated phishing emails for security simulations
             </p>
           </div>
-          <button
-            onClick={() => setShowGenerationModal(true)}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-          >
-            <PlusIcon className="w-4 h-4" />
-            <span>Generate New Email</span>
-          </button>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={loadPhishingEmails}
+              className="flex items-center space-x-2 px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors"
+              title="Refresh to check for status updates"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={() => setShowGenerationModal(true)}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+            >
+              <PlusIcon className="w-4 h-4" />
+              <span>Generate New Email</span>
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -257,6 +407,7 @@ const PhishingManagement = () => {
                 <option value="all">All Statuses</option>
                 <option value="pending_approval">Pending Approval</option>
                 <option value="approved">Approved</option>
+                <option value="sent">Sent</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
@@ -319,9 +470,8 @@ const PhishingManagement = () => {
                       
                       <div className="flex items-center space-x-4 text-sm text-gray-400">
                         <span>ID: {email.simulation_id}</span>
-                        <span>Risk: <span className={getRiskLevelColor(email.risk_level)}>{email.risk_level}</span></span>
+                        <span>Urgency: <span className={getRiskLevelColor(email.urgency_level)}>{email.urgency_level}</span></span>
                         <span>Industry: {email.industry}</span>
-                        <span>Urgency: {email.urgency_level}</span>
                         <span>{new Date(email.created_at).toLocaleDateString()}</span>
                         {email.is_edited && (
                           <span className="flex items-center text-blue-400">
@@ -350,6 +500,15 @@ const PhishingManagement = () => {
                         <PencilIcon className="w-4 h-4" />
                       </button>
                       
+                      <button
+                        onClick={() => handleDeleteSimulation(email.simulation_id)}
+                        className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-600 rounded"
+                        title="Delete Simulation"
+                        disabled={deleteLoading}
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                      
                       {email.status === 'pending_approval' && (
                         <button
                           onClick={() => handleApproveEmail(email.simulation_id)}
@@ -359,7 +518,7 @@ const PhishingManagement = () => {
                         </button>
                       )}
 
-                      {email.status === 'approved' && (
+                      {(email.status === 'approved' || email.status === 'sent') && (
                         <button
                           onClick={() => handleLaunchSimulation(email.simulation_id)}
                           className="p-2 text-gray-400 hover:text-purple-400 hover:bg-gray-600 rounded"
@@ -413,9 +572,9 @@ const PhishingManagement = () => {
                       <p className="text-white">{selectedEmail?.status || 'Unknown'}</p>
                     </div>
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">Risk Level</label>
-                      <p className={getRiskLevelColor(selectedEmail?.risk_level)}>
-                        {selectedEmail?.risk_level || 'Unknown'}
+                      <label className="block text-sm text-gray-400 mb-1">Urgency Level</label>
+                      <p className={getRiskLevelColor(selectedEmail?.urgency_level)}>
+                        {selectedEmail?.urgency_level || 'Unknown'}
                       </p>
                     </div>
                     <div>
@@ -449,6 +608,27 @@ const PhishingManagement = () => {
         onClose={handleEditModalClose}
         simulation={editingSimulation}
         onEditComplete={handleEditComplete}
+      />
+
+      {/* Launch Modal */}
+      <SimulationLaunchModal
+        isOpen={showLaunchModal}
+        onClose={() => {
+          setShowLaunchModal(false);
+          setLaunchingSimulation(null);
+        }}
+        onLaunch={handleLaunchComplete}
+        simulation={launchingSimulation}
+      />
+
+      {/* Delete Modal */}
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={handleDeleteModalClose}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Simulation"
+        message={`Are you sure you want to delete the simulation "${deletingSimulation?.subject || 'Untitled Email'}"? This action cannot be undone and will permanently remove the simulation from the database.`}
+        isLoading={deleteLoading}
       />
     </AdminLayout>
   );

@@ -109,6 +109,14 @@ class PhishingSimulationService {
   }
 
   /**
+   * Get details of a specific phishing email (alias for getPhishingEmailDetails)
+   * @param {string} simulationId - Simulation ID
+   */
+  async getPhishingEmail(simulationId) {
+    return await this.getPhishingEmailDetails(simulationId);
+  }
+
+  /**
    * Approve a generated phishing email for use in simulations
    * @param {string} simulationId - Simulation ID
    */
@@ -131,7 +139,7 @@ class PhishingSimulationService {
   }
 
   /**
-   * Launch a phishing simulation to target users/groups
+   * Launch a phishing simulation to target users/groups (Phase 6 VPS Integration)
    * @param {Object} launchParams - Launch configuration
    * @param {string} launchParams.simulationId - ID of approved phishing email
    * @param {Array} launchParams.targetUsers - Array of target user IDs
@@ -139,9 +147,17 @@ class PhishingSimulationService {
    * @param {string} launchParams.scheduleType - immediate or scheduled
    * @param {string} [launchParams.scheduleDateTime] - Schedule date/time for delayed launch
    * @param {string} [launchParams.description] - Campaign description
+   * @param {Array} launchParams.selectedUsersData - Full user data with emails
+   * @param {Object} simulationData - Email content data (subject, body)
    */
-  async launchSimulation(launchParams) {
+  async launchSimulation(launchParams, simulationData = null) {
     try {
+      // Phase 6: Use new VPS integration endpoint
+      if (simulationData && launchParams.selectedUsersData) {
+        return await this.sendVPSCampaign(launchParams, simulationData);
+      }
+      
+      // Fallback to old method if no simulation data provided
       const { simulationId, ...bodyParams } = launchParams;
       const response = await api.post(`${this.baseURL}/${simulationId}/launch/`, bodyParams);
       return {
@@ -155,6 +171,114 @@ class PhishingSimulationService {
         success: false,
         error: error.response?.data || error.message,
         message: 'Failed to launch phishing simulation'
+      };
+    }
+  }
+
+  /**
+   * Send phishing campaign via Phase 6 VPS Integration
+   * @param {Object} launchParams - Launch parameters with user selection
+   * @param {Object} simulationData - Email content (subject, body)
+   */
+  async sendVPSCampaign(launchParams, simulationData) {
+    try {
+      // Use the simulation data passed in, or fetch it if not provided
+      let emailContent = null;
+      
+      if (simulationData) {
+        console.log('� Using provided simulation data:', simulationData);
+        
+        // Extract email content from the nested structure
+        const simData = simulationData.simulation || simulationData;
+        console.log('📋 Simulation data:', simData);
+        
+        const generatedContent = simData.generationData?.generatedContent;
+        console.log('🎯 Generated content:', generatedContent);
+        
+        if (generatedContent) {
+          emailContent = {
+            subject: generatedContent.subject,
+            body: generatedContent.body,
+            metadata: generatedContent.metadata
+          };
+          console.log('✅ Extracted email content from provided data:', emailContent);
+        }
+      }
+      
+      // Fallback: fetch email content if not provided or extraction failed
+      if (!emailContent && launchParams.simulationId) {
+        console.log('🔄 Fetching email content from API...');
+        const emailResult = await this.getPhishingEmail(launchParams.simulationId);
+        console.log('🔍 Full API Response:', emailResult);
+        
+        if (emailResult.success) {
+          const simData = emailResult.data.simulation || emailResult.data;
+          const generatedContent = simData.generationData?.generatedContent;
+          
+          if (generatedContent) {
+            emailContent = {
+              subject: generatedContent.subject,
+              body: generatedContent.body,
+              metadata: generatedContent.metadata
+            };
+            console.log('✅ Extracted email content from API:', emailContent);
+          }
+        }
+      }
+
+      if (!emailContent || !emailContent.subject || !emailContent.body) {
+        throw new Error('Email content (subject and body) is required for VPS campaign');
+      }
+
+      // Transform user data to VPS recipient format
+      const recipients = launchParams.selectedUsersData.map(user => ({
+        email: user.email,
+        user_id: user.user_id,
+        name: user.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+        department: user.department || '',
+        risk_score: user.risk_score || 0
+      }));
+
+      // Determine primary department for campaign
+      const departments = [...new Set(recipients.map(r => r.department).filter(Boolean))];
+      const primaryDepartment = departments.length === 1 ? departments[0] : 'Mixed';
+      
+      // Determine risk level based on user risk scores
+      const avgRiskScore = recipients.reduce((sum, r) => sum + (r.risk_score || 0), 0) / recipients.length;
+      const riskLevel = avgRiskScore >= 70 ? 'high' : avgRiskScore >= 40 ? 'medium' : 'low';
+
+      // Prepare VPS campaign payload
+      const campaignPayload = {
+        campaign_name: launchParams.description || `Phishing Campaign ${new Date().toLocaleDateString()}`,
+        subject: emailContent.subject,
+        body: emailContent.body,
+        recipients: recipients,
+        department: primaryDepartment,
+        risk_level: riskLevel,
+        simulation_id: launchParams.simulationId,
+        created_by: 'admin', // Could be dynamic based on current user
+        organization_id: 'default' // Could be dynamic based on organization
+      };
+
+      // Send to VPS endpoint
+      const response = await api.post('/api/simulations/send/', campaignPayload);
+      
+      return {
+        success: true,
+        data: response.data,
+        message: `Campaign sent successfully to ${recipients.length} recipients`,
+        vps_campaign_id: response.data.campaign_id,
+        vps_request_id: response.data.request_id,
+        recipients_sent: response.data.sent_count || recipients.length,
+        analytics: response.data.analytics || {}
+      };
+      
+    } catch (error) {
+      console.error('Failed to send VPS campaign:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to send campaign via VPS'
       };
     }
   }
@@ -292,6 +416,97 @@ class PhishingSimulationService {
         success: false,
         error: error.response?.data || error.message,
         message: 'Failed to get edit history'
+      };
+    }
+  }
+
+  /**
+   * Get organization information for auto-filling company details
+   */
+  async getOrganizationInfo() {
+    try {
+      const response = await api.get('/api/users/organization/info/');
+      return {
+        success: true,
+        data: response.data,
+        message: 'Organization info retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get organization info:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to get organization info'
+      };
+    }
+  }
+
+  /**
+   * Delete a phishing simulation (admin only)
+   * @param {string} simulationId - ID of the simulation to delete
+   */
+  async deleteSimulation(simulationId) {
+    try {
+      const response = await api.delete(`/api/simulations/${simulationId}/delete/`);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data?.message || 'Simulation deleted successfully'
+      };
+    } catch (error) {
+      console.error('Failed to delete simulation:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: error.response?.data?.message || 'Failed to delete simulation'
+      };
+    }
+  }
+
+  /**
+   * Mark a phishing simulation as 'Sent' (admin only)
+   * Called after a simulation campaign has been successfully dispatched
+   * @param {string} simulationId - ID of the simulation to mark as sent
+   */
+  async markSimulationSent(simulationId) {
+    try {
+      const response = await api.post(`/api/simulations/${simulationId}/mark-sent/`);
+      return {
+        success: true,
+        data: response.data,
+        message: response.data?.message || 'Simulation marked as sent successfully',
+        simulation_id: response.data?.simulation_id,
+        sent_at: response.data?.sent_at,
+        sent_by: response.data?.sent_by
+      };
+    } catch (error) {
+      console.error('Failed to mark simulation as sent:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: error.response?.data?.message || 'Failed to mark simulation as sent'
+      };
+    }
+  }
+
+  /**
+   * Get phishing email statistics
+   */
+  async getPhishingStatistics() {
+    try {
+      const response = await api.get(`${this.baseURL}/statistics/`);
+      return {
+        success: true,
+        data: response.data,
+        statistics: response.data?.statistics,
+        message: 'Statistics retrieved successfully'
+      };
+    } catch (error) {
+      console.error('Failed to get phishing statistics:', error);
+      return {
+        success: false,
+        error: error.response?.data || error.message,
+        message: 'Failed to retrieve statistics'
       };
     }
   }

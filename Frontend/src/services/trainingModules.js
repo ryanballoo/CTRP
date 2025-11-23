@@ -135,13 +135,287 @@ const MOCK_MODULES = [
       questions: [
         {
           id: 1,
-          question: "What is the first step in incident response?",
-          options: ["Containment", "Preparation", "Detection", "Recovery"],
-          correctAnswer: 1,
-          explanation: "Preparation is the first phase of incident response, involving planning and readiness."
+          question: "Which of these is a common sign of a phishing email?",
+          options: ["Generic greeting", "Urgent action required", "Suspicious links", "All of the above"],
+          correctAnswer: 3,
+          explanation: "All of these are red flags that may indicate a phishing attempt."
         }
       ]
     }
+  },
+  {
+     id: 4,
+     title: "Is this email phishing or legitimate?",
+     description: "An interactive version of phishing awareness with an image to point out what is real and additional questions",
+     estimatedTime: 15,
+     difficulty: "Beginner",
+     category: "Email Security",
+     color: "purple",
+
+     lessons: [
+    {
+      id: 1,
+      title: "What is Phishing?",
+      type: "markdown",
+      file: "lessons-context/lesson-1-what-is-phishing.js",
+      duration: 4
+    },
+    {
+      id: 2,
+      title: "Common Phishing Tactics",
+      type: "markdown",
+      file: "lessons-context/lesson-2-common-tactics.js",
+      duration: 3
+    },
+    {
+      id: 3,
+      title: "How to Spot Phishing Emails",
+      type: "markdown",
+      file: "lessons-context/lesson-3-spotting-phishing.js",
+      duration: 3
+    }
+  ],
+
+     slideFlow: [
+       {
+         id: 1,
+         type: "fill-blank",
+         question: "Phishing emails often create a sense of _____ to trick you.",
+         correctAnswer: "urgency"
+       },
+       {
+         id: 2,
+         type: "quiz",
+         question: "Which of the following is a red flag for phishing?",
+         options: [
+           "Personalized greeting",
+           "Urgent request for credentials",
+           "Message from a known sender"
+	 ],
+         correctAnswer: 1
+       },
+
+        // Slide 3: Phishing Image Quiz (NEW - appears after fill-blank and MCQ)
+       {
+          id: 3, 
+          type: "phishing-images",
+          totalImages: 7
+      },
+
+       {
+         id: 4,
+         type: "result",
+         message: "You completed the interactive phishing images and questions module!"
+       }
+     ],
+     
+    
+     quiz: {
+       questions: [
+         {
+           id: 1,
+           question: "Which of these is a common sign of a phishing email?",
+           options: [
+             "Generic greeting",
+             "Urgent action required",
+             "Suspicious links",
+             "All of the above"
+           ],
+           correctAnswer: 1,
+           explanation:
+             "All of these are red flags that may indicate a phishing attempt, however the best answer is the urgent action required as it is most common."
+         },
+         {
+           id: 2,
+           question: "Which of the following is a red flag for phishing?",
+           options: [
+           "Personalized greeting",
+           "Urgent request for credentials",
+           "Message from a known sender"
+	 ],
+         correctAnswer: 1
+         }
+
+       ]
+     }
+
+  },
+
+  {
+      id: 5,
+      title: "Social Engineering Awareness",
+      description: "Recognize manipulation techniques used by attackers to exploit human trust.",
+      estimatedTime: 8,
+      difficulty: "Intermediate",
+      category: "Human Factors",
+      color: "orange",
+
+      slideFlow: [
+          { id: 1, type: "intro" },
+          {
+            id: 2,
+            type: "se-fill-blank",
+            question: "Social engineering relies heavily on exploiting human ______.",
+            correctAnswer: "trust"
+          },
+          {
+            id: 3,
+            type: "se-quiz",
+            question: "What is the main goal of social engineering attacks?",
+            options: [
+                "To exploit software vulnerabilities",
+                "To manipulate people into revealing information",
+                "To steal credit card details directly",
+                "To infect systems with viruses"
+            ],
+            correctAnswer: 1
+          },
+          {
+            id: 4,
+            type: "se-quiz",
+            question: "Which of the following is a social engineering technique?",
+            options: [
+                "Phishing",
+                "Brute-force password guessing",
+                "Malware injection",
+                "SQL injection"
+            ],
+            correctAnswer: 0
+          },
+          { id: 5, type: "se-result" }
+
+      ],
+
+      lessons: [
+          {
+        id: 1,
+        title: "What is Social Engineering?",
+        type: "markdown",
+        file: "lessons-context/lesson-se-1-what-is-se.js",
+        duration: 4
+      },
+      {
+        id: 2,
+        title: "6 Deadly Manipulation Tactics",
+        type: "markdown",
+        file: "lessons-context/lesson-se-2-common-tactics.js",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "How to Defend Yourself",
+        type: "markdown",
+        file: "lessons-context/lesson-se-3-how-to-defend.js",
+        duration: 3
+      }
+      ],
+
+      quiz: {
+          questions: [
+              {
+                id: 1,
+                question: "What's the goal of social engineering?",
+                options: [
+                    "Exploit software",
+                    "Manipulate people into revealing confidential information",
+                    "Encrypt sensitive files"
+                ],
+                correctAnswer: 1
+              }
+          ]
+      }
+
+  },
+
+  {
+      id: 6,
+      title: "Password Security & Authentication",
+      description: "Learn best practices for creating and managing secure passwords, and understand authentication risks.",
+      estimatedTime: 10,
+      difficulty: "Intermediate",
+      category: "Account Security",
+      color: "teal",
+
+          lessons: [
+      {
+        id: 1,
+        title: "Why Passwords Still Matter",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-1-why-passwords-matter.js",
+        duration: 4
+      },
+      {
+        id: 2,
+        title: "Create Unbreakable Passwords",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-2-create-strong-passwords.js",
+        duration: 3
+      },
+      {
+        id: 3,
+        title: "MFA & The Future of Login",
+        type: "markdown",
+        file: "lessons-context/lesson-pw-3-mfa-and-beyond.js",
+        duration: 3
+      }
+    ],
+
+      slideFlow: [
+          { id: 1, type: "password-intro" },
+          {
+            id: 2,
+            type: "password-quiz",
+            question: "Which of these is an example of a strong password?",
+            options: [
+            "Password123",
+            "P@ssw0rd!",
+            "c@tlover2023",
+            "T!m3_4_S3cur!ty!"
+            ],
+            correctAnswer: 3
+          },
+          {
+            id: 3,
+            type: "password-fillblank",
+            question: "Passwords that include numbers, letters and ______ are stronger.",
+            correctAnswer: "symbols"
+            },
+          { id: 4, type: "password-scenario" },
+          { id: 5, type: "password-result" }
+      ],
+
+      quiz: {
+          questions: [
+              {
+                id: 1,
+                question: "Why should you avoid using the same password across sites?",
+                options: [
+                "It's inconvenient",
+                "It increases risk if one site is hacked",
+                "Websites may block you",
+                "It slows logins"
+                ],
+                correctAnswer: 1
+              },
+              {
+                id: 2,
+                question: "Which of these improves password security?",
+                options: [
+                "Adding MFA",
+                "Using short passwords",
+                "Sharing credentials",
+                "Writing passwords down"
+                ],
+                correctAnswer: 0
+              },
+              {
+                id: 3,
+                question: "What is the recommended minimum password length?",
+                options: ["6", "8", "12", "4"],
+                correctAnswer: 2
+              }
+          ]
+      }
   }
 ];
 
@@ -319,4 +593,4 @@ export const trainingModulesService = {
   getProgress,
   markLessonComplete,
   saveQuizResults
-};
+}; 

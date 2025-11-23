@@ -5,22 +5,42 @@ import {
   BuildingOfficeIcon,
   ChartBarIcon,
   ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon
+  ArrowTrendingDownIcon,
+  AcademicCapIcon
 } from '@heroicons/react/24/outline';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts';
 import { riskService } from '../../../services/riskService';
+import { analyticsService } from '../../../services/analyticsService';
+import { getModules } from '../../../services/trainingModules';
+import trainingService from '../../../services/trainingService';
 
-const UserProgressModal = ({ isOpen, onClose, data }) => {
-  const [activeTab, setActiveTab] = useState('overview');
+const UserProgressModal = ({ isOpen, onClose, data, initialTab = 'users' }) => {
+  const [activeTab, setActiveTab] = useState(initialTab);
+  
+  // Update active tab when initialTab changes
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [sortBy, setSortBy] = useState('progress');
   const [sortOrder, setSortOrder] = useState('desc');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [riskData, setRiskData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
+  const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
+  const [trendFilter, setTrendFilter] = useState('all'); // all or specific department
+  const [assignmentType, setAssignmentType] = useState('all'); // all, department, individual
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [selectedTraining, setSelectedTraining] = useState('');
+  const [userSearchTerm, setUserSearchTerm] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       fetchRiskData();
+      fetchAnalyticsData();
+      fetchModulePerformance();
     }
   }, [isOpen]);
 
@@ -37,33 +57,126 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     }
   };
 
-  // Use real API data or fallback to mock data
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [modulePerformance, setModulePerformance] = useState(null);
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
+  const [modulePerformanceError, setModulePerformanceError] = useState(null);
+  const fetchModulePerformance = async () => {
+    try {
+      const resp = await analyticsService.getModulePerformance();
+      setModulePerformance(resp);
+      if (resp && resp.modules && resp.modules.length > 0) {
+        setSelectedModuleId(resp.modules[0].moduleId);
+      }
+      setModulePerformanceError(null);
+    } catch (err) {
+      console.warn('Failed to fetch module performance (admin-only):', err);
+      setModulePerformance(null);
+      // If forbidden, try to fetch self-scoped data and show that instead
+      if (err && err.response && err.response.status === 403) {
+        try {
+          const selfResp = await analyticsService.getMyModulePerformance();
+          // Mark this data as self-view so UI can show a note
+          setModulePerformance({ ...selfResp, selfView: true });
+          if (selfResp && selfResp.modules && selfResp.modules.length > 0) {
+            setSelectedModuleId(selfResp.modules[0].moduleId);
+          }
+          setModulePerformanceError('Showing your personal module performance (limited) — request requires SECURITYADMIN for org-wide data.');
+        } catch (selfErr) {
+          console.warn('Failed to fetch self module performance:', selfErr);
+          setModulePerformanceError('Insufficient permissions — module data requires SECURITYADMIN role.');
+        }
+      } else {
+        setModulePerformanceError('Failed to load module performance data. See console for details.');
+      }
+    }
+  };
+  const fetchAnalyticsData = async () => {
+    try {
+      const resp = await analyticsService.getOrganizationAnalytics();
+      setAnalyticsData(resp);
+    } catch (err) {
+      // non-fatal: analytics may require SECURITYADMIN role
+      console.warn('Failed to fetch organization analytics for UserProgressModal:', err);
+      setAnalyticsData(null);
+    }
+  };
+
+  // Calculate progress from quiz data
+  const calculateProgressFromQuizzes = (userID) => {
+    if (!modulePerformance?.modules) return { progress: 'N/A', completedModules: '0/6' };
+    
+    const totalModules = modulePerformance.modules.length || 6;
+    let totalScore = 0;
+    let completedCount = 0;
+    
+    modulePerformance.modules.forEach(module => {
+      const userResult = module.results?.find(r => r.userID === userID);
+      if (userResult?.latestQuiz?.percentage) {
+        totalScore += userResult.latestQuiz.percentage;
+        completedCount++;
+      }
+    });
+    
+    const avgProgress = completedCount > 0 ? Math.round(totalScore / totalModules) : 0;
+    return {
+      progress: `${avgProgress}%`,
+      completedModules: `${completedCount}/${totalModules}`
+    };
+  };
+
+  // Use real API data where available, N/A for unavailable data - EXCLUDE SECURITY ADMIN
   const detailedUserData = useMemo(() => {
     if (riskData?.organization_risk_overview?.length) {
-      return riskData.organization_risk_overview.map((emp, index) => ({
-        id: index + 1,
-        name: emp.name || emp.userID || `User ${index + 1}`,
-        department: emp.department || 'N/A',
-        progress: Math.floor(Math.random() * 30) + 60, // Mock progress for now
-        completedModules: Math.floor(Math.random() * 5) + 15,
-        totalModules: 20,
-        lastActivity: emp.last_assessment || new Date().toISOString().split('T')[0],
-        riskScore: Math.round(emp.current_risk_score || 0)
-      }));
+      // Build analytics lookup by userID if available
+      const analyticsMap = (analyticsData && analyticsData.user_activities)
+        ? analyticsData.user_activities.reduce((m, u) => { m[u.userID] = u; return m; }, {})
+        : {};
+
+      return riskData.organization_risk_overview
+        .filter(emp => emp.role === 'EMPLOYEE' || (!emp.role && emp.userID !== 'admin'))
+        .map((emp, index) => {
+          const analytics = analyticsMap[emp.userID] || {};
+
+          // Prefer the most recent quiz result date from analytics (`last_quiz_date`),
+          // fall back to existing risk `last_assessment` field or 'N/A'.
+          let lastActivityRaw = analytics.last_quiz_date || emp.last_assessment || null;
+          let lastActivity = 'N/A';
+
+          if (lastActivityRaw) {
+            try {
+              // Normalize to a readable date string if possible
+              const d = new Date(lastActivityRaw);
+              if (!isNaN(d.getTime())) {
+                lastActivity = d.toLocaleDateString();
+              } else {
+                lastActivity = String(lastActivityRaw);
+              }
+            } catch (e) {
+              lastActivity = String(lastActivityRaw);
+            }
+          }
+
+          // Calculate progress from quiz data
+          const { progress, completedModules } = calculateProgressFromQuizzes(emp.userID);
+
+          return {
+            id: index + 1,
+            userID: emp.userID,
+            name: emp.name || emp.userID || `User ${index + 1}`,
+            department: emp.department || 'N/A',
+            progress,
+            completedModules,
+            totalModules: 6,
+            lastActivity,
+            riskScore: emp.current_risk_score || 0
+          };
+        });
     }
     
-    // Fallback mock data
-    return [
-      { id: 1, name: 'Alice Johnson', department: 'IT', progress: 95, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 21 },
-      { id: 2, name: 'Bob Smith', department: 'HR', progress: 87, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 32 },
-      { id: 3, name: 'Carol Davis', department: 'Finance', progress: 92, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 28 },
-      { id: 4, name: 'David Wilson', department: 'Sales', progress: 76, completedModules: 15, totalModules: 20, lastActivity: '2024-09-13', riskScore: 45 },
-      { id: 5, name: 'Eva Brown', department: 'Marketing', progress: 89, completedModules: 18, totalModules: 20, lastActivity: '2024-09-15', riskScore: 29 },
-      { id: 6, name: 'Frank Miller', department: 'Operations', progress: 82, completedModules: 16, totalModules: 20, lastActivity: '2024-09-12', riskScore: 37 },
-      { id: 7, name: 'Grace Lee', department: 'IT', progress: 94, completedModules: 19, totalModules: 20, lastActivity: '2024-09-15', riskScore: 23 },
-      { id: 8, name: 'Henry Kim', department: 'Legal', progress: 88, completedModules: 17, totalModules: 20, lastActivity: '2024-09-14', riskScore: 31 }
-    ];
-  }, [riskData]);
+    // Return empty array if no data
+    return [];
+  }, [riskData, modulePerformance]);
 
   // Department summary data
   const departmentSummary = useMemo(() => {
@@ -73,41 +186,35 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
         summary[user.department] = { totalUsers: 0, totalProgress: 0, avgRiskScore: 0, totalRiskScore: 0 };
       }
       summary[user.department].totalUsers++;
-      summary[user.department].totalProgress += user.progress;
+      
+      // Extract numeric progress value
+      const progressNum = parseInt(user.progress.replace('%', '')) || 0;
+      summary[user.department].totalProgress += progressNum;
       summary[user.department].totalRiskScore += user.riskScore;
     });
 
     return Object.entries(summary).map(([dept, stats]) => ({
       department: dept,
       users: stats.totalUsers,
-      avgProgress: Math.round(stats.totalProgress / stats.totalUsers),
+      avgProgress: `${Math.round(stats.totalProgress / stats.totalUsers)}%`,
       avgRiskScore: (stats.totalRiskScore / stats.totalUsers).toFixed(1)
     }));
   }, [detailedUserData]);
 
-  // Progress trend data (mock historical data)
-  const progressTrendData = [
-    { week: 'Week 1', IT: 45, HR: 42, Finance: 48, Sales: 40, Marketing: 44, Operations: 41, Legal: 46 },
-    { week: 'Week 2', IT: 58, HR: 55, Finance: 61, Sales: 52, Marketing: 57, Operations: 54, Legal: 59 },
-    { week: 'Week 3', IT: 72, HR: 68, Finance: 75, Sales: 65, Marketing: 71, Operations: 67, Legal: 73 },
-    { week: 'Week 4', IT: 85, HR: 80, Finance: 87, Sales: 76, Marketing: 83, Operations: 79, Legal: 85 },
-    { week: 'Current', IT: 94, HR: 87, Finance: 92, Sales: 76, Marketing: 89, Operations: 82, Legal: 88 }
-  ];
+
 
   // Risk distribution data (calculated from actual user data)
   const riskDistribution = useMemo(() => {
     const riskCounts = {
       low: 0,
       medium: 0,
-      high: 0,
-      critical: 0
+      high: 0
     };
 
     detailedUserData.forEach(user => {
       if (user.riskScore <= 30) riskCounts.low++;
-      else if (user.riskScore <= 50) riskCounts.medium++;
-      else if (user.riskScore <= 70) riskCounts.high++;
-      else riskCounts.critical++;
+      else if (user.riskScore <= 70) riskCounts.medium++;
+      else riskCounts.high++;
     });
 
     const totalUsers = detailedUserData.length;
@@ -124,7 +231,7 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
     if (riskCounts.medium > 0) {
       distribution.push({
-        range: 'Medium (30-50)',
+        range: 'Medium (30-70)',
         count: riskCounts.medium,
         color: '#F59E0B',
         percentage: (riskCounts.medium / totalUsers) * 100
@@ -133,19 +240,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
     if (riskCounts.high > 0) {
       distribution.push({
-        range: 'High (50-70)',
+        range: 'High (70-100)',
         count: riskCounts.high,
         color: '#EF4444',
         percentage: (riskCounts.high / totalUsers) * 100
-      });
-    }
-
-    if (riskCounts.critical > 0) {
-      distribution.push({
-        range: 'Critical (70-100)',
-        count: riskCounts.critical,
-        color: '#DC2626',
-        percentage: (riskCounts.critical / totalUsers) * 100
       });
     }
 
@@ -180,17 +278,18 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
   const departments = ['all', ...new Set(detailedUserData.map(user => user.department))];
 
   const tabs = [
-    { id: 'overview', name: 'Overview', icon: ChartBarIcon },
     { id: 'users', name: 'User Details', icon: UserIcon },
+    { id: 'quizzes', name: 'Quizzes Completed', icon: ChartBarIcon },
     { id: 'departments', name: 'Departments', icon: BuildingOfficeIcon },
-    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon }
+    { id: 'trends', name: 'Trends', icon: ArrowTrendingUpIcon },
+    { id: 'assign', name: 'Assign Training', icon: AcademicCapIcon }
   ];
 
   const renderOverviewTab = () => (
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <UserIcon className="w-5 h-5 text-blue-400" />
             <h4 className="text-sm font-medium text-gray-300">Total Users</h4>
@@ -198,17 +297,17 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
           <p className="text-2xl font-bold text-white mt-2">{detailedUserData.length}</p>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <ChartBarIcon className="w-5 h-5 text-green-400" />
             <h4 className="text-sm font-medium text-gray-300">Avg Progress</h4>
           </div>
           <p className="text-2xl font-bold text-white mt-2">
-            {Math.round(detailedUserData.reduce((sum, user) => sum + user.progress, 0) / detailedUserData.length)}%
+            N/A
           </p>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-4">
+        <div className="bg-slate-800 rounded-lg p-4">
           <div className="flex items-center space-x-2">
             <ArrowTrendingDownIcon className="w-5 h-5 text-red-400" />
             <h4 className="text-sm font-medium text-gray-300">Avg Risk Score</h4>
@@ -220,52 +319,55 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       </div>
 
       {/* Risk Distribution Chart */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <div className="bg-slate-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Risk Distribution</h4>
-        <div className="h-64">
+        <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={riskDistribution}
                 cx="50%"
                 cy="50%"
-                innerRadius={40}
-                outerRadius={80}
+                innerRadius={30}
+                outerRadius={70}
+                paddingAngle={2}
                 dataKey="count"
-                label={({ range, count, percentage }) => `${range}: ${count} (${percentage.toFixed(0)}%)`}
-                labelLine={false}
               >
                 {riskDistribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
               <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#1F2937', 
-                  border: '1px solid #374151',
-                  borderRadius: '6px'
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-gray-800 p-3 rounded-lg shadow-lg border border-gray-600">
+                        <p className="text-white font-semibold">{data.range}</p>
+                        <p className="text-gray-300 text-sm">{data.count} users ({data.percentage.toFixed(0)}%)</p>
+                      </div>
+                    );
+                  }
+                  return null;
                 }}
-                labelStyle={{ color: '#F3F4F6' }}
-                formatter={(value, name, props) => [
-                  `${value} users (${props.payload.percentage.toFixed(0)}%)`, 
-                  props.payload.range
-                ]}
+              />
+              <Legend 
+                content={({ payload }) => (
+                  <div className="flex justify-center space-x-4 mt-4">
+                    {payload.map((entry, index) => (
+                      <div key={index} className="flex items-center">
+                        <div 
+                          className="w-3 h-3 rounded-full mr-2"
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        <span className="text-gray-300 text-xs">{riskDistribution[index]?.range}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               />
             </PieChart>
           </ResponsiveContainer>
-        </div>
-        
-        {/* Legend */}
-        <div className="flex justify-center space-x-6 mt-4">
-          {riskDistribution.map((entry, index) => (
-            <div key={index} className="flex items-center space-x-2">
-              <div 
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-gray-300 text-sm">{entry.range}</span>
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -311,10 +413,10 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-gray-800 rounded-lg overflow-hidden">
+      <div className="bg-slate-800 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-700">
+            <thead className="bg-slate-700">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">User</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Department</th>
@@ -324,9 +426,9 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Last Activity</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700">
+            <tbody className="divide-y divide-slate-600/30">
               {filteredAndSortedUsers.map(user => (
-                <tr key={user.id} className="hover:bg-gray-700">
+                <tr key={user.id} className="hover:bg-slate-700/50">
                   <td className="px-4 py-3">
                     <div>
                       <p className="text-white font-medium">{user.name}</p>
@@ -334,21 +436,13 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                   </td>
                   <td className="px-4 py-3 text-gray-300">{user.department}</td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="bg-gray-700 rounded-full h-2 w-16">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${user.progress}%` }}
-                        />
-                      </div>
-                      <span className="text-white text-sm">{user.progress}%</span>
-                    </div>
+                    <span className="text-gray-300 text-sm">{user.progress}</span>
                   </td>
                   <td className="px-4 py-3 text-gray-300">
-                    {user.completedModules}/{user.totalModules}
+                    {user.completedModules}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${user.riskScore <= 30 ? 'text-green-400' : user.riskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {user.riskScore}/100
                     </span>
                   </td>
@@ -362,35 +456,153 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     </div>
   );
 
+  const renderTrainingsTab = () => {
+    const modules = (modulePerformance && modulePerformance.modules) || getModules().map(m => ({ moduleId: m.id, moduleTitle: m.title, results: [] }));
+
+    if (modulePerformanceError) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-yellow-300">{modulePerformanceError}</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    if (!modules || modules.length === 0) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-gray-300">No training module data available.</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {modules.map(mod => {
+            const completedCount = (mod.results || []).filter(r => r.completed).length;
+            return (
+              <div key={mod.moduleId} className="bg-slate-800 rounded-lg p-4">
+                <h4 className="text-white font-medium">{mod.moduleTitle}</h4>
+                <p className="text-gray-300 text-sm mt-2">Completed by <strong className="text-white">{completedCount}</strong> users</p>
+                <p className="text-gray-400 text-xs mt-1">Module ID: {mod.moduleId}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const renderQuizzesTab = () => {
+    const modules = (modulePerformance && modulePerformance.modules) || [];
+    const selectedModule = modules.find(m => m.moduleId === selectedModuleId) || modules[0] || null;
+    if (modulePerformanceError) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-yellow-300">{modulePerformanceError}</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    if (!modules || modules.length === 0) {
+      return (
+        <div className="bg-slate-800 rounded-lg p-4">
+          <p className="text-gray-300">No module performance data available.</p>
+          <button onClick={fetchModulePerformance} className="mt-3 inline-block bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Retry</button>
+        </div>
+      );
+    }
+
+    const selectedResults = (selectedModule && selectedModule.results) || [];
+
+    return (
+      <div className="space-y-4">
+        <div className="flex space-x-4">
+          <div className="w-1/4 bg-slate-800 rounded-lg p-4">
+            <h5 className="text-white font-medium mb-3">Modules</h5>
+            <div className="space-y-2">
+              {(modules.length ? modules : getModules().map(m => ({ moduleId: m.id, moduleTitle: m.title }))).map(mod => (
+                <button
+                  key={mod.moduleId}
+                  onClick={() => setSelectedModuleId(mod.moduleId)}
+                  className={`w-full text-left px-3 py-2 rounded ${selectedModuleId === mod.moduleId ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'}`}
+                >
+                  {mod.moduleTitle}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 bg-slate-800 rounded-lg p-4">
+            <h5 className="text-white font-medium mb-4">{selectedModule ? selectedModule.moduleTitle : 'Module'}</h5>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-700">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">User</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Department</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Latest Score</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Passed</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Date</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-300">Training Completed</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-600/30">
+                  {selectedResults.map((r) => (
+                    <tr key={r.userID} className="hover:bg-slate-700/50">
+                      <td className="px-4 py-3"><p className="text-white font-medium">{r.userName}</p></td>
+                      <td className="px-4 py-3 text-gray-300">{r.department}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? `${r.latestQuiz.percentage}%` : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? (r.latestQuiz.passed ? 'Yes' : 'No') : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300 text-sm">{r.latestQuiz ? new Date(r.latestQuiz.submittedAt).toLocaleDateString() : 'N/A'}</td>
+                      <td className="px-4 py-3 text-gray-300">{r.latestQuiz ? 'Yes' : (r.completed ? (r.firstAttemptPassed ? 'Yes (first passed)' : 'Yes (first failed)') : 'No')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderDepartmentsTab = () => (
     <div className="space-y-6">
       {/* Department Summary Chart */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <div className="bg-slate-800 rounded-lg p-6">
         <h4 className="text-lg font-semibold text-white mb-4">Department Progress Comparison</h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={departmentSummary}>
+            <BarChart data={departmentSummary.map(dept => ({
+              ...dept,
+              avgProgressNum: parseInt(dept.avgProgress.replace('%', '')) || 0
+            }))}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="department" stroke="#9CA3AF" />
               <YAxis stroke="#9CA3AF" />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                 labelStyle={{ color: '#F3F4F6' }}
+                formatter={(value) => [`${value}%`, 'Avg Progress']}
               />
-              <Bar dataKey="avgProgress" fill="#3B82F6" />
+              <Bar dataKey="avgProgressNum" fill="#3B82F6" />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Department Summary Table */}
-      <div className="bg-gray-800 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-700">
+      <div className="bg-slate-800 rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-600/30">
           <h4 className="text-lg font-semibold text-white">Department Summary</h4>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-700">
+            <thead className="bg-slate-700">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Department</th>
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Users</th>
@@ -398,24 +610,16 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-300">Avg Risk Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700">
+            <tbody className="divide-y divide-slate-600/30">
               {departmentSummary.map(dept => (
-                <tr key={dept.department} className="hover:bg-gray-700">
+                <tr key={dept.department} className="hover:bg-slate-700/50">
                   <td className="px-6 py-4 text-white font-medium">{dept.department}</td>
                   <td className="px-6 py-4 text-gray-300">{dept.users}</td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="bg-gray-700 rounded-full h-2 w-16">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${dept.avgProgress}%` }}
-                        />
-                      </div>
-                      <span className="text-white text-sm">{dept.avgProgress}%</span>
-                    </div>
+                    <span className="text-gray-300 text-sm">{dept.avgProgress}</span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <span className={`text-sm ${dept.avgRiskScore <= 30 ? 'text-green-400' : dept.avgRiskScore <= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {dept.avgRiskScore}/100
                     </span>
                   </td>
@@ -428,33 +632,337 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
     </div>
   );
 
+  // Module completion trends (mock data based on selected period and filter)
+  const moduleCompletionTrends = useMemo(() => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const periodMonths = parseInt(trendPeriod);
+    const currentDate = new Date();
+    const months = [];
+    
+    // Generate actual months going backwards from current month
+    for (let i = periodMonths - 1; i >= 0; i--) {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+      months.push(monthNames[date.getMonth()]);
+    }
+    
+    // Mock data based on filter
+    const baseCompletions = trendFilter === 'all' ? 25 : 15;
+    
+    return months.map(month => ({
+      month,
+      completedModules: Math.floor(Math.random() * 20) + baseCompletions,
+      totalModules: 50,
+      completionRate: Math.floor(Math.random() * 30) + 60 // 60-90% range
+    }));
+  }, [trendPeriod, trendFilter]);
+
   const renderTrendsTab = () => (
     <div className="space-y-6">
       <div className="bg-gray-800 rounded-lg p-6">
-        <h4 className="text-lg font-semibold text-white mb-4">Progress Trends by Department</h4>
-        <div className="h-80">
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="text-lg font-semibold text-white">Module Completion Trends</h4>
+          <div className="flex space-x-4">
+            {/* Time Period Filter */}
+            <div className="flex space-x-2">
+              {['3', '6', '12'].map(period => (
+                <button
+                  key={period}
+                  onClick={() => setTrendPeriod(period)}
+                  className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                    trendPeriod === period
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  {period} months
+                </button>
+              ))}
+            </div>
+            
+            {/* Department Filter */}
+            <select
+              value={trendFilter}
+              onChange={(e) => setTrendFilter(e.target.value)}
+              className="bg-gray-700 border border-gray-600 rounded px-3 py-1 text-white text-sm"
+            >
+              <option value="all">All Departments</option>
+              {departments.filter(dept => dept !== 'all').map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        
+        <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={progressTrendData}>
+            <LineChart data={moduleCompletionTrends}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="week" stroke="#9CA3AF" />
+              <XAxis dataKey="month" stroke="#9CA3AF" />
               <YAxis stroke="#9CA3AF" />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                 labelStyle={{ color: '#F3F4F6' }}
+                formatter={(value, name) => [
+                  `${value} modules`,
+                  'Completed Modules'
+                ]}
               />
-              <Line type="monotone" dataKey="IT" stroke="#3B82F6" strokeWidth={2} />
-              <Line type="monotone" dataKey="HR" stroke="#10B981" strokeWidth={2} />
-              <Line type="monotone" dataKey="Finance" stroke="#F59E0B" strokeWidth={2} />
-              <Line type="monotone" dataKey="Sales" stroke="#EF4444" strokeWidth={2} />
-              <Line type="monotone" dataKey="Marketing" stroke="#8B5CF6" strokeWidth={2} />
-              <Line type="monotone" dataKey="Operations" stroke="#06B6D4" strokeWidth={2} />
-              <Line type="monotone" dataKey="Legal" stroke="#F97316" strokeWidth={2} />
+              <Line 
+                type="monotone" 
+                dataKey="completedModules" 
+                stroke="#3B82F6" 
+                strokeWidth={3}
+                dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                name="Completed Modules" 
+              />
             </LineChart>
           </ResponsiveContainer>
+        </div>
+        
+        {/* Summary Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="bg-slate-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Total Modules Completed</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-blue-400">
+                {moduleCompletionTrends.reduce((sum, item) => sum + item.completedModules, 0)}
+              </span>
+              <span className="text-gray-400 text-sm">in {trendPeriod} months</span>
+            </div>
+          </div>
+          
+          <div className="bg-slate-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Average Completion Rate</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-green-400">
+                {Math.round(moduleCompletionTrends.reduce((sum, item) => sum + item.completionRate, 0) / moduleCompletionTrends.length)}%
+              </span>
+              <span className="text-gray-400 text-sm">overall</span>
+            </div>
+          </div>
+          
+          <div className="bg-slate-700 rounded-lg p-4">
+            <h5 className="text-gray-300 text-sm font-medium mb-2">Trend Direction</h5>
+            <div className="flex items-center space-x-2">
+              <span className="text-2xl font-bold text-yellow-400">📈</span>
+              <span className="text-gray-400 text-sm">Improving</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
+
+  const renderAssignTab = () => {
+    const availableTrainings = getModules().map(module => ({
+      id: module.id,
+      name: module.title
+    }));
+
+    const handleUserSelection = (userId) => {
+      setSelectedUsers(prev => 
+        prev.includes(userId) 
+          ? prev.filter(id => id !== userId)
+          : [...prev, userId]
+      );
+    };
+
+    const handleAssignTraining = async () => {
+      if (!selectedTraining) {
+        alert('Please select a training module');
+        return;
+      }
+
+      try {
+        let userIds = [];
+        
+        if (assignmentType === 'all') {
+          userIds = detailedUserData.map(user => user.name); // Using name as userID for now
+        } else if (assignmentType === 'department') {
+          if (!selectedDepartment) {
+            alert('Please select a department');
+            return;
+          }
+          userIds = detailedUserData
+            .filter(user => user.department === selectedDepartment)
+            .map(user => user.name);
+        } else {
+          if (selectedUsers.length === 0) {
+            alert('Please select at least one user');
+            return;
+          }
+          userIds = selectedUsers.map(userId => {
+            const user = detailedUserData.find(u => u.id === userId);
+            return user ? user.name : userId;
+          });
+        }
+
+        const moduleTitle = availableTrainings.find(t => t.id === parseInt(selectedTraining))?.name;
+        
+        await trainingService.assignTraining(userIds, parseInt(selectedTraining), moduleTitle);
+        
+        console.log(`Training "${moduleTitle}" successfully assigned to ${userIds.length} users!`);
+        
+        // Reset form
+        setSelectedTraining('');
+        setAssignmentType('all');
+        setSelectedDepartment('');
+        setSelectedUsers([]);
+        
+      } catch (error) {
+        console.error('Failed to assign training:', error);
+        alert('Failed to assign training. Please try again.');
+      }
+    };
+
+    return (
+      <div className="space-y-1">
+        {/* Training Selection */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Select Training Module</h4>
+          <select
+            value={selectedTraining}
+            onChange={(e) => setSelectedTraining(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+          >
+            <option value="">Choose a training module...</option>
+            {availableTrainings.map(training => (
+              <option key={training.id} value={training.id}>{training.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Assignment Type Selection */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Target</h4>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-all"
+                name="assignmentType"
+                value="all"
+                checked={assignmentType === 'all'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-all" className="text-white">All Users ({detailedUserData.length} employees)</label>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-department"
+                name="assignmentType"
+                value="department"
+                checked={assignmentType === 'department'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-department" className="text-white">Specific Department</label>
+            </div>
+            
+            {assignmentType === 'department' && (
+              <div className="ml-6">
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  className="bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white"
+                >
+                  <option value="">Select department...</option>
+                  {departments.filter(dept => dept !== 'all').map(dept => {
+                    const deptUserCount = detailedUserData.filter(user => user.department === dept).length;
+                    return (
+                      <option key={dept} value={dept}>{dept} ({deptUserCount} users)</option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+            
+            <div className="flex items-center space-x-3">
+              <input
+                type="radio"
+                id="assign-individual"
+                name="assignmentType"
+                value="individual"
+                checked={assignmentType === 'individual'}
+                onChange={(e) => setAssignmentType(e.target.value)}
+                className="text-blue-600"
+              />
+              <label htmlFor="assign-individual" className="text-white">Individual Users</label>
+            </div>
+          </div>
+        </div>
+
+        {/* Individual User Selection */}
+        {assignmentType === 'individual' && (
+          <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+            <h4 className="text-lg font-semibold text-white mb-4">Select Users ({selectedUsers.length} selected)</h4>
+            
+            {/* Search Bar */}
+            <div className="mb-4">
+              <input
+                type="text"
+                placeholder="Search users by name or department..."
+                value={userSearchTerm}
+                onChange={(e) => setUserSearchTerm(e.target.value)}
+                className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white placeholder-gray-400"
+              />
+            </div>
+            
+            <div className="max-h-64 overflow-y-auto">
+              <div className="space-y-2">
+                {detailedUserData
+                  .filter(user => 
+                    user.name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+                    user.department.toLowerCase().includes(userSearchTerm.toLowerCase())
+                  )
+                  .map(user => (
+                    <div key={user.id} className="flex items-center space-x-3 p-2 hover:bg-gray-700 rounded">
+                      <input
+                        type="checkbox"
+                        id={`user-${user.id}`}
+                        checked={selectedUsers.includes(user.id)}
+                        onChange={() => handleUserSelection(user.id)}
+                        className="text-blue-600"
+                      />
+                      <label htmlFor={`user-${user.id}`} className="text-white flex-1 cursor-pointer">
+                        {user.name} - {user.department}
+                      </label>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Assignment Summary & Action */}
+        <div className="bg-gray-900 rounded-lg p-6 border border-gray-700">
+          <h4 className="text-lg font-semibold text-white mb-4">Assignment Summary</h4>
+          <div className="space-y-2 text-gray-300 mb-4">
+            <p><strong>Training:</strong> {selectedTraining ? availableTrainings.find(t => t.id === selectedTraining)?.name : 'None selected'}</p>
+            <p><strong>Target:</strong> {
+              assignmentType === 'all' ? `All users (${detailedUserData.length} employees)` :
+              assignmentType === 'department' ? (selectedDepartment ? 
+                `${selectedDepartment} department (${detailedUserData.filter(user => user.department === selectedDepartment).length} users)` : 
+                'No department selected') :
+              `${selectedUsers.length} individual users`
+            }</p>
+          </div>
+          
+          <button
+            onClick={handleAssignTraining}
+            disabled={!selectedTraining || (assignmentType === 'department' && !selectedDepartment) || (assignmentType === 'individual' && selectedUsers.length === 0)}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-lg transition-colors"
+          >
+            Assign Training
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <Modal
@@ -486,10 +994,12 @@ const UserProgressModal = ({ isOpen, onClose, data }) => {
 
         {/* Tab Content */}
         <div className="min-h-96">
-          {activeTab === 'overview' && renderOverviewTab()}
           {activeTab === 'users' && renderUsersTab()}
+
+          {activeTab === 'quizzes' && renderQuizzesTab()}
           {activeTab === 'departments' && renderDepartmentsTab()}
           {activeTab === 'trends' && renderTrendsTab()}
+          {activeTab === 'assign' && renderAssignTab()}
         </div>
       </div>
     </Modal>

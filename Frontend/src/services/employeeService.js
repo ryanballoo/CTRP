@@ -109,6 +109,40 @@ export const deleteEmployees = async (employeeIDs) => {
       throw new Error('Employee IDs array is required and cannot be empty');
     }
 
+    // For large batches, process in chunks to avoid timeouts
+    const BATCH_SIZE = 500;
+    if (employeeIDs.length > BATCH_SIZE) {
+      console.log(`Processing ${employeeIDs.length} deletions in batches of ${BATCH_SIZE}`);
+      
+      const results = [];
+      for (let i = 0; i < employeeIDs.length; i += BATCH_SIZE) {
+        const batch = employeeIDs.slice(i, i + BATCH_SIZE);
+        console.log(`Deleting batch ${Math.floor(i/BATCH_SIZE) + 1} of ${Math.ceil(employeeIDs.length/BATCH_SIZE)} (${batch.length} employees)`);
+        
+        const batchResponse = await api.delete('/api/users/employees/delete/', {
+          data: { employeeIDs: batch }
+        });
+        results.push(batchResponse);
+      }
+      
+      // Combine results
+      const combinedResponse = {
+        data: {
+          success: results.every(r => r.data.success),
+          message: `Processed ${employeeIDs.length} employees in ${results.length} batches`,
+          summary: {
+            total_requested: employeeIDs.length,
+            successful_deletions: results.reduce((sum, r) => sum + (r.data.summary?.successful_deletions || 0), 0),
+            failed_deletions: results.reduce((sum, r) => sum + (r.data.summary?.failed_deletions || 0), 0)
+          },
+          batch_results: results.map(r => r.data)
+        }
+      };
+      
+      return combinedResponse;
+    }
+
+    // Single batch for smaller requests
     const response = await api.delete('/api/users/employees/delete/', {
       data: { employeeIDs }
     });

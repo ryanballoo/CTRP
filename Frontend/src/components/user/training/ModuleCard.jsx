@@ -106,7 +106,7 @@ const ModuleCard = ({ module, progress = {} }) => {
         {/* Action button - pushed to bottom with margin-top auto */}
         <div className="mt-auto">
           <Link
-          to={`/modules/${id}`}
+            to={`/modules/${id}`}
             className={`
               block w-full text-center py-3 px-4 rounded-lg font-medium transition-colors duration-200
               ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}

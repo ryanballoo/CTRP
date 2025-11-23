@@ -1,30 +1,47 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { EyeIcon } from '@heroicons/react/24/outline';
+import { getEmployeeList } from '../../../services/employeeService';
 
 const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
+  const [employeeCount, setEmployeeCount] = useState(0);
+  
+  useEffect(() => {
+    const fetchEmployeeCount = async () => {
+      try {
+        const response = await getEmployeeList();
+        setEmployeeCount(response.data?.data?.employees?.length || 0);
+      } catch (error) {
+        console.error('Failed to fetch employee count:', error);
+        setEmployeeCount(0);
+      }
+    };
+    
+    fetchEmployeeCount();
+  }, []);
+  
   // Use real risk distribution data or fallback to mock data
   const riskScores = data?.riskScores;
-  const totalUsers = data?.metrics?.activeUsers || 0;
+  const totalUsers = employeeCount;
   
   const riskData = riskScores ? [
     { 
       name: 'Low Risk', 
       value: riskScores.distribution?.low || 0, 
       color: '#10b981', 
-      count: riskScores.distribution?.low_count || Math.round((riskScores.distribution?.low || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.low_count || ((riskScores.distribution?.low || 0) * totalUsers / 100) 
     },
     { 
       name: 'Medium Risk', 
       value: riskScores.distribution?.medium || 0, 
       color: '#f59e0b', 
-      count: riskScores.distribution?.medium_count || Math.round((riskScores.distribution?.medium || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.medium_count || ((riskScores.distribution?.medium || 0) * totalUsers / 100) 
     },
     { 
       name: 'High Risk', 
       value: riskScores.distribution?.high || 0, 
       color: '#ef4444', 
-      count: riskScores.distribution?.high_count || Math.round((riskScores.distribution?.high || 0) * totalUsers / 100) 
+      count: riskScores.distribution?.high_count || ((riskScores.distribution?.high || 0) * totalUsers / 100) 
     }
   ] : [
     { name: 'Low Risk', value: 60, color: '#10b981', count: 85 },
@@ -65,7 +82,7 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
 
   return (
     <div 
-      className="bg-gray-700 p-6 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors duration-200 group"
+      className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg cursor-pointer hover:from-slate-800 hover:to-slate-900 transition-all duration-200 group border border-slate-600/20"
       onClick={() => onViewDetails && onViewDetails(data)}
     >
       <div className="flex items-center justify-between mb-4">
@@ -105,7 +122,7 @@ const RiskScoresWidget = ({ data, loading, onViewDetails }) => {
       {/* Risk Summary Stats */}
       <div className="mt-4 space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-gray-300">Total Users:</span>
+          <span className="text-gray-300">Total Employees:</span>
           <span className="text-white font-semibold">
             {totalUsers || riskData.reduce((sum, item) => sum + item.count, 0)}
           </span>

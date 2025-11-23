@@ -8,3 +8,43 @@ html, body, #root {
   margin: 0;
   padding: 0;
 }
+
+/* Prose styling for lesson content */
+.prose-invert {
+  color: white !important;
+}
+
+.prose-invert h1,
+.prose-invert h2,
+.prose-invert h3,
+.prose-invert h4,
+.prose-invert h5,
+.prose-invert h6 {
+  color: white !important;
+}
+
+.prose-invert p {
+  color: #d1d5db !important;
+}
+
+.prose-invert ul,
+.prose-invert ol {
+  color: #d1d5db !important;
+}
+
+.prose-invert li {
+  color: #d1d5db !important;
+}
+
+.prose-invert strong {
+  color: white !important;
+}
+
+.prose-invert code {
+  background-color: #374151 !important;
+  color: #f9fafb !important;
+}
+
+.prose-invert a {
+  color: #60a5fa !important;
+}

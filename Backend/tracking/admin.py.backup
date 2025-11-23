@@ -1,0 +1,56 @@
+from django.contrib import admin
+from .models import EmailTracking, EmailOpen, EmailClick, EmailEngagement
+
+@admin.register(EmailTracking)
+class EmailTrackingAdmin(admin.ModelAdmin):
+    list_display = ('tracking_id', 'email_address', 'template_type', 'is_opened', 'is_clicked', 'sent_at')
+    list_filter = ('is_opened', 'is_clicked', 'template_type', 'sender_profile', 'device_type', 'sent_at')
+    search_fields = ('email_address', 'tracking_id', 'simulation_id', 'user_id')
+    readonly_fields = ('tracking_id', 'sent_at', 'created_at', 'updated_at')
+    ordering = ('-sent_at',)
+    
+    fieldsets = (
+        ('Basic Info', {
+            'fields': ('tracking_id', 'simulation_id', 'user_id', 'email_address')
+        }),
+        ('Email Details', {
+            'fields': ('subject', 'template_type', 'sender_profile', 'sent_at')
+        }),
+        ('Tracking Status', {
+            'fields': ('is_opened', 'first_opened_at', 'last_opened_at', 'open_count',
+                      'is_clicked', 'first_clicked_at', 'last_clicked_at', 'click_count')
+        }),
+        ('Engagement', {
+            'fields': ('total_read_time_seconds', 'is_forwarded', 'is_printed')
+        }),
+        ('Device Info', {
+            'fields': ('user_agent', 'device_type', 'browser', 'email_client', 'operating_system')
+        }),
+        ('Location', {
+            'fields': ('ip_address', 'country', 'city', 'timezone')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at')
+        })
+    )
+
+@admin.register(EmailOpen)
+class EmailOpenAdmin(admin.ModelAdmin):
+    list_display = ('email_tracking', 'opened_at', 'ip_address', 'email_client', 'device_type')
+    list_filter = ('opened_at', 'email_client', 'device_type', 'country')
+    search_fields = ('email_tracking__email_address', 'ip_address', 'country', 'city')
+    ordering = ('-opened_at',)
+
+@admin.register(EmailClick)
+class EmailClickAdmin(admin.ModelAdmin):
+    list_display = ('email_tracking', 'clicked_at', 'original_url', 'link_position', 'button_type')
+    list_filter = ('clicked_at', 'link_position', 'button_type', 'country')
+    search_fields = ('email_tracking__email_address', 'original_url', 'link_text')
+    ordering = ('-clicked_at',)
+
+@admin.register(EmailEngagement)
+class EmailEngagementAdmin(admin.ModelAdmin):
+    list_display = ('email_tracking', 'session_start', 'time_spent_seconds', 'scroll_percentage', 'is_active_reading')
+    list_filter = ('session_start', 'is_active_reading', 'copied_text', 'right_clicked')
+    search_fields = ('email_tracking__email_address',)
+    ordering = ('-session_start',)

@@ -10,6 +10,7 @@ import {
   TrashIcon
 } from '@heroicons/react/24/outline';
 import { getEmployeeList, deleteEmployees } from '../../services/employeeService';
+import { riskService } from '../../services/riskService';
 import ConfirmDeleteModal from './modals/ConfirmDeleteModal';
 import { toast } from 'react-hot-toast';
 
@@ -56,12 +57,33 @@ const EmployeeManagement = () => {
         status: selectedStatus
       };
       
-      const response = await getEmployeeList(params);
+      // Fetch both employee list and risk data
+      const [employeeResponse, riskResponse] = await Promise.all([
+        getEmployeeList(params),
+        riskService.getOrganizationRiskOverview().catch(() => ({ organization_risk_overview: [] }))
+      ]);
       
-      if (response.data.success) {
-        setEmployees(response.data.data.employees);
-        setTotalCount(response.data.data.total_count);
-        setDepartments(response.data.data.filters.departments);
+      if (employeeResponse.data.success) {
+        let employees = employeeResponse.data.data.employees;
+        
+        // Merge risk data with employee data
+        if (riskResponse.organization_risk_overview) {
+          const riskMap = new Map();
+          riskResponse.organization_risk_overview.forEach(emp => {
+            if (emp.userID) {
+              riskMap.set(emp.userID, emp.current_risk_score);
+            }
+          });
+          
+          employees = employees.map(emp => ({
+            ...emp,
+            current_risk_score: riskMap.get(emp.userID) || emp.risk_score || 0
+          }));
+        }
+        
+        setEmployees(employees);
+        setTotalCount(employeeResponse.data.data.total_count);
+        setDepartments(employeeResponse.data.data.filters.departments);
       } else {
         throw new Error('Failed to fetch employee data');
       }
@@ -111,8 +133,8 @@ const EmployeeManagement = () => {
 
   // Risk level display
   const getRiskBadge = (employee) => {
-    const riskScore = employee.individualRisk;
-    if (riskScore === null || riskScore === undefined) {
+    const riskScore = employee.current_risk_score;
+    if (riskScore === null || riskScore === undefined || riskScore === 0) {
       return <span className="text-gray-400 text-sm">Not assessed</span>;
     }
     
@@ -130,7 +152,7 @@ const EmployeeManagement = () => {
     
     return (
       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.className}`}>
-        {config.text} ({risk.toFixed(1)})
+        {config.text} ({risk})
       </span>
     );
   };
@@ -363,7 +385,7 @@ const EmployeeManagement = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-[#2a2a2a] rounded-lg p-6">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg p-6 border border-slate-600/20">
         <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
@@ -449,7 +471,7 @@ const EmployeeManagement = () => {
       )}
 
       {/* Employee Table */}
-      <div className="bg-[#2a2a2a] rounded-lg overflow-hidden">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg overflow-hidden border border-slate-600/20">
         {employees.length === 0 ? (
           <div className="text-center py-12">
             <UserIcon className="w-12 h-12 text-gray-600 mx-auto mb-4" />
@@ -464,7 +486,7 @@ const EmployeeManagement = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-700">
-              <thead className="bg-[#1a1a1a]">
+              <thead className="bg-gradient-to-r from-slate-900 to-slate-950">
                 <tr>
                   <th className="px-6 py-3 text-left">
                     <input
@@ -497,9 +519,9 @@ const EmployeeManagement = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-[#2a2a2a] divide-y divide-gray-700">
+              <tbody className="bg-gradient-to-r from-slate-800 to-slate-900 divide-y divide-slate-600/30">
                 {employees.map((employee) => (
-                  <tr key={employee.userID} className="hover:bg-[#3a3a3a] transition-colors">
+                  <tr key={employee.userID} className="hover:bg-slate-700/50 transition-colors">
                     {/* Checkbox */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <input
@@ -568,7 +590,7 @@ const EmployeeManagement = () => {
 
                         {/* Dropdown Menu */}
                         {openDropdownId === employee.userID && (
-                          <div className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] rounded-md shadow-lg border border-gray-600 z-10">
+                          <div className="absolute right-0 mt-2 w-48 bg-gradient-to-r from-slate-900 to-slate-950 rounded-md shadow-lg border border-slate-600/20 z-10">
                             <div className="py-1">
                               <button
                                 onClick={() => handleDeleteSingleEmployee(employee)}

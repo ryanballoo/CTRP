@@ -21,7 +21,11 @@ try:
     print("Successfully connected to MongoDB Atlas!")
 except Exception as e:
     print("Error connecting to MongoDB Atlas:", e)
-    db = None 
+    db = None
+
+def get_db():
+    """Get database instance"""
+    return db 
 
 
 

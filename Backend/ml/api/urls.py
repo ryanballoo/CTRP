@@ -40,11 +40,11 @@ urlpatterns = [
     path('phishing/', phishing_api.list_phishing_emails, name='list_phishing_emails'),  # GET /api/ml/phishing/
     path('phishing/generate/', phishing_api.generate_phishing_email, name='generate_phishing_email'),
     path('phishing/list/', phishing_api.list_phishing_emails, name='list_phishing_emails_alt'),  # Alternative route
+    path('phishing/statistics/', phishing_api.get_phishing_statistics, name='get_phishing_statistics'),
     path('phishing/templates/', phishing_api.get_phishing_templates, name='get_phishing_templates'),
     path('phishing/test-connection/', phishing_api.test_llama_connection, name='test_llama_connection'),
     path('phishing/health-check/', phishing_api.simple_health_check, name='simple_health_check'),
     path('phishing/<str:simulation_id>/approve/', phishing_api.approve_phishing_email, name='approve_phishing_email'),
     path('phishing/<str:simulation_id>/launch/', phishing_api.launch_phishing_simulation, name='launch_phishing_simulation'),
-    path('phishing/<str:simulation_id>/', phishing_api.get_phishing_email_details, name='get_phishing_email_details'),
     path('phishing/<str:simulation_id>/', phishing_api.get_phishing_email_details, name='get_phishing_email_details'),
 ]

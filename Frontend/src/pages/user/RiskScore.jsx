@@ -1,16 +1,28 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Sidebar from "../../components/user/Sidebar";
+import NotificationWrapper from "../../components/common/NotificationWrapper";
 import { riskService } from "../../services/riskService";
-import { ShieldExclamationIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { ShieldExclamationIcon, ClockIcon, ChartBarIcon } from '@heroicons/react/24/outline';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 function RiskScore() {
   const [riskData, setRiskData] = useState(null);
+  const [trendData, setTrendData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [trendLoading, setTrendLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [, setTrendError] = useState(null);
+  const [trendPeriod, setTrendPeriod] = useState('6'); // 3, 6, or 12 months
 
   useEffect(() => {
     fetchRiskScore();
   }, []);
+
+  useEffect(() => {
+    if (riskData) {
+      fetchRiskTrends();
+    }
+  }, [trendPeriod, riskData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchRiskScore = async () => {
     try {
@@ -23,6 +35,44 @@ function RiskScore() {
       setLoading(false);
     }
   };
+
+  const fetchRiskTrends = async () => {
+    try {
+      setTrendLoading(true);
+      setTrendError(null);
+      const response = await riskService.getMyRiskTrends(parseInt(trendPeriod));
+      setTrendData(response);
+    } catch (err) {
+      console.warn('Risk trends not available');
+      setTrendError('Historical data not available');
+      setTrendData(null);
+    } finally {
+      setTrendLoading(false);
+    }
+  };
+
+
+
+  // Process trend data for chart display
+  const riskTrends = useMemo(() => {
+    if (trendData?.trends && trendData.trends.length > 0) {
+      return trendData.trends.map(item => ({
+        month: item.month || new Date(item.date).toLocaleDateString('en-US', { month: 'short' }),
+        riskScore: item.risk_score || 0
+      }));
+    }
+    
+    // If no historical data but we have current risk score, show current month
+    if (riskData?.current_risk?.risk_score !== undefined) {
+      const currentMonth = new Date().toLocaleDateString('en-US', { month: 'short' });
+      return [{
+        month: currentMonth,
+        riskScore: riskData.current_risk.risk_score
+      }];
+    }
+    
+    return [];
+  }, [trendData, riskData]);
 
   const getRiskColor = (level) => {
     switch (level?.toUpperCase()) {
@@ -97,6 +147,7 @@ function RiskScore() {
   return (
     <div className="flex min-h-screen bg-[#111111]">
       <Sidebar />
+      <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
         <div className="max-w-7xl mx-auto pb-8">
           <h1 className="text-3xl font-bold text-white mb-6">Your Risk Score</h1>
@@ -118,7 +169,7 @@ function RiskScore() {
                     <h2 className="text-2xl font-bold text-white mb-2">Current Risk Level</h2>
                     <div className="flex items-center space-x-4">
                       <span className={`text-4xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
-                        {Math.round(currentRisk.risk_score)}/100
+                        {currentRisk.risk_score}/100
                       </span>
                       <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk.risk_level)} border border-current`}>
                         {currentRisk.risk_level} RISK
@@ -133,21 +184,158 @@ function RiskScore() {
                 </div>
               </div>
 
+              {/* Risk Trend Chart */}
+              <div className="bg-[#1a1a1a] p-6 rounded-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center space-x-2">
+                    <ChartBarIcon className="w-5 h-5 text-blue-400" />
+                    <h3 className="text-lg font-semibold text-white">Risk Score History</h3>
+                  </div>
+                  <div className="flex space-x-2">
+                    {['3', '6', '12'].map(period => (
+                      <button
+                        key={period}
+                        onClick={() => setTrendPeriod(period)}
+                        className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                          trendPeriod === period
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                        }`}
+                      >
+                        {period} months
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="h-64">
+                  {trendLoading ? (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                      <span className="ml-2 text-gray-400">Loading trends...</span>
+                    </div>
+                  ) : riskTrends.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={riskTrends}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                        <XAxis dataKey="month" stroke="#9CA3AF" />
+                        <YAxis stroke="#9CA3AF" domain={[0, 100]} />
+                        <Tooltip 
+                          contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
+                          labelStyle={{ color: '#F3F4F6' }}
+                          formatter={(value) => [`${value}/100`, 'Risk Score']}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="riskScore" 
+                          stroke="#3B82F6" 
+                          strokeWidth={3}
+                          dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                          name="Risk Score" 
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : riskData?.current_risk?.risk_score !== undefined ? (
+                    <div className="flex items-center justify-center h-full text-gray-400">
+                      <div className="text-center">
+                        <div className="text-6xl font-bold text-blue-400 mb-2">
+                          {riskData.current_risk.risk_score}
+                        </div>
+                        <p className="text-lg text-white mb-1">Current Risk Score</p>
+                        <p className="text-sm text-gray-500">Complete more assessments to see historical trends</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-gray-400">
+                      <div className="text-center">
+                        <ChartBarIcon className="w-12 h-12 mx-auto mb-2 text-gray-500" />
+                        <p>No risk data available</p>
+                        <p className="text-sm text-gray-500 mt-1">Complete a security assessment to see your risk score</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {riskTrends.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-blue-400">
+                        {riskTrends.length > 1 ? 
+                          (riskTrends[riskTrends.length - 1].riskScore > riskTrends[riskTrends.length - 2].riskScore ? '↑' : '↓') 
+                          : '→'
+                        }
+                        {riskTrends.length > 1 ? 
+                          Math.abs(riskTrends[riskTrends.length - 1].riskScore - riskTrends[riskTrends.length - 2].riskScore)
+                          : 0
+                        } pts
+                      </div>
+                      <div className="text-gray-400 text-sm">Monthly Change</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-green-400">
+                        {Math.min(...riskTrends.map(d => d.riskScore))}/100
+                      </div>
+                      <div className="text-gray-400 text-sm">Lowest Score</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-red-400">
+                        {Math.max(...riskTrends.map(d => d.riskScore))}/100
+                      </div>
+                      <div className="text-gray-400 text-sm">Highest Score</div>
+                    </div>
+                  </div>
+                ) : riskData?.current_risk?.risk_score !== undefined ? (
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-400">N/A</div>
+                      <div className="text-gray-400 text-sm">Monthly Change</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-blue-400">
+                        {riskData.current_risk.risk_score}/100
+                      </div>
+                      <div className="text-gray-400 text-sm">Current Score</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-400">N/A</div>
+                      <div className="text-gray-400 text-sm">Historical High</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-400">N/A</div>
+                      <div className="text-gray-400 text-sm">Monthly Change</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-400">N/A</div>
+                      <div className="text-gray-400 text-sm">Current Score</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-400">N/A</div>
+                      <div className="text-gray-400 text-sm">Historical High</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Assessment Summary */}
               <div className="bg-[#1a1a1a] p-6 rounded-lg">
                 <h3 className="text-lg font-semibold text-white mb-4">Assessment Summary</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-400">{riskData.total_assessments}</div>
+                    <div className="text-2xl font-bold text-blue-400">
+                      {riskData?.total_assessments !== undefined && riskData.total_assessments <= 10 ? 
+                        riskData.total_assessments : 
+                        (hasRiskData ? 1 : 'N/A')}
+                    </div>
                     <div className="text-gray-400 text-sm">Total Assessments</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-purple-400">{currentRisk.department || 'N/A'}</div>
+                    <div className="text-2xl font-bold text-purple-400">{currentRisk?.department || 'N/A'}</div>
                     <div className="text-gray-400 text-sm">Department</div>
                   </div>
                   <div className="text-center">
-                    <div className={`text-2xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
-                      {currentRisk.risk_level}
+                    <div className={`text-2xl font-bold ${currentRisk?.risk_level ? getRiskColor(currentRisk.risk_level) : 'text-gray-400'}`}>
+                      {currentRisk?.risk_level || 'N/A'}
                     </div>
                     <div className="text-gray-400 text-sm">Current Level</div>
                   </div>

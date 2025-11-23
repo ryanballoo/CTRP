@@ -8,7 +8,6 @@ import re
 import datetime 
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from ml.services.risk_integration_service import risk_integration_service
 import logging
 
 logger = logging.getLogger(__name__) 
@@ -35,12 +34,12 @@ class RiskTriggerMiddleware(MiddlewareMixin):
             r"^/api/sensitive/.*$"
             ]
         for pattern in restricted_patterns:
-                if re.match(pattern, path) and role != "admin":
+                if re.match(pattern, path) and role != "SECURITYADMIN":
                     risk_points += 40
                     risk_reasons.append("Unauthorized admin/sensitive access attempt")
 
         #example 2: sensitive HTTP methods 
-        if method in ["DELETE", "PUT", "PATCH"] and role not in ["admin", "manager"]:
+        if method in ["DELETE", "PUT", "PATCH"] and role != "SECURITYADMIN":
             risk_points += 25
             risk_reasons.append(f"Restricted method {method} attempted")
 
@@ -76,29 +75,8 @@ class RiskTriggerMiddleware(MiddlewareMixin):
                 'timestamp': now.isoformat()
             }
             
-            # Get comprehensive risk assessment
-            ml_assessment = risk_integration_service.assess_comprehensive_risk(
-                user_id, request_context
-            )
-            
-            # Use ML assessment if available and more severe
-            if ml_assessment.get('success'):
-                ml_risk_level = ml_assessment['overall_risk']['level']
-                ml_score = ml_assessment['overall_risk']['score']
-                
-                # Take the higher risk assessment
-                if (ml_risk_level == "HIGH" and risk_level != "HIGH") or \
-                   (ml_risk_level == "MEDIUM" and risk_level == "LOW"):
-                    risk_level = ml_risk_level
-                    flagged = ml_risk_level == "HIGH"
-                    risk_reasons.append(f"ML risk assessment: {ml_risk_level} (score: {ml_score:.2f})")
-                    
-                    # Add ML recommendations to reasons
-                    ml_recommendations = ml_assessment.get('recommendations', [])
-                    if ml_recommendations:
-                        risk_reasons.append(f"Recommendations: {'; '.join(ml_recommendations[:2])}")
-                        
-                logger.info(f"Enhanced risk assessment for user {user_id}: {risk_level} (ML: {ml_risk_level})")
+            # Simple risk assessment without ML integration
+            logger.info(f"Risk assessment for user {user_id}: {risk_level}")
             
         except Exception as e:
             logger.warning(f"ML risk assessment failed for user {user_id}: {e}")

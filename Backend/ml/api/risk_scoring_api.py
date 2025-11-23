@@ -73,7 +73,7 @@ def predict_user_risk(request):
             userID=user_id,
             simulationID=simulation_id,
             department=user.get('department', 'Unknown'),
-            score=prediction['risk_score'] * 100,  # Convert to 0-100 scale
+            score=round(prediction['risk_score'] * 100),  # Convert to 0-100 scale as whole number
             riskLevel=prediction['risk_level'],
             flagged=prediction['risk_level'] == 'HIGH'
         )
@@ -153,7 +153,7 @@ def batch_risk_assessment(request):
                     userID=user_id,
                     simulationID=simulation_id,
                     department=user.get('department', 'Unknown'),
-                    score=prediction['risk_score'] * 100,
+                    score=round(prediction['risk_score'] * 100),
                     riskLevel=prediction['risk_level'],
                     flagged=prediction['risk_level'] == 'HIGH'
                 )
@@ -332,48 +332,13 @@ def get_model_status(request):
 @permission_classes([IsAuthenticated])
 def comprehensive_risk_assessment(request):
     """
-    Comprehensive risk assessment combining ML, behavioral, and historical analysis
-    
-    POST /api/ml/risk/comprehensive/
-    Body: {
-        "userID": "USR-123",
-        "include_recommendations": true
-    }
+    Comprehensive risk assessment - DISABLED
+    This endpoint has been disabled as the risk integration service has been removed.
     """
-    try:
-        from ..services.risk_integration_service import risk_integration_service
-        
-        data = request.data
-        user_id = data.get('userID')
-        
-        if not user_id:
-            return Response({
-                "error": "userID is required"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Get user data and check organizationID
-        user = user_repo.get_user_by_userID(user_id)
-        if not user:
-            return Response({
-                "error": "User not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        if hasattr(request.user, 'organizationID') and user.get('organizationID') != request.user.organizationID:
-            return Response({
-                "error": "Access denied - different organization"
-            }, status=status.HTTP_403_FORBIDDEN)
-        
-        # Get comprehensive risk assessment
-        assessment = risk_integration_service.assess_comprehensive_risk(user_id)
-        
-        return Response(assessment, status=status.HTTP_200_OK)
-        
-    except Exception as e:
-        logger.error(f"Error in comprehensive risk assessment: {e}")
-        return Response({
-            "error": "Comprehensive assessment failed",
-            "message": str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    return Response({
+        "error": "Comprehensive risk assessment disabled",
+        "message": "This feature has been temporarily disabled"
+    }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 @api_view(['POST'])
 @authentication_classes([CustomJWTAuthentication])
@@ -455,7 +420,7 @@ def assess_simulation_impact(request):
             userID=user_id,
             simulationID=simulation_id,
             department=user.get('department', 'Unknown'),
-            score=final_risk_score,
+            score=round(final_risk_score),
             riskLevel=risk_level,
             flagged=risk_level == "HIGH"
         )
@@ -505,15 +470,23 @@ def get_my_risk_score(request):
     try:
         user_id = request.user.userID
         
+        # Get user document first to check for risk_score
+        user = user_repo.get_user_by_userID(user_id)
+        
         # Get risk history for current user
         risk_history = risk_repo.get_risks_by_user(user_id)
         
-        # Get latest risk score
-        latest_risk = risk_history[0] if risk_history else None
-        
-        # Format for frontend expectations
+        # Get latest risk score - prioritize user document risk_score
         current_risk_data = None
-        if latest_risk:
+        if user and user.get('risk_score') is not None:
+            current_risk_data = {
+                "risk_score": user.get('risk_score', 0),
+                "risk_level": user.get('risk_level', 'Unknown'),
+                "last_assessment": user.get('training_data_generated_at'),
+                "department": user.get('department')
+            }
+        elif risk_history:
+            latest_risk = risk_history[0]
             current_risk_data = {
                 "risk_score": latest_risk.get('score', 0),
                 "risk_level": latest_risk.get('riskLevel', 'Unknown'),
@@ -562,7 +535,7 @@ def get_organization_risk_overview(request):
         
         for user in org_users:
             # Use risk score from user document (seeded data) or risk_scores collection
-            user_risk_score = user.get('risk_score', 0) * 100 if user.get('risk_score') else 0  # Convert 0-1 to 0-100
+            user_risk_score = user.get('risk_score', 0)
             user_risk_level = user.get('risk_level', 'LOW')
             
             # Fallback to risk_scores collection if no seeded data
@@ -653,7 +626,7 @@ def get_dashboard_data(request):
         
         for user in org_users:
             # Use risk score from user document (seeded data) or risk_scores collection
-            user_risk_score = user.get('risk_score', 0) * 100 if user.get('risk_score') else 0  # Convert 0-1 to 0-100
+            user_risk_score = user.get('risk_score', 0)
             user_risk_level = user.get('risk_level', 'LOW')
             
             # Fallback to risk_scores collection if no seeded data

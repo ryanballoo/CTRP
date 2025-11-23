@@ -35,7 +35,7 @@ class PhishingGenerationService:
         Args:
             ollama_host: Ollama server endpoint
         """
-        self.llama_handler = LLaMA3Handler(ollama_host=ollama_host)
+        self.llama_handler = LLaMA3Handler(ollama_host=ollama_host, timeout=300)  # 5 minute timeout
         self.prompt_templates = PhishingPromptTemplates()
         self.sanitizer = PhishingContentSanitizer()
         
@@ -56,11 +56,29 @@ class PhishingGenerationService:
                 - difficulty: Difficulty level
                 - custom_prompt: Custom description (if custom)
                 - simulation_id: Optional simulation ID
+                - save_as_draft: Boolean flag for draft updates
+                - generatedContent: Pre-generated content for draft updates
                 
         Returns:
             Dict containing generation results and metadata
         """
         try:
+            # Log all incoming requests for debugging
+            logger.info(f"Incoming generation request - save_as_draft: {generation_request.get('save_as_draft')}")
+            logger.info(f"Incoming generation request - has generatedContent: {bool(generation_request.get('generatedContent'))}")
+            logger.info(f"Incoming generation request keys: {list(generation_request.keys())}")
+            
+            # Check if this is a draft save with existing content
+            if generation_request.get("save_as_draft") and generation_request.get("generatedContent"):
+                logger.info("🔄 Calling _save_draft_update method")
+                return self._save_draft_update(admin_user_id, organization_id, generation_request)
+            elif generation_request.get("save_as_draft"):
+                logger.warning("⚠️ save_as_draft=True but no generatedContent found!")
+                logger.warning(f"generatedContent value: {generation_request.get('generatedContent')}")
+            
+            logger.info("➡️ Continuing with normal generation flow")
+            
+            # Continue with normal generation flow
             # Validate request
             validation_result = self._validate_generation_request(generation_request)
             if not validation_result["valid"]:
@@ -318,6 +336,14 @@ class PhishingGenerationService:
                 metadata = generated_content.get("metadata", {})
                 sanitization_report = generation_data.get("sanitizationReport", {})
                 
+                # Determine status based on sent flag first, then approved flag
+                if sim_with_edits.get("sent", False) or generation_data.get("sent", False):
+                    status = "sent"
+                elif generation_data.get("approved", False):
+                    status = "approved"
+                else:
+                    status = "pending_approval"
+                
                 formatted_emails.append({
                     "simulation_id": sim_with_edits["simulationID"],
                     "subject": generated_content.get("subject", ""),
@@ -333,7 +359,11 @@ class PhishingGenerationService:
                     "risk_level": sanitization_report.get("risk_level", "UNKNOWN"),
                     "industry": metadata.get("industry", "Unknown"),
                     "urgency_level": metadata.get("urgency_level", "medium"),
-                    "status": "approved" if generation_data.get("approved", False) else "pending_approval",
+                    "status": status,
+                    # Add sent status fields
+                    "sent": sim_with_edits.get("sent", False) or generation_data.get("sent", False),
+                    "sent_at": sim_with_edits.get("sentAt") or generation_data.get("sentAt"),
+                    "sent_by": sim_with_edits.get("sentBy") or generation_data.get("sentBy"),
                     # Add edit status indicator
                     "is_edited": len(sim.get('edits', [])) > 0,
                     "last_edited": metadata.get('lastEdited', {}).get('editedAt') if metadata.get('lastEdited') else None
@@ -488,6 +518,34 @@ class PhishingGenerationService:
                 "error": "Failed to retrieve template options",
                 "error_type": "INTERNAL_ERROR"
             }
+
+    def get_phishing_statistics(self, organization_id: str) -> Dict[str, any]:
+        """
+        Get phishing email statistics for an organization
+        
+        Args:
+            organization_id: Organization ID
+            
+        Returns:
+            Dict containing phishing email statistics
+        """
+        try:
+            from database.models.simulations.simulations import count_phishing_simulations_by_status_enhanced
+            
+            stats = count_phishing_simulations_by_status_enhanced(organization_id)
+            
+            return {
+                "success": True,
+                "statistics": stats
+            }
+            
+        except Exception as e:
+            logger.error(f"Error retrieving phishing statistics: {e}")
+            return {
+                "success": False,
+                "error": "Failed to retrieve statistics",
+                "error_type": "DATABASE_ERROR"
+            }
     
     def _validate_generation_request(self, request: Dict) -> Dict[str, any]:
         """Validate generation request parameters"""
@@ -534,9 +592,9 @@ class PhishingGenerationService:
             if not user:
                 return {"allowed": False, "error": "User not found"}
             
-            # Check role permissions (SECURITYADMIN or ADMIN)
+            # Check role permissions (SECURITYADMIN only)
             user_role = user.get("role", "")
-            if user_role not in ["SECURITYADMIN", "ADMIN"]:
+            if user_role != "SECURITYADMIN":
                 return {"allowed": False, "error": "Insufficient permissions - SECURITYADMIN role required"}
             
             # Check organization match
@@ -558,12 +616,23 @@ class PhishingGenerationService:
         company_name = request.get("company_name", "Your Organization")
         template_id = request.get("template_id", "urgent_action")
         
-        # Create a simplified template-based prompt
+        # Enhanced urgency mapping with specific instructions
         urgency_mapping = {
-            "low": "polite and informational",
-            "medium": "moderately urgent", 
-            "high": "extremely urgent and time-sensitive"
+            "low": {
+                "tone": "polite, informational, and non-threatening",
+                "instructions": "Use calm language, provide detailed explanations, and avoid time pressure"
+            },
+            "medium": {
+                "tone": "moderately urgent with some time sensitivity",
+                "instructions": "Include reasonable deadlines, use professional concern, create mild sense of urgency"
+            },
+            "high": {
+                "tone": "extremely urgent, time-critical, and action-demanding",
+                "instructions": "Use immediate action words, create strong time pressure, emphasize consequences of delay"
+            }
         }
+        
+        urgency_config = urgency_mapping.get(urgency_level, urgency_mapping["medium"])
         
         industry_context = {
             "technology": "IT systems, software updates, security patches",
@@ -577,11 +646,11 @@ class PhishingGenerationService:
         }
         
         template_prompts = {
-            "urgent_action": f"Create a {urgency_mapping[urgency_level]} phishing email pretending to be from {company_name}'s IT department about an urgent security issue requiring immediate action related to {industry_context.get(industry, 'business systems')}.",
-            "it_support": f"Generate a phishing email impersonating {company_name}'s IT support requesting password verification due to system maintenance in the {industry} sector.",
-            "financial_alert": f"Create a phishing email pretending to be from {company_name}'s finance team about suspicious account activity requiring verification.",
-            "hr_notice": f"Generate a phishing email appearing to be from {company_name}'s HR department about policy updates requiring employee action.",
-            "delivery_notification": f"Create a phishing email pretending to be a delivery notification for {company_name} requiring action to reschedule delivery."
+            "urgent_action": f"Create a phishing email with {urgency_config['tone']} tone pretending to be from {company_name}'s IT department about a security issue related to {industry_context.get(industry, 'business systems')}.",
+            "it_support": f"Generate a phishing email with {urgency_config['tone']} tone impersonating {company_name}'s IT support requesting password verification due to system maintenance in the {industry} sector.",
+            "financial_alert": f"Create a phishing email with {urgency_config['tone']} tone pretending to be from {company_name}'s finance team about account activity requiring verification.",
+            "hr_notice": f"Generate a phishing email with {urgency_config['tone']} tone appearing to be from {company_name}'s HR department about policy updates requiring employee action.",
+            "delivery_notification": f"Create a phishing email with {urgency_config['tone']} tone pretending to be a delivery notification for {company_name} requiring action to reschedule delivery."
         }
         
         base_prompt = template_prompts.get(template_id, template_prompts["urgent_action"])
@@ -591,16 +660,22 @@ You are an expert cybersecurity trainer creating educational phishing simulation
 
 TASK: {base_prompt}
 
+URGENCY INSTRUCTIONS:
+{urgency_config['instructions']}
+
 REQUIREMENTS:
 - Make it realistic but clearly marked as training
 - Include subtle red flags that trained users should notice
 - Use professional language appropriate for {industry} industry
-- Make the urgency level: {urgency_level}
+- URGENCY LEVEL: {urgency_level.upper()} - {urgency_config['tone']}
 - Target company: {company_name}
+- Tone and language must match the specified urgency level exactly
 
 FORMAT:
-Subject: [Create compelling subject line]
-Body: [Create email body with realistic formatting]
+Subject: [Create compelling subject line matching {urgency_level} urgency]
+Body: [Create email body with realistic formatting and {urgency_level} urgency tone]
+
+CRITICAL: The email tone, language, and call-to-action must reflect {urgency_level} urgency level.
 
 Remember this is for cybersecurity training purposes only.
 """
@@ -690,6 +765,13 @@ Remember this is for cybersecurity training purposes only.
                 "organizationID": organization_id,
                 "createdBy": admin_user_id,
                 "templateType": template_type,
+                "status": "DRAFT",  # New simulations start as drafts
+                "metadata": {
+                    "urgency_level": generation_request.get("urgency_level", "medium"),
+                    "sanitized": True,
+                    "industry": generation_request.get("industry", "technology"),
+                    "company_name": generation_request.get("company_name", "Organization")
+                },
                 "generationData": generation_data,
                 "createdAt": datetime.now(timezone.utc).isoformat(),
                 "updatedAt": datetime.now(timezone.utc).isoformat()
@@ -721,6 +803,25 @@ Remember this is for cybersecurity training purposes only.
                 if sim.get("generationData", {}).get("approved", False) == approved_filter
             ]
         
+        # Add status filter for sent simulations
+        if "status" in filters:
+            status_filter = filters["status"]
+            if status_filter == "sent":
+                filtered = [
+                    sim for sim in filtered
+                    if sim.get("sent", False) or sim.get("generationData", {}).get("sent", False)
+                ]
+            elif status_filter == "approved":
+                filtered = [
+                    sim for sim in filtered
+                    if sim.get("generationData", {}).get("approved", False) and not (sim.get("sent", False) or sim.get("generationData", {}).get("sent", False))
+                ]
+            elif status_filter == "pending_approval":
+                filtered = [
+                    sim for sim in filtered
+                    if not sim.get("generationData", {}).get("approved", False) and not (sim.get("sent", False) or sim.get("generationData", {}).get("sent", False))
+                ]
+        
         if "difficulty" in filters:
             difficulty_filter = filters["difficulty"]
             filtered = [
@@ -736,3 +837,206 @@ Remember this is for cybersecurity training purposes only.
             ]
         
         return filtered
+    
+    def _save_draft_update(self, admin_user_id: str, organization_id: str, generation_request: Dict) -> Dict[str, any]:
+        """
+        Save draft update with pre-generated content (for edited emails)
+        
+        Args:
+            admin_user_id: ID of the admin saving the draft
+            organization_id: Organization ID for scoping  
+            generation_request: Request with generatedContent and save_as_draft=True
+            
+        Returns:
+            Dict containing save results
+        """
+        try:
+            logger.info("Processing draft save with existing content")
+            logger.info(f"Full generation_request keys: {list(generation_request.keys())}")
+            logger.info(f"Generation request data: {generation_request}")
+            
+            # Extract the generated content
+            generated_content = generation_request.get("generatedContent", {})
+            logger.info(f"Generated content keys: {list(generated_content.keys()) if generated_content else 'None'}")
+            logger.info(f"Generated content: {generated_content}")
+            
+            if not generated_content:
+                logger.error("No generated content provided for draft save")
+                return {
+                    "success": False,
+                    "error": "No generated content provided for draft save",
+                    "error_type": "VALIDATION_ERROR"
+                }
+            
+            # Get or create simulation ID
+            simulation_id = generation_request.get("simulation_id")
+            if not simulation_id:
+                # Check if there's an existing simulation_id in the generated_content
+                existing_sim_id = generated_content.get("simulation_id")
+                if existing_sim_id:
+                    simulation_id = existing_sim_id
+                else:
+                    # Create new simulation ID for first-time draft save
+                    timestamp = int(time.time())
+                    simulation_id = f"SIM-PHISH-{timestamp}"
+            
+            logger.info(f"Using simulation ID for draft save: {simulation_id}")
+            
+            # Verify permissions
+            permission_check = self._check_generation_permissions(admin_user_id, organization_id)
+            if not permission_check["allowed"]:
+                return {
+                    "success": False,
+                    "error": permission_check["error"],
+                    "error_type": "PERMISSION_ERROR"
+                }
+            
+            # Extract content from the generated content structure
+            subject = (generated_content.get("subject") or 
+                      generated_content.get("generated_content", {}).get("subject") or 
+                      "No Subject")
+            
+            body = (generated_content.get("body") or 
+                   generated_content.get("content") or
+                   generated_content.get("generated_content", {}).get("body") or 
+                   "No Content")
+            
+            logger.info(f"Extracted subject: {subject}")
+            logger.info(f"Extracted body length: {len(body) if body else 0}")
+            logger.info(f"Subject source: {generated_content.get('subject') and 'direct' or generated_content.get('generated_content', {}).get('subject') and 'nested' or 'fallback'}")
+            logger.info(f"Body source: {generated_content.get('body') and 'body' or generated_content.get('content') and 'content' or generated_content.get('generated_content', {}).get('body') and 'nested' or 'fallback'}")
+            
+            # Apply safety sanitization to edited content
+            logger.info("Starting content sanitization for draft save")
+            try:
+                sanitization_result = self.sanitizer.sanitize_email(subject, body)
+                logger.info(f"Sanitization completed successfully")
+                
+                # Check if sanitization was successful
+                is_safe = True  # sanitize_email always returns cleaned content
+                if sanitization_result.get("sanitization_report", {}).get("risk_level") == "HIGH":
+                    is_safe = False
+                    
+            except Exception as e:
+                logger.error(f"Sanitization failed: {e}")
+                # Fallback - use original content with warning
+                sanitization_result = {
+                    "subject": subject,
+                    "body": body,
+                    "sanitization_report": {
+                        "changes_made": [],
+                        "risk_level": "UNKNOWN",
+                        "warnings": [f"Sanitization failed: {str(e)}"],
+                        "blocked_content": []
+                    }
+                }
+                is_safe = True  # Allow fallback to continue
+            
+            if not is_safe:
+                logger.warning("Edited draft content failed safety validation")
+                logger.warning(f"Safety warnings: {sanitization_result['sanitization_report']['warnings']}")
+                return {
+                    "success": False,
+                    "error": "Edited content failed safety validation",
+                    "error_type": "SAFETY_ERROR",
+                    "warnings": sanitization_result["sanitization_report"]["warnings"]
+                }
+            
+            # Prepare template type
+            template_type = generation_request.get("industry", "technology")
+            if generation_request.get("prompt_type") == "custom":
+                template_type = "Custom"
+            
+            # Create or update simulation record
+            logger.info(f"Creating/updating simulation record: {simulation_id}")
+            
+            # Check if simulation already exists
+            existing_sim = getSimulationByID(simulation_id)
+            
+            if not existing_sim:
+                # Create new simulation
+                logger.info("Creating new simulation for draft save")
+                createSimulation(simulation_id, "phishing")
+            else:
+                logger.info("Updating existing simulation for draft save")
+            
+            # Prepare generation data
+            generation_data = {
+                "prompt": generation_request.get("custom_prompt", "Template-based generation"),
+                "llmModel": "llama3:8b",
+                "generatedContent": {
+                    "subject": sanitization_result["subject"],
+                    "body": sanitization_result["body"],
+                    "metadata": {
+                        "urgency_level": generation_request.get("urgency_level", "medium"),
+                        "industry": generation_request.get("industry", "technology"),
+                        "company_name": generation_request.get("company_name", "Organization"),
+                        "template_id": generation_request.get("template_id", "urgent_action"),
+                        "templateType": template_type,
+                        "is_draft_save": True
+                    }
+                },
+                "sanitized": True,
+                "sanitizationReport": sanitization_result["sanitization_report"],
+                "approved": False,
+                "approvedBy": None,
+                "approvedAt": None
+            }
+            
+            # Update simulation with generation data
+            update_data = {
+                "organizationID": organization_id,
+                "createdBy": admin_user_id,
+                "templateType": template_type,
+                "status": "DRAFT",
+                "metadata": {
+                    "urgency_level": generation_request.get("urgency_level", "medium"),
+                    "sanitized": True,
+                    "industry": generation_request.get("industry", "technology"),
+                    "company_name": generation_request.get("company_name", "Organization"),
+                    "is_draft_save": True
+                },
+                "generationData": generation_data,
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+                "updatedAt": datetime.now(timezone.utc).isoformat()
+            }
+            
+            logger.info(f"Attempting to update simulation {simulation_id} with data keys: {list(update_data.keys())}")
+            success = updateSimulation(simulation_id, update_data)
+            logger.info(f"updateSimulation returned: {success}")
+            
+            if not success:
+                return {
+                    "success": False,
+                    "error": "Failed to save draft simulation",
+                    "error_type": "DATABASE_ERROR"
+                }
+            
+            logger.info(f"Draft saved successfully: {simulation_id}")
+            
+            return {
+                "success": True,
+                "simulation_id": simulation_id,
+                "generated_content": {
+                    "subject": sanitization_result["subject"],
+                    "body": sanitization_result["body"],
+                    "metadata": generation_data["generatedContent"]["metadata"]
+                },
+                "sanitization_report": sanitization_result["sanitization_report"],
+                "generation_metadata": {
+                    "prompt_type": generation_request.get("prompt_type", "template"),
+                    "difficulty": generation_request.get("difficulty", generation_request.get("urgency_level", "medium")),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "created_by": admin_user_id,
+                    "organization_id": organization_id,
+                    "is_draft_save": True
+                }
+            }
+            
+        except Exception as e:
+            logger.error(f"Error saving draft update: {e}")
+            return {
+                "success": False,
+                "error": f"Internal error saving draft: {str(e)}",
+                "error_type": "INTERNAL_ERROR"
+            }

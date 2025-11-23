@@ -1,14 +1,35 @@
 // Frontend/src/pages/user/ModuleDetail.jsx
-import React, { useState, useEffect, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useContext } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import Sidebar from "../../components/user/Sidebar";
+import { AuthContext } from "../../context/AuthContext";
 import ModuleHeader from "../../components/user/training/ModuleHeader";
 import LessonView from "../../components/user/training/LessonView";
 import QuizView from "../../components/user/training/QuizView";
+import FillBlankSlide from "../../components/user/trainingmodcomponents/FillBlankSlide";
+import QuizSlide from "../../components/user/trainingmodcomponents/QuizSlide";
+import ResultScreen from "../../components/user/trainingmodcomponents/ResultScreen";
+import PhishingImageSlide from "../../components/user/trainingmodcomponents/PhishingImageSlide";
+import RichTextLesson from "../../components/user/trainingmodcomponents/RichTextLesson";
+//training module 2 imports - Social Engineering Awareness module
+import SEIntroSlide from "../../components/user/trainingmodcomponents/SEIntroSlide";
+import SEFillBlankSlide from "../../components/user/trainingmodcomponents/SEFillBlankSlide"
+import SEQuizSlide from "../../components/user/trainingmodcomponents/SEQuizSlide";
+import SEResultScreen from "../../components/user/trainingmodcomponents/SEResultScreen";
+//training module 3 imports - Password module
+import PasswordIntroSlide from "../../components/user/trainingmodcomponents/PasswordIntroSlide";
+import PasswordQuizSlide from "../../components/user/trainingmodcomponents/PasswordQuizSlide";
+import PasswordFillBlankSlide from "../../components/user/trainingmodcomponents/PasswordFillBlankSlide";
+import PasswordScenarioSlide from "../../components/user/trainingmodcomponents/PasswordScenarioSlide";
+import PasswordResultScreen from "../../components/user/trainingmodcomponents/PasswordResultScreen";
+
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
 const ModuleDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [module, setModule] = useState(null);
   const [progress, setProgress] = useState({});
   const [currentView, setCurrentView] = useState('overview'); // 'overview', 'lesson', 'quiz'
@@ -16,8 +37,22 @@ const ModuleDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Mock user ID - in real app this would come from auth context
-  const userId = 'user-123';
+  const [currentSlide, setCurrentSlide] = useState(1);
+  const [score, setScore] = useState(0);
+  const [totalSlides, setTotalSlides] = useState(0);
+
+  const handleNextSlide = (isCorrect) => {
+   if (isCorrect) setScore((prev) => prev + 1);
+   setCurrentSlide((prev) => prev + 1);
+  };
+
+  const handleRestartSlides = () => {
+   setCurrentSlide(1);
+   setScore(0);
+  };
+
+  // Get actual user ID from auth context
+  const userId = user?.userID || user?.email || user?.id || 'anonymous';
 
   const loadModuleData = useCallback(async () => {
     try {
@@ -92,8 +127,8 @@ const ModuleDetail = () => {
     if (currentLessonIndex < module.lessons.length - 1) {
       setCurrentLessonIndex(currentLessonIndex + 1);
     } else {
-      // All lessons completed, move to quiz
-      setCurrentView('quiz');
+      // All lessons completed, navigate to quiz URL
+      navigate(`/modules/${id}/quiz`);
     }
   };
 
@@ -200,7 +235,13 @@ const ModuleDetail = () => {
               Lessons
             </button>
             <button
-              onClick={() => setCurrentView('quiz')}
+              onClick={() => {
+                if (completedLessons.length >= module.lessons.length) {
+                  navigate(`/modules/${id}/quiz`);
+                } else {
+                  setCurrentView('quiz');
+                }
+              }}
               disabled={completedLessons.length < module.lessons.length}
               className={`px-4 py-2 rounded-lg transition-colors ${
                 currentView === 'quiz' 
@@ -210,8 +251,9 @@ const ModuleDetail = () => {
                     : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
               }`}
             >
-              Quiz
+              Interactive Quiz
             </button>
+
           </div>
 
           {/* Content area */}
@@ -226,16 +268,56 @@ const ModuleDetail = () => {
             )}
 
             {currentView === 'lesson' && (
-              <LessonView
-                lesson={module.lessons[currentLessonIndex]}
-                lessonIndex={currentLessonIndex}
-                totalLessons={module.lessons.length}
-                isCompleted={completedLessons.includes(module.lessons[currentLessonIndex]?.id)}
+              <div className="space-y-6">
+  {module.lessons.map((lesson, idx) => {
+    const isActive = currentLessonIndex === idx;
+    const isCompleted = progress.lessonsCompleted?.includes(lesson.id);
+
+    return (
+      <div
+        key={lesson.id}
+        className={`rounded-lg border p-6 transition-colors ${
+          isCompleted
+            ? 'bg-green-900/20 border-green-600'
+            : isActive
+            ? 'bg-blue-900/20 border-blue-600'
+            : 'bg-gray-800 border-gray-700'
+        }`}
+      >
+        <div
+          className="cursor-pointer flex justify-between items-center"
+          onClick={() => {
+            if (!isCompleted) completeLesson(lesson.id);
+            setCurrentLessonIndex(idx);
+          }}
+        >
+          <div>
+            <h4 className="font-semibold text-lg text-white">{idx + 1}. {lesson.title}</h4>
+            <p className="text-sm text-gray-400">{lesson.duration} minutes</p>
+          </div>
+          <span className="text-sm font-medium text-white">
+            {isCompleted ? 'Completed' : isActive ? 'Reading...' : 'Click to read'}
+          </span>
+        </div>
+
+        {isActive && (
+          <div className="mt-6 pt-6 border-t border-gray-700">
+            <div className="prose prose-invert max-w-none mb-6">
+              <RichTextLesson
+                lesson={lesson}
                 onNext={navigateToNextLesson}
-                onPrevious={navigateToPreviousLesson}
-                colorTheme={colorTheme}
+                showButton={true}
+                isLastLesson={idx === module.lessons.length - 1}
               />
-            )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  })}
+</div>
+
+)}
 
             {currentView === 'quiz' && (
               <QuizView
@@ -245,6 +327,155 @@ const ModuleDetail = () => {
                 colorTheme={colorTheme}
               />
             )}
+
+            {currentView === 'interactive' && module.slideFlow && (
+              <div>
+                <h2 className="text-2xl font-bold text-white mb-6">
+                  Interactive: {module.title}
+                </h2>
+
+            {/* Load the current slide */}
+            {(() => {
+              const currentSlideData = module.slideFlow[currentSlide - 1];
+
+              if (!currentSlideData) return (
+                <p className="text-gray-400">No slides available.</p>
+              );
+
+              switch (currentSlideData.type) {
+                case "fill-blank":
+                  return (
+                    <FillBlankSlide
+                      question={currentSlideData.question}
+                      correctAnswer={currentSlideData.correctAnswer}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                    />
+                  );
+
+                case "quiz":
+                  return (
+                    <QuizSlide
+                       question={currentSlideData.question}
+                       options={currentSlideData.options}
+                       correctAnswer={currentSlideData.correctAnswer}
+                       onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                    />
+                );
+
+                // ADD THIS MISSING CASE:
+                  case "phishing-images":
+  return (
+    <PhishingImageSlide
+      onSubmit={(isCorrect) => {
+        if (isCorrect) setScore((prev) => prev + 1);
+        // Do NOT advance currentSlide here; let onNext handle it after feedback
+      }}
+      onNext={() => {
+        if (currentImageIndex < currentSlideData.totalImages - 1) {
+          setCurrentImageIndex(currentImageIndex + 1);
+        } else {
+          setCurrentSlide(currentSlide + 1);
+        }
+      }}
+      onBack={() => {
+        if (currentImageIndex > 0) {
+          setCurrentImageIndex(currentImageIndex - 1);
+        }
+      }}
+      currentIndex={currentImageIndex}
+      totalImages={currentSlideData.totalImages}
+    />
+  );
+
+                case "result":
+                  return (
+                    <ResultScreen
+                      message={currentSlideData.message}
+                      score={score}
+                      total={module.slideFlow.length + 5}
+                      onRetry={() => {
+                        setScore(0);
+                        setCurrentSlide(1);
+                      }}
+                      onNextModule={handleRestartSlides}
+                    />
+                  );
+
+                 //Social Engineering Slides for Social Engineering Module
+                case "intro":
+                  return( <SEIntroSlide onNext={() => setCurrentSlide(2)} />);
+
+                case "se-fill-blank":
+                  return (
+                      <SEFillBlankSlide
+                        question={currentSlideData.question}
+                        correctAnswer={currentSlideData.correctAnswer}
+                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+
+                case "se-quiz":
+                  return (
+                      <SEQuizSlide
+                        question={currentSlideData.question}
+                        options={currentSlideData.options}
+                        correctAnswer={currentSlideData.correctAnswer}
+                        onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+                
+                case "se-result":
+                  return (
+                      <SEResultScreen
+                        score={score}
+                        total={totalSlides || module.slideFlow?.length - 2}
+                        onRestart={handleRestartSlides}
+                        onNext={handleRestartSlides}
+                      />
+                  );
+
+                case "password-intro":
+                  return <PasswordIntroSlide onNext={() => setCurrentSlide(currentSlide + 1)} />;
+
+                case "password-quiz":
+                  return (
+                      <PasswordQuizSlide
+                      question={currentSlideData.question}
+                      options={currentSlideData.options}
+                      correctAnswer={currentSlideData.correctAnswer}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+                case "password-fillblank":
+                  return (
+                      <PasswordFillBlankSlide
+                      question={currentSlideData.question}
+                      correctAnswer={currentSlideData.correctAnswer}
+                      onSubmit={(isCorrect) => handleNextSlide(isCorrect)}
+                      />
+                  );
+
+                case "password-scenario":
+                  return <PasswordScenarioSlide onSubmit={(isCorrect) => handleNextSlide(isCorrect)} />;
+
+                case "password-result":
+                  return (
+                      <PasswordResultScreen
+                      score={score}
+                      total={totalSlides || module.slideFlow?.length - 2}
+                      onRestart={handleRestartSlides}
+                      />
+                  );
+
+                default:
+                  return <p className="text-gray-400">Unknown slide type.</p>;
+              }
+            })()}
+          </div>
+        )}
+
           </div>
         </div>
       </div>
@@ -294,7 +525,7 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
 
       {/* Quiz section */}
       <div className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-4">Quiz</h3>
+        <h3 className="text-lg font-semibold text-white mb-4">Interactive Quiz</h3>
         <div className="p-4 bg-gray-800 rounded-lg">
           <p className="text-gray-300 mb-2">
             Test your knowledge with {module.quiz.questions.length} questions
@@ -304,6 +535,8 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
           </p>
         </div>
       </div>
+
+
 
       {/* Action button */}
       <div className="flex justify-center">
