@@ -103,7 +103,7 @@ function RiskScore() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen bg-[#111111]">
+      <div className="flex min-h-screen bg-[#0a0f1c]">
         <Sidebar />
         <div className="flex-1 p-6 ml-64">
           <div className="max-w-7xl mx-auto pb-8">
@@ -121,7 +121,7 @@ function RiskScore() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen bg-[#111111]">
+      <div className="flex min-h-screen bg-[#0a0f1c]">
         <Sidebar />
         <div className="flex-1 p-6 ml-64">
           <div className="max-w-7xl mx-auto pb-8">
@@ -145,7 +145,7 @@ function RiskScore() {
   const hasRiskData = currentRisk && currentRisk.risk_score !== undefined;
 
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       <Sidebar />
       <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
@@ -153,7 +153,7 @@ function RiskScore() {
           <h1 className="text-3xl font-bold text-white mb-6">Your Risk Score</h1>
           
           {!hasRiskData ? (
-            <div className="bg-[#1a1a1a] p-8 rounded-lg shadow-lg text-center">
+            <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-8 rounded-lg border border-slate-600/20 shadow-lg text-center">
               <ShieldExclamationIcon className="w-16 h-16 text-gray-500 mx-auto mb-4" />
               <h3 className="text-xl font-semibold text-gray-300 mb-2">No Risk Assessment Available</h3>
               <p className="text-gray-400">
@@ -185,7 +185,7 @@ function RiskScore() {
               </div>
 
               {/* Risk Trend Chart */}
-              <div className="bg-[#1a1a1a] p-6 rounded-lg">
+              <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg border border-slate-600/20">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-2">
                     <ChartBarIcon className="w-5 h-5 text-blue-400" />
@@ -318,7 +318,7 @@ function RiskScore() {
               </div>
 
               {/* Assessment Summary */}
-              <div className="bg-[#1a1a1a] p-6 rounded-lg">
+              <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg border border-slate-600/20">
                 <h3 className="text-lg font-semibold text-white mb-4">Assessment Summary</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center">
