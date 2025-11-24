@@ -36,6 +36,9 @@ p, EMPLOYEE, api/analytics/session/end, access
 p, EMPLOYEE, api/analytics/track-login, access
 p, EMPLOYEE, api/analytics/track-page-visit, access
 p, EMPLOYEE, api/analytics/track-session-duration, access
+p, EMPLOYEE, api/analytics/user-analytics, access
+p, EMPLOYEE, api/analytics/module-performance/self, access
+p, EMPLOYEE, api/analytics/simple-test, access
 p, SECURITYADMIN, api/ml/phishing, access
 p, SECURITYADMIN, api/ml/phishing/test-connection, access
 p, SECURITYADMIN, api/ml/phishing/health-check, access
