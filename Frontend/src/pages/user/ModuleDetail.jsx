@@ -25,6 +25,20 @@ import PasswordResultScreen from "../../components/user/trainingmodcomponents/Pa
 
 import { trainingModulesService, COLOR_THEMES } from "../../services/trainingModules";
 
+const getColorGradient = (color) => {
+  const gradients = {
+    blue: 'from-blue-600 to-blue-800',
+    red: 'from-red-600 to-red-800', 
+    green: 'from-green-600 to-green-800',
+    orange: 'from-orange-600 to-orange-800',
+    purple: 'from-purple-600 to-purple-800',
+    yellow: 'from-yellow-600 to-yellow-800',
+    darkblue: 'from-blue-800 to-blue-900',
+    teal: 'from-teal-600 to-teal-800'
+  };
+  return gradients[color] || 'from-slate-600 to-slate-800';
+};
+
 const ModuleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -196,7 +210,7 @@ const ModuleDetail = () => {
   const completedLessons = progress.lessonsCompleted || [];
 
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       <Sidebar />
       <div className="flex-1 p-6 ml-64">
         <div className="max-w-7xl mx-auto pb-8">
@@ -213,10 +227,10 @@ const ModuleDetail = () => {
           <div className="flex space-x-4 mb-6">
             <button
               onClick={() => setCurrentView('overview')}
-              className={`px-4 py-2 rounded-lg transition-colors ${
+              className={`px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
                 currentView === 'overview' 
-                  ? `${colorTheme.bg} ${colorTheme.text}` 
-                  : 'bg-[#1a1a1a] text-gray-300 hover:text-white'
+                  ? `bg-gradient-to-r ${getColorGradient(module.color)} ${colorTheme.text} shadow-lg` 
+                  : 'bg-gradient-to-r from-slate-800 to-slate-900 text-gray-300 hover:text-white hover:shadow-lg'
               }`}
             >
               Overview
@@ -224,12 +238,12 @@ const ModuleDetail = () => {
             <button
               onClick={() => setCurrentView('lesson')}
               disabled={!progress.startedAt}
-              className={`px-4 py-2 rounded-lg transition-colors ${
+              className={`px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
                 currentView === 'lesson' 
-                  ? `${colorTheme.bg} ${colorTheme.text}` 
+                  ? `bg-gradient-to-r ${getColorGradient(module.color)} ${colorTheme.text} shadow-lg` 
                   : progress.startedAt 
-                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white' 
-                    : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
+                    ? 'bg-gradient-to-r from-slate-800 to-slate-900 text-gray-300 hover:text-white hover:shadow-lg' 
+                    : 'bg-gradient-to-r from-slate-800 to-slate-900 text-gray-500 cursor-not-allowed opacity-50'
               }`}
             >
               Lessons
@@ -243,12 +257,12 @@ const ModuleDetail = () => {
                 }
               }}
               disabled={completedLessons.length < module.lessons.length}
-              className={`px-4 py-2 rounded-lg transition-colors ${
+              className={`px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
                 currentView === 'quiz' 
-                  ? `${colorTheme.bg} ${colorTheme.text}` 
+                  ? `bg-gradient-to-r ${getColorGradient(module.color)} ${colorTheme.text} shadow-lg` 
                   : completedLessons.length >= module.lessons.length
-                    ? 'bg-[#1a1a1a] text-gray-300 hover:text-white' 
-                    : 'bg-[#1a1a1a] text-gray-500 cursor-not-allowed'
+                    ? 'bg-gradient-to-r from-slate-800 to-slate-900 text-gray-300 hover:text-white hover:shadow-lg' 
+                    : 'bg-gradient-to-r from-slate-800 to-slate-900 text-gray-500 cursor-not-allowed opacity-50'
               }`}
             >
               Interactive Quiz
@@ -257,7 +271,7 @@ const ModuleDetail = () => {
           </div>
 
           {/* Content area */}
-          <div className="bg-[#1a1a1a] rounded-lg p-6">
+          <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg border border-slate-600/20 p-6">
             {currentView === 'overview' && (
               <OverviewView 
                 module={module}
@@ -543,12 +557,16 @@ const OverviewView = ({ module, progress, onStart, colorTheme }) => {
         <button
           onClick={onStart}
           className={`
-            px-8 py-3 rounded-lg font-semibold transition-colors
-            ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
-            focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a1a1a] focus:ring-white
+            px-8 py-3 rounded-lg font-semibold transition-all duration-300 group
+            bg-gradient-to-r ${getColorGradient(module.color)} ${colorTheme.text}
+            transform hover:scale-105 hover:shadow-xl
+            focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-white
           `}
         >
-          {hasStarted ? 'Continue Module' : 'Start Module'}
+          <div className="flex items-center justify-center space-x-2">
+            <span>{hasStarted ? 'Continue Module' : 'Start Module'}</span>
+            <div className="w-2 h-2 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          </div>
         </button>
       </div>
     </div>
