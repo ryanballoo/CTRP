@@ -31,6 +31,7 @@ class RoleBasedAccessMiddleware:
             "/api/users/mfa/verify-setup/",   
               "/api/users/mfa/reset/",
             "/health/",
+            "/api/analytics/simple-test/",  # Test endpoint
         ]
 
         # Check for VPS notification endpoints (uses X-Auth-Token, not JWT)
@@ -105,6 +106,11 @@ class RoleBasedAccessMiddleware:
             if not allowed and obj.startswith("api/training/"):
                 allowed = enforcer.enforce(user_role, "api/training", act) or enforcer.enforce(user_role.lower(), "api/training", act)
                 print(f"🔐 RBAC Fallback: Using parent permission 'api/training' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/analytics/, try parent permission
+            if not allowed and obj.startswith("api/analytics/"):
+                allowed = enforcer.enforce(user_role, "api/analytics", act) or enforcer.enforce(user_role.lower(), "api/analytics", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/analytics' ---> {allowed}")
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)
