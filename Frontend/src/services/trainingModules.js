@@ -334,7 +334,7 @@ const MOCK_MODULES = [
       estimatedTime: 10,
       difficulty: "Intermediate",
       category: "Account Security",
-      color: "teal",
+      color: "darkblue",
 
           lessons: [
       {
@@ -450,6 +450,16 @@ const COLOR_THEMES = {
     bg: "bg-yellow-500",
     hover: "hover:bg-yellow-600",
     text: "text-yellow-100"
+  },
+  darkblue: {
+    bg: "bg-blue-800",
+    hover: "hover:bg-blue-900",
+    text: "text-blue-100"
+  },
+  teal: {
+    bg: "bg-teal-500",
+    hover: "hover:bg-teal-600",
+    text: "text-teal-100"
   }
 };
 
