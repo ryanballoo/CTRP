@@ -3,6 +3,20 @@ import React from "react";
 import { Link } from "react-router-dom";
 import ProgressBar from "./ProgressBar";
 
+const getColorGradient = (color) => {
+  const gradients = {
+    blue: 'from-blue-600 to-blue-800',
+    red: 'from-red-600 to-red-800', 
+    green: 'from-green-600 to-green-800',
+    orange: 'from-orange-600 to-orange-800',
+    purple: 'from-purple-600 to-purple-800',
+    yellow: 'from-yellow-600 to-yellow-800',
+    darkblue: 'from-blue-800 to-blue-900',
+    teal: 'from-teal-600 to-teal-800'
+  };
+  return gradients[color] || 'from-slate-600 to-slate-800';
+};
+
 /**
  * Module header component for training module details
  * Displays module title, description, metadata, and progress
@@ -44,7 +58,7 @@ const ModuleHeader = ({
       </nav>
 
       {/* Module Header Card */}
-      <div className={`${colorTheme.bg} rounded-lg p-6 shadow-lg`}>
+      <div className={`bg-gradient-to-r ${getColorGradient(module.color)} rounded-lg p-6 shadow-lg border border-slate-600/20`}>
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">
             <h1 className={`text-3xl font-bold ${colorTheme.text} mb-2`}>
