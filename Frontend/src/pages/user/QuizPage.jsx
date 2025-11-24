@@ -15,6 +15,20 @@ import phishing2 from "../../assets/training-images/phishing2.png";
 import phishing3 from "../../assets/training-images/phishing3.png";
 import phishing4 from "../../assets/training-images/phishing4.png";
 
+const getColorGradient = (color) => {
+  const gradients = {
+    blue: 'from-blue-600 to-blue-800',
+    red: 'from-red-600 to-red-800', 
+    green: 'from-green-600 to-green-800',
+    orange: 'from-orange-600 to-orange-800',
+    purple: 'from-purple-600 to-purple-800',
+    yellow: 'from-yellow-600 to-yellow-800',
+    darkblue: 'from-blue-800 to-blue-900',
+    teal: 'from-teal-600 to-teal-800'
+  };
+  return gradients[color] || 'from-slate-600 to-slate-800';
+};
+
 function QuizPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -105,7 +119,7 @@ function QuizPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen bg-[#111111]">
+      <div className="flex min-h-screen bg-[#0a0f1c]">
         <Sidebar />
         <NotificationWrapper />
         <div className="flex-1 p-6 ml-64">
@@ -119,7 +133,7 @@ function QuizPage() {
 
   if (error || !module) {
     return (
-      <div className="flex min-h-screen bg-[#111111]">
+      <div className="flex min-h-screen bg-[#0a0f1c]">
         <Sidebar />
         <NotificationWrapper />
         <div className="flex-1 p-6 ml-64">
@@ -148,7 +162,7 @@ function QuizPage() {
   const completedLessons = progress.lessonsCompleted || [];
 
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       <Sidebar />
       <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
@@ -166,23 +180,23 @@ function QuizPage() {
           <div className="flex space-x-4 mb-6">
             <button
               onClick={() => navigate(`/modules/${id}`)}
-              className="bg-[#1a1a1a] text-gray-300 hover:text-white px-4 py-2 rounded-lg transition-colors"
+              className="bg-gradient-to-r from-slate-800 to-slate-900 text-gray-300 hover:text-white px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 hover:shadow-lg"
             >
               Overview
             </button>
             <button
               onClick={() => navigate(`/modules/${id}`)}
-              className="bg-[#1a1a1a] text-gray-300 hover:text-white px-4 py-2 rounded-lg transition-colors"
+              className="bg-gradient-to-r from-slate-800 to-slate-900 text-gray-300 hover:text-white px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 hover:shadow-lg"
             >
               Lessons
             </button>
             <button
-              className={`px-4 py-2 rounded-lg transition-colors ${colorTheme.bg} ${colorTheme.text}`}
+              className={`px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 bg-gradient-to-r ${getColorGradient(module?.color)} ${colorTheme.text} shadow-lg`}
             >
               Interactive Quiz
             </button>
           </div>
-          <div className="bg-[#1a1a1a] rounded-lg p-6">
+          <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg border border-slate-600/20 p-6">
             {showResults ? (
               <div className="text-center">
                 <div className={`text-6xl mb-4 ${quizResults.passed ? 'text-green-500' : 'text-red-500'}`}>

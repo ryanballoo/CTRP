@@ -7,7 +7,7 @@ function Settings() {
   const { logout } = useContext(AuthContext);
 
   return (
-    <div className="flex min-h-screen bg-[#0e0e0e] text-gray-200">
+    <div className="flex min-h-screen bg-[#0a0f1c] text-gray-200">
       <Sidebar />
       <NotificationWrapper />
       <main className="flex-1 p-10 ml-64">
@@ -23,7 +23,7 @@ function Settings() {
           </div>
 
           {/* Profile Card */}
-          <div className="bg-gradient-to-br from-[#1a1a1a] to-[#151515] p-8 rounded-2xl shadow-lg border border-gray-800">
+          <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-8 rounded-2xl shadow-lg border border-slate-600/20">
             <div className="flex items-center space-x-5">
               {/* Profile Photo - commented out */}
               <div>
@@ -36,7 +36,7 @@ function Settings() {
           </div>
 
           {/* Logout Section */}
-          <div className="bg-[#1a1a1a] p-8 rounded-2xl border border-gray-800 shadow-lg">
+          <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-8 rounded-2xl border border-slate-600/20 shadow-lg">
             <h2 className="text-2xl font-semibold text-white mb-4">
               Security & Access
             </h2>
