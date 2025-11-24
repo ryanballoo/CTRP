@@ -4,7 +4,7 @@ import NotificationWrapper from "../../components/common/NotificationWrapper";
 import { AuthContext } from "../../context/AuthContext";
 
 function Settings() {
-  const { logout } = useContext(AuthContext);
+  const { logout, user } = useContext(AuthContext);
 
   return (
     <div className="flex min-h-screen bg-[#0a0f1c] text-gray-200">
@@ -30,7 +30,7 @@ function Settings() {
                 <h2 className="text-2xl font-semibold text-white">
                   Employee Account
                 </h2>
-                <p className="text-gray-400">cybernest.employee@domain.com</p>
+                <p className="text-gray-400">{user?.email || 'Loading...'}</p>
               </div>
             </div>
           </div>
