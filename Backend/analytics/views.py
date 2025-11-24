@@ -91,12 +91,14 @@ def track_session_duration(request):
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def get_user_analytics(request):
-    """Get analytics data for current user"""
+    """Get analytics data for current user - accessible by employees for their own data"""
     try:
         user_data = getattr(request, 'user_ctx', {})
         user_id = user_data.get('user_id')
         organization_id = user_data.get('organizationID')
+        user_role = user_data.get('role')
         
+        # Allow employees to access their own analytics data
         if not user_id:
             return Response({"error": "Missing user context"}, status=400)
         
@@ -122,7 +124,10 @@ def get_user_analytics(request):
         if '_id' in analytics:
             del analytics['_id']
         
-        return Response(analytics)
+        return Response({
+            "success": True,
+            "data": [analytics]  # Wrap in array for compatibility
+        })
         
     except Exception as e:
         logger.error(f"Error getting user analytics: {e}")
