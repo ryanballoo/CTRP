@@ -590,7 +590,49 @@ def get_user_progress(request, module_id=None):
 def assign_training(request):
     """Assign training to user"""
     try:
-        return Response({'success': True, 'message': 'Training assigned'})
+        user_id = request.data.get('userId')
+        module_id = request.data.get('moduleId')
+        assigned_by = getattr(request.user, 'user_id', None) or getattr(request.user, 'userID', None)
+        
+        if not user_id or not module_id:
+            return Response({'error': 'userId and moduleId are required'}, status=400)
+        
+        # Get module details
+        module = next((m for m in TRAINING_MODULES if m['id'] == int(module_id)), None)
+        if not module:
+            return Response({'error': 'Module not found'}, status=404)
+        
+        # Create training assignment record
+        assignment = {
+            "assignmentID": f"ASSIGN-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{user_id}-{module_id}",
+            "userID": user_id,
+            "moduleId": int(module_id),
+            "moduleTitle": module['title'],
+            "assignedBy": assigned_by,
+            "assignedAt": datetime.utcnow(),
+            "status": "ASSIGNED",
+            "dueDate": None  # Can be set later
+        }
+        
+        # Save assignment to database
+        db["training_assignments"].update_one(
+            {"userID": user_id, "moduleId": int(module_id)},
+            {"$set": assignment},
+            upsert=True
+        )
+        
+        # Trigger notification task
+        from celery_app import app
+        app.send_task(
+            'celery_tasks.send_training_assignment_notification',
+            args=[user_id, module_id, module['title'], assigned_by]
+        )
+        
+        return Response({
+            'success': True, 
+            'message': f'Training module "{module["title"]}" assigned to user {user_id}',
+            'assignmentId': assignment['assignmentID']
+        })
     except Exception as e:
         return Response({'error': str(e)}, status=500)
 
