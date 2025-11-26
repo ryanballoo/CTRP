@@ -347,7 +347,7 @@ class EmailTrackingMongo:
         Returns employees with highest click rates and fastest interaction times
         """
         try:
-            if not self.collection:
+            if self.collection is None:
                 print("MongoDB collection not available")
                 return []
 
@@ -366,15 +366,15 @@ class EmailTrackingMongo:
                         "employee_department": "$employee_department"
                     },
                     "total_emails": {"$sum": 1},
-                    "emails_opened": {"$sum": {"$cond": ["$is_opened", 1, 0]}},
-                    "emails_clicked": {"$sum": {"$cond": ["$is_clicked", 1, 0]}},
+                    "emails_opened": {"$sum": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]}},
+                    "emails_clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}},
                     "avg_click_time": {"$avg": {"$cond": [
-                        {"$and": ["$is_clicked", {"$ne": ["$clicked_at", None]}]},
+                        {"$and": [{"$eq": ["$is_clicked", True]}, {"$ne": ["$clicked_at", None]}]},
                         {"$subtract": ["$clicked_at", "$sent_at"]},
                         None
                     ]}},
                     "fastest_click": {"$min": {"$cond": [
-                        {"$and": ["$is_clicked", {"$ne": ["$clicked_at", None]}]},
+                        {"$and": [{"$eq": ["$is_clicked", True]}, {"$ne": ["$clicked_at", None]}]},
                         {"$subtract": ["$clicked_at", "$sent_at"]},
                         None
                     ]}}
@@ -436,6 +436,351 @@ class EmailTrackingMongo:
             
         except Exception as e:
             print(f"Error getting high-risk employees: {e}")
+            return []
+
+    def get_simulation_participants(self, simulation_id: str) -> List[Dict]:
+        """
+        Get all employees who interacted with a specific simulation
+        Returns employee details, department, and interaction analytics
+        """
+        try:
+            # DEBUG: Check if simulation exists
+            sim_count = self.collection.count_documents({"simulation_id": simulation_id})
+            print(f"DEBUG: Found {sim_count} documents with simulation_id {simulation_id}")
+            
+            if sim_count > 0:
+                sample = self.collection.find_one({"simulation_id": simulation_id})
+                print(f"  Sample doc keys: {list(sample.keys())}")
+            
+            pipeline = [
+                # Match records for this simulation
+                {"$match": {"simulation_id": simulation_id}},
+                
+                # Group by employee to aggregate their interactions
+                {"$group": {
+                    "_id": "$employee_id",
+                    "employee_name": {"$first": "$name"},
+                    "department": {"$first": "$employee_department"},
+                    "email_address": {"$first": "$email_address"},
+                    "sent_at": {"$first": "$sent_at"},
+                    "is_opened": {"$max": "$is_opened"},
+                    "is_clicked": {"$max": "$is_clicked"},
+                    "opened_at": {"$first": "$opened_at"},
+                    "clicked_at": {"$first": "$clicked_at"},
+                    "risk_score": {"$first": "$risk_score"},
+                    "template_type": {"$first": "$template_type"}
+                }},
+                
+                # Add computed fields
+                {"$addFields": {
+                    "employee_id": "$_id",
+                    "open_count": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]},
+                    "click_count": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]},
+                    "interaction_status": {"$cond": [
+                        {"$eq": ["$is_clicked", True]}, "Clicked",
+                        {"$cond": [{"$eq": ["$is_opened", True]}, "Opened", "Sent (No Interaction)"]}
+                    ]}
+                }},
+                
+                # Sort by interaction level (clicked > opened > no interaction)
+                {"$sort": {"is_clicked": -1, "is_opened": -1, "employee_name": 1}},
+                
+                # Project final fields
+                {"$project": {
+                    "_id": 0,
+                    "employee_id": 1,
+                    "employee_name": 1,
+                    "department": 1,
+                    "email_address": 1,
+                    "sent_at": 1,
+                    "is_opened": 1,
+                    "is_clicked": 1,
+                    "open_count": 1,
+                    "click_count": 1,
+                    "opened_at": 1,
+                    "clicked_at": 1,
+                    "risk_score": {"$round": [{"$ifNull": ["$risk_score", 5.0]}, 1]},
+                    "interaction_status": 1,
+                    "template_type": 1
+                }}
+            ]
+            
+            results = list(self.collection.aggregate(pipeline))
+            print(f"Found {len(results)} participants for simulation {simulation_id}")
+            
+            # Post-process: Enrich with user data from users database if missing
+            from database.models.users.users import get_user_by_email
+            for result in results:
+                employee_name = result.get('employee_name', '')
+                email_address = result.get('email_address', '')
+                department = result.get('department', '')
+                
+                # Try to fetch from users DB to get name and department
+                try:
+                    user = get_user_by_email(email_address) if email_address else None
+                    if user:
+                        first_name = user.get('firstName', '')
+                        last_name = user.get('lastName', '')
+                        user_dept = user.get('department', '')
+                        
+                        # Update name if missing or user DB has better data
+                        if (not employee_name or employee_name == 'Unknown') and (first_name or last_name):
+                            result['employee_name'] = f"{first_name} {last_name}".strip()
+                        
+                        # Update department if missing or user DB has better data
+                        if (not department or department == 'Unknown Dept') and user_dept:
+                            result['department'] = user_dept
+                except Exception as e:
+                    print(f"Warning: Could not enrich participant data for {email_address}: {e}")
+                
+                # Calculate risk score based on interactions if default 5.0
+                if result.get('risk_score', 5.0) == 5.0:
+                    # Calculate based on click and open behavior
+                    is_clicked = result.get('is_clicked', False)
+                    is_opened = result.get('is_opened', False)
+                    click_count = result.get('click_count', 0)
+                    open_count = result.get('open_count', 0)
+                    
+                    # Simple risk calculation: clicked = high risk, opened = medium risk
+                    if is_clicked:
+                        result['risk_score'] = round(7.0 + (click_count * 0.5), 1)  # 7.0-9.0 range for clickers
+                    elif is_opened:
+                        result['risk_score'] = round(5.0 + (open_count * 0.3), 1)  # 5.0-6.5 range for openers
+                    else:
+                        result['risk_score'] = 3.0  # Low risk if no interaction
+                
+                print(f"  Enriched participant data for {email_address}: {result.get('employee_name')} - {result.get('department')} - Risk: {result.get('risk_score')}")
+            
+            return results
+            
+        except Exception as e:
+            print(f"Error getting simulation participants: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+
+    def get_employee_interaction_history(self, organization_id: str, months: int = 6) -> List[Dict]:
+        """
+        Get employee interaction history over the past N months
+        Returns aggregated data showing who interacted with which simulations
+        """
+        try:
+            from datetime import datetime, timedelta
+            
+            # DEBUG: Check ALL documents for each employee to get accurate counts
+            all_docs = list(self.collection.find(
+                {"organization_id": organization_id},
+                {"employee_id": 1, "employee_name": 1, "email_address": 1, "simulation_id": 1, "is_opened": 1, "is_clicked": 1, "sent_at": 1}
+            ))
+            
+            print(f"\nDEBUG: Full analysis for org {organization_id}:")
+            print(f"  Total docs in org: {len(all_docs)}")
+            
+            if all_docs:
+                # Group by employee to show per-employee stats
+                employee_data = {}
+                for doc in all_docs:
+                    emp_id = doc.get('employee_id')
+                    emp_name = doc.get('employee_name', 'Unknown')
+                    email = doc.get('email_address', 'No email')
+                    
+                    if emp_id not in employee_data:
+                        employee_data[emp_id] = {
+                            'name': emp_name,
+                            'email': email,
+                            'simulations': set(),
+                            'opened_sims': set(),
+                            'clicked_sims': set(),
+                            'total_docs': 0
+                        }
+                    
+                    employee_data[emp_id]['total_docs'] += 1
+                    sim_id = doc.get('simulation_id')
+                    if sim_id:
+                        employee_data[emp_id]['simulations'].add(sim_id)
+                        if doc.get('is_opened') is True:
+                            employee_data[emp_id]['opened_sims'].add(sim_id)
+                        if doc.get('is_clicked') is True:
+                            employee_data[emp_id]['clicked_sims'].add(sim_id)
+                
+                # Show data for employees with interactions
+                print(f"\n  Employees with interactions:")
+                for emp_id, data in sorted(employee_data.items(), key=lambda x: len(x[1]['clicked_sims']), reverse=True):
+                    if len(data['clicked_sims']) > 0 or len(data['opened_sims']) > 0:
+                        print(f"    {data['name']} ({emp_id}) - Email: {data['email']}")
+                        print(f"      Total docs: {data['total_docs']}")
+                        print(f"      Unique simulations: {len(data['simulations'])}")
+                        print(f"      Opened simulations: {len(data['opened_sims'])}")
+                        print(f"      Clicked simulations: {len(data['clicked_sims'])}")
+                        if len(data['clicked_sims']) > 0:
+                            print(f"      Clicked sim IDs: {list(data['clicked_sims'])}")
+            
+            # Calculate date range
+            end_date = datetime.utcnow()
+            start_date = end_date - timedelta(days=30 * months)
+            
+            pipeline = [
+                # Match records in date range for this organization
+                {"$match": {
+                    "organization_id": organization_id,
+                    "sent_at": {"$gte": start_date, "$lte": end_date}
+                }},
+                
+                # Group by EMAIL ADDRESS to avoid duplicate names (email is unique per person)
+                {"$group": {
+                    "_id": "$email_address",
+                    "employee_id": {"$first": "$employee_id"},
+                    "employee_name": {"$first": "$employee_name"},
+                    "department": {"$first": "$employee_department"},
+                    "all_simulations": {"$addToSet": "$simulation_id"},  # All unique simulation IDs
+                    "opened_simulations": {"$addToSet": {"$cond": [
+                        {"$eq": ["$is_opened", True]}, 
+                        "$simulation_id", 
+                        "$$REMOVE"
+                    ]}},  # Unique simulation IDs where opened
+                    "clicked_simulations": {"$addToSet": {"$cond": [
+                        {"$eq": ["$is_clicked", True]}, 
+                        "$simulation_id", 
+                        "$$REMOVE"
+                    ]}},  # Unique simulation IDs where clicked
+                    "last_interaction_date": {"$max": {"$cond": [
+                        {"$eq": ["$is_clicked", True]},
+                        "$clicked_at",
+                        {"$cond": [
+                            {"$eq": ["$is_opened", True]},
+                            "$opened_at",
+                            "$sent_at"
+                        ]}
+                    ]}}
+                }},
+                
+                # Add computed fields for counts
+                {"$addFields": {
+                    "total_simulations": {"$size": "$all_simulations"},
+                    "opened_count": {"$size": "$opened_simulations"},
+                    "clicked_count": {"$size": "$clicked_simulations"},
+                    "email_address": "$_id"  # _id is email_address from grouping
+                }},
+                
+                # Filter: only include employees who actually interacted (opened or clicked)
+                {"$match": {
+                    "$or": [
+                        {"opened_count": {"$gt": 0}},
+                        {"clicked_count": {"$gt": 0}}
+                    ]
+                }},
+                
+                # Sort by most active (clicked > opened > total simulations)
+                {"$sort": {"clicked_count": -1, "opened_count": -1, "total_simulations": -1}},
+                
+                # Project final fields
+                {"$project": {
+                    "_id": 0,
+                    "employee_id": 1,
+                    "email_address": 1,
+                    "employee_name": 1,
+                    "department": 1,
+                    "total_simulations": 1,
+                    "opened_count": 1,
+                    "clicked_count": 1,
+                    "last_interaction_date": 1
+                }}
+            ]
+            
+            results = list(self.collection.aggregate(pipeline))
+            print(f"Found interaction history for {len(results)} employees in organization {organization_id}")
+            
+            # Post-process: Fetch names from users database by email if name is missing
+            from database.models.users.users import get_user_by_email
+            for result in results:
+                employee_name = result.get('employee_name', '')
+                email_address = result.get('email_address', '')
+                
+                # If employee_name is missing/Unknown, try to fetch from users DB by email
+                if not employee_name or employee_name == 'Unknown':
+                    try:
+                        # Try to get user by email address
+                        user = get_user_by_email(email_address) if email_address else None
+                        if user:
+                            first_name = user.get('firstName', '')
+                            last_name = user.get('lastName', '')
+                            department = user.get('department', '')
+                            
+                            if first_name or last_name:
+                                result['employee_name'] = f"{first_name} {last_name}".strip()
+                            if department and not result.get('department'):
+                                result['department'] = department
+                            
+                            print(f"  Enriched user data for {email_address}: {result['employee_name']}")
+                    except Exception as e:
+                        print(f"Warning: Could not fetch user data for {email_address}: {e}")
+            
+            return results
+            
+        except Exception as e:
+            print(f"Error getting employee interaction history: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+
+    def get_latest_simulation_id(self, organization_id: str) -> Optional[str]:
+        """
+        Get the most recent simulation ID for an organization
+        """
+        try:
+            result = self.collection.find_one(
+                {"organization_id": organization_id},
+                sort=[("sent_at", -1)]
+            )
+            if result:
+                return result.get("simulation_id")
+            return None
+        except Exception as e:
+            print(f"Error getting latest simulation ID: {e}")
+            return None
+
+    def get_recent_simulations(self, organization_id: str, limit: int = 5) -> List[Dict]:
+        """
+        Get the most recent simulations for an organization with summary stats
+        
+        Args:
+            organization_id: Organization ID to filter by
+            limit: Number of recent simulations to return (default 5)
+            
+        Returns:
+            List of simulation summaries with id, subject, sent_at, and participant counts
+        """
+        try:
+            pipeline = [
+                {"$match": {"organization_id": organization_id}},
+                {"$group": {
+                    "_id": "$simulation_id",
+                    "subject": {"$first": "$subject"},
+                    "sent_at": {"$max": "$sent_at"},
+                    "total_recipients": {"$sum": 1},
+                    "opened_count": {"$sum": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]}},
+                    "clicked_count": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}}
+                }},
+                {"$sort": {"sent_at": -1}},
+                {"$limit": limit},
+                {"$project": {
+                    "_id": 0,
+                    "simulation_id": "$_id",
+                    "subject": 1,
+                    "sent_at": 1,
+                    "total_recipients": 1,
+                    "opened_count": 1,
+                    "clicked_count": 1
+                }}
+            ]
+            
+            results = list(self.collection.aggregate(pipeline))
+            return results
+            
+        except Exception as e:
+            print(f"Error getting recent simulations: {e}")
+            import traceback
+            traceback.print_exc()
             return []
 
 # Singleton instance

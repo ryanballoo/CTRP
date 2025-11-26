@@ -33,6 +33,9 @@ urlpatterns = [
     path('analytics/organization/high-risk/', views.organization_high_risk_employees, name='org_high_risk_employees'),
     path('analytics/organization/high-risk-employees/', views.organization_high_risk_employees, name='org_high_risk_employees_alias'),
     path('analytics/process-risk/', views.process_employee_interaction_risk, name='process_interaction_risk'),
+    path('analytics/simulation/<str:simulation_id>/participants/', views.simulation_participants, name='simulation_participants'),
+    path('analytics/recent-simulations/', views.recent_simulations, name='recent_simulations'),
+    path('analytics/employee-history/', views.employee_interaction_history, name='employee_interaction_history'),
     
     # NEW: MongoDB Analytics Endpoints (Primary - Better Performance)
     path('mongodb/analytics/organization/', mongodb_views.organization_analytics_dashboard_mongodb, name='mongodb_org_analytics'),
