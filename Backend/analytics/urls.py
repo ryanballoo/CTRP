@@ -33,4 +33,5 @@ urlpatterns = [
     
     # Simple test endpoint
     path('simple-test/', simple_views.simple_user_analytics, name='simple_user_analytics'),
+    path('test-module-performance/', views.test_module_performance, name='test_module_performance'),
 ]
