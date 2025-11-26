@@ -36,8 +36,7 @@ function AdminDashboard() {
   } = useDashboardData();
   const [loadingStates, setLoadingStates] = useState({
     simulation: false,
-    performance: false,
-    history: false
+    performance: false
   });
 
   const [showSimulationModal, setShowSimulationModal] = useState(false);
@@ -125,7 +124,7 @@ function AdminDashboard() {
         </div>
 
         {/* Top Row: Main Widgets */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <UserProgressWidget 
             data={data} 
             loading={loading} 
@@ -137,6 +136,10 @@ function AdminDashboard() {
             onViewDetails={handleAlertDetails}
             onEmployeeAnalytics={handleEmployeeAnalytics}
           />
+        </div>
+
+        {/* Bottom Row: Main Widgets */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <RiskScoresWidget 
             data={data} 
             loading={loading} 
@@ -160,7 +163,7 @@ function AdminDashboard() {
         {/* Threat Simulation Section */}
         <div className="mb-6">
           <h3 className="text-xl font-semibold text-white mb-6">Threat Simulation</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             <EnhancedActionCard
               title="Launch New Simulation"
@@ -178,15 +181,6 @@ function AdminDashboard() {
               color="green"
               isLoading={loadingStates.performance}
               onClick={() => handleAction('performance')}
-            />
-
-            <EnhancedActionCard
-              title="Simulation History"
-              description="Review past simulations and analyse user responses to improve strategies."
-              buttonText="View History"
-              color="purple"
-              isLoading={loadingStates.history}
-              onClick={() => handleAction('history')}
             />
 
           </div>
