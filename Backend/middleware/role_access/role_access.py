@@ -26,10 +26,10 @@ class RoleBasedAccessMiddleware:
             "/api/users/login/",
             "/api/users/register/",
             "/api/users/admin-signup/",
-            "/api/users/admin-signup/",
+            "/api/users/test-signup/",
             "/api/users/mfa/qr-code/",       
             "/api/users/mfa/verify-setup/",   
-              "/api/users/mfa/reset/",
+            "/api/users/mfa/reset/",
             "/health/",
             "/api/analytics/simple-test/",  # Test endpoint
         ]
@@ -43,9 +43,12 @@ class RoleBasedAccessMiddleware:
         if request.path.startswith("/track/") or request.path.startswith("/api/track/"):
             return self.get_response(request)
             
+        # IMPORTANT: Check open paths FIRST before JWT validation
         if request.path in open_paths or request.path.startswith("/auth") or request.path.startswith("/admin/"):
+            print(f"🟢 RBAC: Allowing open path {request.path}")
             return self.get_response(request)
 
+        # Skip JWT validation entirely for open paths
         try:
             # --- JWT VALIDATION ---
             auth_header = request.headers.get("Authorization")
