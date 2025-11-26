@@ -20,11 +20,31 @@ const UserProgressWidget = ({ data, loading, onViewDetails }) => {
     fetchEmployeeCount();
   }, []);
   
-  // Real data from organization - employees only
-  const overallCompletionRate = 0; // No training completion data available
+  // Calculate real progress data
+  const modulePerformance = data?.modulePerformance;
+  const totalModules = 6;
+  
+  let totalCompletions = 0;
+  let usersWithProgress = 0;
+  
+  if (modulePerformance?.modules) {
+    modulePerformance.modules.forEach(module => {
+      if (module.results) {
+        module.results.forEach(result => {
+          if (result.latestQuiz?.percentage > 0) {
+            totalCompletions++;
+          }
+        });
+        usersWithProgress = Math.max(usersWithProgress, module.results.length);
+      }
+    });
+  }
+  
+  const overallCompletionRate = usersWithProgress > 0 ? Math.round((totalCompletions / (usersWithProgress * totalModules)) * 100) : 0;
   const activeUsers = employeeCount;
-  const completedAllUsers = 0; // No completion tracking available
-  const inProgressUsers = 0; // No progress tracking available
+  const completedAllUsers = modulePerformance?.modules ? 
+    modulePerformance.modules[0]?.results?.filter(r => r.completed).length || 0 : 0;
+  const inProgressUsers = usersWithProgress - completedAllUsers;
   const upcomingDeadlines = 0; // No deadline tracking available
 
   if (loading) {
