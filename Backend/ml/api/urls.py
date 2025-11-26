@@ -25,6 +25,7 @@ urlpatterns = [
     path('clustering/analyze/', clustering_api.analyze_user_cluster, name='analyze_user_cluster'),
     path('clustering/batch/', clustering_api.batch_cluster_analysis, name='batch_cluster_analysis'),
     path('clustering/insights/', clustering_api.get_cluster_insights, name='get_cluster_insights'),
+    path('clustering/organization/', clustering_api.get_organization_clusters, name='get_organization_clusters'),
     path('clustering/train/', clustering_api.train_clustering_models, name='train_clustering_models'),
     
     # Anomaly Detection Endpoints

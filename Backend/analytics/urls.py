@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, activity_views, session_tracking, auto_update
+from . import views, activity_views, session_tracking, auto_update, simple_views
 
 urlpatterns = [
     # Old analytics endpoints
@@ -30,4 +30,8 @@ urlpatterns = [
     path('debug/quiz-scores/', views.debug_quiz_scores, name='debug_quiz_scores'),
     path('module-performance/', views.get_module_performance, name='get_module_performance'),
     path('module-performance/self/', views.get_my_module_performance, name='get_my_module_performance'),
+    
+    # Simple test endpoint
+    path('simple-test/', simple_views.simple_user_analytics, name='simple_user_analytics'),
+    path('test-module-performance/', views.test_module_performance, name='test_module_performance'),
 ]

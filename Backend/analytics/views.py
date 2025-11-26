@@ -91,12 +91,14 @@ def track_session_duration(request):
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])
 def get_user_analytics(request):
-    """Get analytics data for current user"""
+    """Get analytics data for current user - accessible by employees for their own data"""
     try:
         user_data = getattr(request, 'user_ctx', {})
         user_id = user_data.get('user_id')
         organization_id = user_data.get('organizationID')
+        user_role = user_data.get('role')
         
+        # Allow employees to access their own analytics data
         if not user_id:
             return Response({"error": "Missing user context"}, status=400)
         
@@ -122,7 +124,10 @@ def get_user_analytics(request):
         if '_id' in analytics:
             del analytics['_id']
         
-        return Response(analytics)
+        return Response({
+            "success": True,
+            "data": [analytics]  # Wrap in array for compatibility
+        })
         
     except Exception as e:
         logger.error(f"Error getting user analytics: {e}")
@@ -152,10 +157,10 @@ def get_organization_analytics(request):
         if not organization_id:
             return Response({"error": "Missing organization context"}, status=400)
         
-        # Get all users in organization, exclude security admins
+        # Get all users in organization, exclude security admins - LIMIT TO FIRST 50 FOR PERFORMANCE
         from database.models.users import users as user_repo
         all_users = user_repo.get_users_by_organization(organization_id)
-        org_employees = [u for u in all_users if u.get('role') == 'EMPLOYEE']
+        org_employees = [u for u in all_users if u.get('role') == 'EMPLOYEE'][:50]
         
         user_activities = []
         total_sessions = total_duration = total_response_time = 0
@@ -361,10 +366,10 @@ def get_module_performance(request):
         except Exception:
             TRAINING_MODULES = []
 
-        # Get users in organization (employees only)
+        # Get users in organization (employees only) - LIMIT TO FIRST 50 FOR PERFORMANCE
         from database.models.users import users as user_repo
         all_users = user_repo.get_users_by_organization(organization_id)
-        org_employees = [u for u in all_users if u.get('role') == 'EMPLOYEE']
+        org_employees = [u for u in all_users if u.get('role') == 'EMPLOYEE'][:50]
 
         from database.models.mongoConnection import db
 
@@ -472,6 +477,64 @@ def get_my_module_performance(request):
     except Exception as e:
         logger.error(f"Error getting my module performance: {e}")
         return Response({"error": "Internal server error"}, status=500)
+
+@api_view(['GET'])
+def test_module_performance(request):
+    """Test endpoint without authentication"""
+    try:
+        from training.views import TRAINING_MODULES
+        from database.models.users import users as user_repo
+        from database.models.mongoConnection import db
+        
+        organization_id = "ORG-542ABC3460"
+        all_users = user_repo.get_users_by_organization(organization_id)
+        org_employees = [u for u in all_users if u.get('role') == 'EMPLOYEE'][:5]  # First 5 users
+        
+        modules_out = []
+        for module in TRAINING_MODULES[:2]:  # First 2 modules
+            module_id = module.get('id')
+            module_title = module.get('title')
+            
+            results = []
+            for user in org_employees:
+                user_id = user['userID']
+                user_name = f"{user.get('firstName','')} {user.get('lastName','')}".strip()
+                
+                latest = db["quiz_results"].find_one({
+                    "userID": user_id, 
+                    "moduleId": str(module_id), 
+                    "percentage": {"$ne": None, "$gt": 0}
+                }, sort=[("percentage", -1)])
+                
+                latestQuiz = None
+                if latest:
+                    latestQuiz = {
+                        'percentage': latest.get('percentage'),
+                        'passed': latest.get('passed'),
+                        'submittedAt': latest.get('submittedAt')
+                    }
+                
+                results.append({
+                    'userID': user_id,
+                    'userName': user_name,
+                    'department': user.get('department', 'Unknown'),
+                    'latestQuiz': latestQuiz
+                })
+            
+            modules_out.append({
+                'moduleId': module_id,
+                'moduleTitle': module_title,
+                'results': results
+            })
+        
+        return Response({
+            'success': True,
+            'modules': modules_out,
+            'test': True
+        })
+        
+    except Exception as e:
+        return Response({"error": str(e)}, status=500)
 
 @api_view(['GET'])
 @authentication_classes([CustomJWTAuthentication])

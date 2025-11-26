@@ -17,6 +17,12 @@ p, SECURITYADMIN, api/ml/risk/comprehensive, access
 p, SECURITYADMIN, api/ml/risk/simulation-impact, access
 p, SECURITYADMIN, api/ml/risk/organization-overview, access
 p, SECURITYADMIN, api/ml/risk/dashboard-data, access
+p, SECURITYADMIN, api/ml/clustering, access
+p, SECURITYADMIN, api/ml/clustering/analyze, access
+p, SECURITYADMIN, api/ml/clustering/batch, access
+p, SECURITYADMIN, api/ml/clustering/insights, access
+p, SECURITYADMIN, api/ml/clustering/organization, access
+p, SECURITYADMIN, api/ml/clustering/train, access
 p, SECURITYADMIN, api/analytics, access
 p, SECURITYADMIN, api/analytics/organization-analytics, access
 p, SECURITYADMIN, api/analytics/debug, access
@@ -29,6 +35,10 @@ p, SECURITYADMIN, api/analytics/track-page-visit, access
 p, SECURITYADMIN, api/analytics/track-session-duration, access
 p, SECURITYADMIN, api/analytics/module-performance, access
 p, SECURITYADMIN, api/analytics/module-performance/self, access
+p, SECURITYADMIN, api/track/analytics/organization/dashboard, access
+p, SECURITYADMIN, api/track/analytics/organization/high-risk-employees, access
+p, SECURITYADMIN, api/track/analytics/employee, access
+p, SECURITYADMIN, track/analytics, access
 
 p, EMPLOYEE, api/analytics/session/start, access
 p, EMPLOYEE, api/analytics/session/activity, access
@@ -36,6 +46,9 @@ p, EMPLOYEE, api/analytics/session/end, access
 p, EMPLOYEE, api/analytics/track-login, access
 p, EMPLOYEE, api/analytics/track-page-visit, access
 p, EMPLOYEE, api/analytics/track-session-duration, access
+p, EMPLOYEE, api/analytics/user-analytics, access
+p, EMPLOYEE, api/analytics/module-performance/self, access
+p, EMPLOYEE, api/analytics/simple-test, access
 p, SECURITYADMIN, api/ml/phishing, access
 p, SECURITYADMIN, api/ml/phishing/test-connection, access
 p, SECURITYADMIN, api/ml/phishing/health-check, access

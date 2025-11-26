@@ -61,7 +61,7 @@ const RiskAnalysisModal = ({ isOpen, onClose }) => {
     });
 
     return Object.entries(deptMap).map(([dept, data]) => {
-      const avgRisk = data.total / data.count;
+      const avgRisk = Math.round(data.total / data.count);
       const riskLevel = avgRisk >= 70 ? 'High' : avgRisk >= 40 ? 'Medium' : 'Low';
       const fill = avgRisk >= 70 ? '#EF4444' : avgRisk >= 40 ? '#F59E0B' : '#10B981';
       
