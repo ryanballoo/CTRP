@@ -82,9 +82,9 @@ export const useDashboardData = (initialInterval = 30000) => {
         const avgRiskScore = employeesOnly.length > 0 ? 
           employeesOnly.reduce((sum, emp) => sum + (emp.current_risk_score || 0), 0) / employeesOnly.length : 0;
         
-        // Use organization risk score from dedicated collection
-        const orgRiskScore = organizationRiskScore.risk_score || 50;
-        const orgRiskLevel = organizationRiskScore.risk_level || 'MEDIUM';
+        // Use calculated average risk score from actual employees
+        const orgRiskScore = Math.round(avgRiskScore);
+        const orgRiskLevel = orgRiskScore >= 70 ? 'HIGH' : orgRiskScore >= 40 ? 'MEDIUM' : 'LOW';
         
         // The API returns data directly, not nested under data property
         result = {
