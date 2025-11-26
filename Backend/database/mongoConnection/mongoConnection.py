@@ -33,14 +33,16 @@ def is_testing():
             settings_module = os.environ.get('DJANGO_SETTINGS_MODULE', '')
             django_test_check = (
                 'test_settings' in settings_module or
-                getattr(django_settings, 'TESTING', False) or
-                # Check if we're using SQLite (typical for tests)
-                'sqlite' in str(getattr(django_settings, 'DATABASES', {}).get('default', {}).get('ENGINE', ''))
+                getattr(django_settings, 'TESTING', False)
+                # REMOVED SQLite check - SQLite is used in production for Django ORM, MongoDB for analytics
             )
     except:
         pass
     
     return cmd_line_tests or env_tests or django_test_check
+
+# Allow explicit production mode override
+FORCE_PRODUCTION_MODE = os.environ.get('FORCE_REAL_MONGO', '').lower() in ('true', '1', 'yes')
 
 # Force test mode based on multiple reliable indicators
 FORCE_TEST_MODE = (
@@ -52,7 +54,7 @@ FORCE_TEST_MODE = (
     os.path.exists(os.path.join(os.path.dirname(__file__), '..', '..', 'pytest.ini')) or
     # Manual override for safety
     os.environ.get('FORCE_MOCK_MONGO', '').lower() in ('true', '1', 'yes')
-)
+) and not FORCE_PRODUCTION_MODE  # Override test mode if explicitly forced to production
 
 # Debug: Uncomment these lines if you need to debug test detection
 # print(f"DEBUG: sys.argv = {sys.argv}")
