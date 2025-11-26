@@ -184,12 +184,36 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
     
     console.log('✅ [SimulationAnalyticsModal] Both analyticsData and department_analytics exist, proceeding with calculations');
 
-    const departmentChartData = analyticsData.department_analytics.map(dept => ({
-      name: dept.department || dept.employee_department,
-      employees: dept.employee_count,
-      openRate: (dept.open_rate * 100).toFixed(1),
-      clickRate: (dept.click_rate * 100).toFixed(1),
-      riskScore: ((dept.open_rate + dept.click_rate) * 50).toFixed(1)
+    // Group user data by department
+    const departmentMap = new Map();
+    
+    analyticsData.department_analytics.forEach(user => {
+      const deptName = user.department || user.employee_department || 'Unknown Department';
+      
+      if (!departmentMap.has(deptName)) {
+        departmentMap.set(deptName, {
+          name: deptName,
+          employees: 0,
+          totalOpenRate: 0,
+          totalClickRate: 0,
+          userCount: 0
+        });
+      }
+      
+      const dept = departmentMap.get(deptName);
+      dept.employees += 1;
+      dept.totalOpenRate += (user.open_rate || 0);
+      dept.totalClickRate += (user.click_rate || 0);
+      dept.userCount += 1;
+    });
+    
+    // Convert to chart data with averages
+    const departmentChartData = Array.from(departmentMap.values()).map(dept => ({
+      name: dept.name,
+      employees: dept.employees,
+      openRate: dept.userCount > 0 ? ((dept.totalOpenRate / dept.userCount) * 100).toFixed(1) : '0.0',
+      clickRate: dept.userCount > 0 ? ((dept.totalClickRate / dept.userCount) * 100).toFixed(1) : '0.0',
+      riskScore: dept.userCount > 0 ? (((dept.totalOpenRate + dept.totalClickRate) / dept.userCount) * 50).toFixed(1) : '0.0'
     }));
 
     const riskDistribution = [
@@ -294,9 +318,9 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
             className="bg-gray-700 text-white px-3 py-2 rounded border border-gray-500"
           >
             <option value="all">All Departments</option>
-            {analyticsData?.department_analytics?.map(dept => (
-              <option key={dept.department} value={dept.department}>
-                {dept.department}
+            {chartData?.departmentData?.map(dept => (
+              <option key={dept.name} value={dept.name}>
+                {dept.name}
               </option>
             ))}
           </select>
@@ -388,9 +412,9 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
         <h4 className="text-lg font-semibold text-white mb-4">Department Risk Overview</h4>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {analyticsData?.department_analytics?.map((dept, index) => {
-            const clickRate = dept.click_rate || 0;
-            const openRate = dept.open_rate || 0;
+          {chartData?.departmentData?.map((dept, index) => {
+            const clickRate = parseFloat(dept.clickRate) / 100 || 0;
+            const openRate = parseFloat(dept.openRate) / 100 || 0;
             const riskScore = (clickRate + openRate) / 2;
             
             let riskLevel = 'Low';
@@ -409,11 +433,11 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
             
             return (
               <div
-                key={dept.department}
+                key={dept.name}
                 className={`bg-gray-700 rounded-lg p-4 border-2 ${borderColor} transition-all duration-300 hover:scale-105 cursor-pointer`}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h5 className="text-white font-semibold">{dept.department}</h5>
+                  <h5 className="text-white font-semibold">{dept.name}</h5>
                   <span className={`px-2 py-1 rounded text-xs font-medium ${riskColor} text-white`}>
                     {riskLevel} Risk
                   </span>
@@ -422,19 +446,19 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-300">Employees:</span>
-                    <span className="text-white">{dept.employee_count}</span>
+                    <span className="text-white">{dept.employees}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-300">Open Rate:</span>
-                    <span className="text-white">{(openRate * 100).toFixed(1)}%</span>
+                    <span className="text-white">{dept.openRate}%</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-300">Click Rate:</span>
-                    <span className="text-white">{(clickRate * 100).toFixed(1)}%</span>
+                    <span className="text-white">{dept.clickRate}%</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-300">Risk Score:</span>
-                    <span className="text-white font-bold">{(riskScore * 100).toFixed(1)}%</span>
+                    <span className="text-white font-bold">{dept.riskScore}%</span>
                   </div>
                 </div>
                 
@@ -448,7 +472,7 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
                 
                 {/* Employee activity dots */}
                 <div className="mt-3 flex flex-wrap gap-1">
-                  {Array.from({ length: Math.min(dept.employee_count, 12) }, (_, i) => {
+                  {Array.from({ length: Math.min(dept.employees, 12) }, (_, i) => {
                     const employeeRisk = Math.random() * riskScore + 0.1;
                     let dotColor = 'bg-green-400';
                     
@@ -529,8 +553,8 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
               </tr>
             </thead>
             <tbody>
-              {analyticsData?.department_analytics?.map(dept => {
-                const riskScore = (dept.open_rate + dept.click_rate) / 2;
+              {chartData?.departmentData?.map(dept => {
+                const riskScore = parseFloat(dept.riskScore) / 100 || 0;
                 let riskLevel = 'Low';
                 let riskColor = 'text-green-400';
                 
@@ -543,11 +567,11 @@ const SimulationAnalyticsModal = ({ isOpen, onClose, data }) => {
                 }
                 
                 return (
-                  <tr key={dept.department} className="border-b border-gray-700 hover:bg-gray-700">
-                    <td className="p-3 text-white font-medium">{dept.department}</td>
-                    <td className="p-3 text-gray-300">{dept.employee_count}</td>
-                    <td className="p-3 text-gray-300">{(dept.open_rate * 100).toFixed(1)}%</td>
-                    <td className="p-3 text-gray-300">{(dept.click_rate * 100).toFixed(1)}%</td>
+                  <tr key={dept.name} className="border-b border-gray-700 hover:bg-gray-700">
+                    <td className="p-3 text-white font-medium">{dept.name}</td>
+                    <td className="p-3 text-gray-300">{dept.employees}</td>
+                    <td className="p-3 text-gray-300">{dept.openRate}%</td>
+                    <td className="p-3 text-gray-300">{dept.clickRate}%</td>
                     <td className={`p-3 ${riskColor} font-medium`}>{riskLevel}</td>
                     <td className="p-3">
                       <button className="text-blue-400 hover:text-blue-300 text-xs">
