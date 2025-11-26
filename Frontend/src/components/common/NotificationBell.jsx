@@ -72,13 +72,13 @@ const NotificationBell = () => {
   };
 
   const getPriorityColor = (priority, type) => {
-    if (type === 'TRAINING') {
+    if (type === 'TRAINING' || type === 'TRAINING_ASSIGNMENT') {
       return 'text-blue-400 bg-blue-900';
     }
     switch (priority) {
-      case 'HIGH': return 'text-red-600 bg-red-50';
-      case 'MEDIUM': return 'text-yellow-600 bg-yellow-50';
-      default: return 'text-blue-600 bg-blue-50';
+      case 'HIGH': return 'text-red-400 bg-red-900';
+      case 'MEDIUM': return 'text-yellow-400 bg-yellow-900';
+      default: return 'text-blue-400 bg-blue-900';
     }
   };
 
@@ -89,6 +89,7 @@ const NotificationBell = () => {
       case 'employee_interaction': return '👤';
       case 'INFO': return 'ℹ️';
       case 'TRAINING': return '🎓';
+      case 'TRAINING_ASSIGNMENT': return '🎓';
       default: return '📢';
     }
   };
