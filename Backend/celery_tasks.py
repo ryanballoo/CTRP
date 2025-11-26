@@ -49,6 +49,101 @@ def send_training_notification(user_email, training_name):
     return f"Training notification sent to {user_email} for {training_name}"
 
 @app.task
+def recalculate_user_risk_score(user_id, employee_id, interaction_type, email_address=None):
+    """
+    Recalculate user risk score based on phishing email interaction
+    
+    Args:
+        user_id: User ID from tracking
+        employee_id: Employee ID from tracking
+        interaction_type: 'clicked' or 'opened'
+        email_address: Email address for lookup
+    """
+    try:
+        import sys
+        import os
+        sys.path.append(os.getcwd())
+        
+        from database.models.users.users import get_user_by_id, get_user_by_email, update_user_risk_score
+        from database.mongoConnection.mongoConnection import db
+        
+        # Get user data
+        user = None
+        if employee_id:
+            user = get_user_by_id(employee_id)
+        if not user and email_address:
+            user = get_user_by_email(email_address)
+        if not user and user_id:
+            user = get_user_by_id(user_id)
+        
+        if not user:
+            return f"User not found: {employee_id or user_id}"
+        
+        actual_user_id = user.get('userID') or user.get('_id')
+        current_risk = user.get('riskScore', 5.0)
+        
+        # Get all interactions for this user
+        user_emails = [email_address] if email_address else []
+        if user.get('email'):
+            user_emails.append(user.get('email'))
+        
+        interactions = list(db['email_tracking_enhanced'].find({
+            'email_address': {'$in': user_emails}
+        }))
+        
+        # Calculate risk based on interactions
+        total_emails = len(interactions)
+        clicked_count = sum(1 for i in interactions if i.get('is_clicked', False))
+        opened_count = sum(1 for i in interactions if i.get('is_opened', False))
+        
+        if total_emails == 0:
+            new_risk_score = 30  # Default low risk (no phishing interaction history)
+        else:
+            # Calculate click rate and open rate
+            click_rate = clicked_count / total_emails
+            open_rate = opened_count / total_emails
+            
+            # Risk calculation: clicks are 70% weight, opens are 30%
+            # Scale to 0-100 range
+            calculated_risk = (click_rate * 0.7 + open_rate * 0.3) * 100
+            
+            # Adjust based on current interaction
+            if interaction_type == 'clicked':
+                # Clicking is high risk - boost score significantly
+                new_risk_score = max(calculated_risk, 70.0)
+                # Add penalty for each click
+                new_risk_score = min(new_risk_score + (clicked_count * 2), 100.0)
+            elif interaction_type == 'opened':
+                # Opening is medium risk
+                new_risk_score = max(calculated_risk, 40.0)
+                # Add small penalty for opens
+                new_risk_score = min(new_risk_score + (opened_count * 1), 80.0)
+            else:
+                new_risk_score = calculated_risk
+            
+            # Round to nearest integer
+            new_risk_score = round(new_risk_score)
+        
+        # Update user risk score in database
+        update_result = update_user_risk_score(actual_user_id, new_risk_score)
+        
+        return {
+            'user_id': actual_user_id,
+            'email': email_address,
+            'interaction_type': interaction_type,
+            'previous_risk': current_risk,
+            'new_risk_score': new_risk_score,
+            'total_emails': total_emails,
+            'clicked_count': clicked_count,
+            'opened_count': opened_count,
+            'update_result': update_result
+        }
+        
+    except Exception as e:
+        import traceback
+        return f"Risk calculation failed for {user_id}: {str(e)}\n{traceback.format_exc()}"
+
+@app.task
 def process_simulation_assignment(simulation_id, user_ids):
     """Process simulation assignment to users"""
     try:
