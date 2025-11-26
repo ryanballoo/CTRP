@@ -2,12 +2,14 @@
 from django.urls import path
 from . import views
 from .logout_view import logout_user
+from test_view import test_admin_signup
 
 urlpatterns = [
     # Note: register endpoint removed - admin accounts created via admin-signup only
     path("login/", views.login, name="login"),
     path("me/", views.me, name="me"),
     path("admin-signup/", views.admin_signup, name="admin_signup"),
+    path("test-signup/", test_admin_signup, name="test_admin_signup"),
     path("import-employees/", views.import_employees, name="import_employees"),
     path("mfa/qr-code/", views.get_mfa_qr_code, name="get_mfa_qr_code"),
     path("mfa/verify-setup/", views.verify_mfa_setup, name="verify_mfa_setup"),
