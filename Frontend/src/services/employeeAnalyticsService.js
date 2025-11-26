@@ -76,6 +76,60 @@ export const processEmployeeInteractionRisk = async (interactionData) => {
 };
 
 /**
+ * Get all participants who interacted with a specific simulation
+ * @param {string} simulationId - Simulation ID
+ * @returns {Promise} List of participants with interaction details
+ */
+export const getSimulationParticipants = async (simulationId) => {
+  try {
+    const url = `/track/analytics/simulation/${simulationId}/participants/`;
+    console.log('🔍 [EmployeeAnalyticsService] Fetching simulation participants from:', url);
+    const response = await api.get(url);
+    console.log('✅ [EmployeeAnalyticsService] Simulation participants response:', response);
+    return response.data;
+  } catch (error) {
+    console.error('❌ [EmployeeAnalyticsService] Error fetching simulation participants:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get recent simulations for the organization
+ * @param {number} limit - Number of recent simulations to fetch (default: 5)
+ * @returns {Promise} Recent simulations data
+ */
+export const getRecentSimulations = async (limit = 5) => {
+  try {
+    const url = `/track/analytics/recent-simulations/?limit=${limit}`;
+    console.log('🔍 [EmployeeAnalyticsService] Fetching recent simulations from:', url);
+    const response = await api.get(url);
+    console.log('✅ [EmployeeAnalyticsService] Recent simulations response:', response);
+    return response.data;
+  } catch (error) {
+    console.error('❌ [EmployeeAnalyticsService] Error fetching recent simulations:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get employee interaction history over the past N months
+ * @param {number} months - Number of months to look back (default: 6)
+ * @returns {Promise} Employee interaction history data
+ */
+export const getEmployeeInteractionHistory = async (months = 6) => {
+  try {
+    const url = `/track/analytics/employee-history/?months=${months}`;
+    console.log('🔍 [EmployeeAnalyticsService] Fetching employee interaction history from:', url);
+    const response = await api.get(url);
+    console.log('✅ [EmployeeAnalyticsService] Employee interaction history response:', response);
+    return response.data;
+  } catch (error) {
+    console.error('❌ [EmployeeAnalyticsService] Error fetching employee interaction history:', error);
+    throw error;
+  }
+};
+
+/**
  * Get department-specific analytics
  * @param {string} department - Department name
  * @param {string} organizationId - Organization ID (optional)
@@ -310,7 +364,10 @@ const employeeAnalyticsService = {
   getDepartmentAnalytics,
   getEmployeeHeatmapData,
   getRealTimeEmployeeAnalytics,
-  generateSimulationDots
+  generateSimulationDots,
+  getSimulationParticipants,
+  getRecentSimulations,
+  getEmployeeInteractionHistory
 };
 
 export default employeeAnalyticsService;
