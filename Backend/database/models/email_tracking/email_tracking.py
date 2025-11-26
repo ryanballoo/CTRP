@@ -216,36 +216,42 @@ class EmailTrackingMongo:
         Much faster than Django + MongoDB hybrid queries
         """
         try:
+            # Get departments from users collection instead of email tracking
+            from database.models.users import users as user_repo
+            users_in_org = user_repo.getUsersByOrganization(organization_id)
+            
+            # Group users by department
+            dept_stats = {}
+            for user in users_in_org:
+                dept = user.get('department', 'Unknown')
+                if dept not in dept_stats:
+                    dept_stats[dept] = {'employees': 0, 'total_sent': 0, 'opened': 0, 'clicked': 0}
+                dept_stats[dept]['employees'] += 1
+            
+            # Get email stats from tracking collection
             pipeline = [
-                # Match organization
                 {"$match": {"organization_id": organization_id}},
-                
-                # Group by department for department analytics
                 {
                     "$group": {
-                        "_id": "$name",  # Group by employee name since we don't have department in tracking yet
+                        "_id": "$employee_department",
                         "total_sent": {"$sum": 1},
                         "opened": {"$sum": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]}},
-                        "clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}},
-                        "employees": {"$addToSet": "$user_id"}
-                    }
-                },
-                
-                # Calculate rates
-                {
-                    "$project": {
-                        "department": "$_id",
-                        "total_sent": 1,
-                        "opened": 1,
-                        "clicked": 1,
-                        "employee_count": {"$size": "$employees"},
-                        "open_rate": {"$cond": [{"$gt": ["$total_sent", 0]}, {"$divide": ["$opened", "$total_sent"]}, 0]},
-                        "click_rate": {"$cond": [{"$gt": ["$total_sent", 0]}, {"$divide": ["$clicked", "$total_sent"]}, 0]}
+                        "clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}}
                     }
                 }
             ]
             
-            department_results = list(self.collection.aggregate(pipeline))
+            email_results = list(self.collection.aggregate(pipeline))
+            
+            # Merge email stats with department stats
+            for email_dept in email_results:
+                dept_name = email_dept['_id'] or 'Unknown'
+                if dept_name in dept_stats:
+                    dept_stats[dept_name].update({
+                        'total_sent': email_dept['total_sent'],
+                        'opened': email_dept['opened'],
+                        'clicked': email_dept['clicked']
+                    })
             
             # Get overall organization stats
             org_pipeline = [
@@ -255,18 +261,7 @@ class EmailTrackingMongo:
                         "_id": None,
                         "total_emails_sent": {"$sum": 1},
                         "emails_opened": {"$sum": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]}},
-                        "emails_clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}},
-                        "total_employees": {"$addToSet": "$user_id"}
-                    }
-                },
-                {
-                    "$project": {
-                        "total_emails_sent": 1,
-                        "emails_opened": 1,
-                        "emails_clicked": 1,
-                        "total_employees": {"$size": "$total_employees"},
-                        "open_rate": {"$cond": [{"$gt": ["$total_emails_sent", 0]}, {"$multiply": [{"$divide": ["$emails_opened", "$total_emails_sent"]}, 100]}, 0]},
-                        "click_rate": {"$cond": [{"$gt": ["$total_emails_sent", 0]}, {"$multiply": [{"$divide": ["$emails_clicked", "$total_emails_sent"]}, 100]}, 0]}
+                        "emails_clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}}
                     }
                 }
             ]
@@ -274,23 +269,26 @@ class EmailTrackingMongo:
             org_results = list(self.collection.aggregate(org_pipeline))
             org_stats = org_results[0] if org_results else {}
             
-            # Format department analytics for API response
+            # Format department analytics using actual departments
             department_analytics = []
-            for dept in department_results:
+            for dept_name, stats in dept_stats.items():
+                open_rate = stats['opened'] / stats['total_sent'] if stats['total_sent'] > 0 else 0
+                click_rate = stats['clicked'] / stats['total_sent'] if stats['total_sent'] > 0 else 0
+                
                 department_analytics.append({
-                    "department": dept["department"] or "Unknown",
-                    "employee_count": dept["employee_count"],
-                    "total_sent": dept["total_sent"],
-                    "opened": dept["opened"],
-                    "clicked": dept["clicked"],
-                    "open_rate": round(dept["open_rate"], 4),
-                    "click_rate": round(dept["click_rate"], 4)
+                    "department": dept_name,
+                    "employee_count": stats['employees'],
+                    "total_sent": stats['total_sent'],
+                    "opened": stats['opened'],
+                    "clicked": stats['clicked'],
+                    "open_rate": round(open_rate, 4),
+                    "click_rate": round(click_rate, 4)
                 })
             
             return {
                 "organization": {
                     "organization_id": organization_id,
-                    "total_employees": org_stats.get("total_employees", 0),
+                    "total_employees": len(users_in_org),
                     "analytics_period": "All time"
                 },
                 "email_campaign_stats": {
