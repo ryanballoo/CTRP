@@ -18,10 +18,7 @@ import {
   Tooltip, 
   ResponsiveContainer, 
   LineChart, 
-  Line, 
-  PieChart, 
-  Pie, 
-  Cell,
+  Line,
   RadarChart,
   Radar,
   PolarGrid,
@@ -34,11 +31,9 @@ import employeeAnalyticsService from '../../services/employeeAnalyticsService';
 const SimulationAnalytics = () => {
   const navigate = useNavigate();
   const [analyticsData, setAnalyticsData] = useState(null);
-  const [highRiskEmployees, setHighRiskEmployees] = useState([]);
   const [recentSimulations, setRecentSimulations] = useState([]);
   const [simulationParticipants, setSimulationParticipants] = useState([]);
   const [employeeInteractionHistory, setEmployeeInteractionHistory] = useState([]);
-  const [selectedSimulation, setSelectedSimulation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
@@ -112,13 +107,11 @@ const SimulationAnalytics = () => {
         console.warn('⚠️ [SimulationAnalytics] Invalid analytics data structure:', orgAnalytics);
       }
 
-      // Set high-risk employees
+      // High-risk employees fetched successfully (logged for debugging)
       if (Array.isArray(highRisk)) {
-        console.log('✅ [SimulationAnalytics] Setting high-risk employees:', highRisk.length, 'employees');
-        setHighRiskEmployees(highRisk);
+        console.log('✅ [SimulationAnalytics] High-risk employees received:', highRisk.length, 'employees');
       } else {
         console.warn('⚠️ [SimulationAnalytics] Invalid high-risk data:', highRisk);
-        setHighRiskEmployees([]);
       }
 
       // Set recent simulations
@@ -145,6 +138,7 @@ const SimulationAnalytics = () => {
       setLoading(false);
       setRefreshing(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -160,7 +154,6 @@ const SimulationAnalytics = () => {
       if (participants && Array.isArray(participants.participants)) {
         console.log('✅ [SimulationAnalytics] Setting simulation participants:', participants.participants.length, 'participants');
         setSimulationParticipants(participants.participants);
-        setSelectedSimulation(simulationId);
       } else {
         console.warn('⚠️ [SimulationAnalytics] Invalid participants data:', participants);
         setSimulationParticipants([]);
@@ -273,7 +266,7 @@ const SimulationAnalytics = () => {
           <div className="flex items-center">
             <ChartBarIcon className="w-8 h-8 text-green-400 mr-3" />
             <div>
-              <p className="text-2xl font-bold text-white">{analyticsData?.email_campaign_stats?.total_emails_sent || 0}</p>
+              <p className="text-2xl font-bold text-white">{analyticsData?.email_campaign_stats?.total_campaigns || 0}</p>
               <p className="text-gray-300 text-sm">Active Campaigns</p>
             </div>
           </div>
