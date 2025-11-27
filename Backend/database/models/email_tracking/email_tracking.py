@@ -29,23 +29,43 @@ class EmailTrackingMongo:
         # Get user details from users collection
         user_data = self.db.users.find_one({"userID": simulation_data.get("user_id")})
         
+        # Extract employee data for both nested and flat storage
+        employee_id = user_data.get("userID") if user_data else simulation_data.get("employee_id", "")
+        employee_first = user_data.get("firstName", "") if user_data else ""
+        employee_last = user_data.get("lastName", "") if user_data else ""
+        employee_name = f"{employee_first} {employee_last}".strip() if employee_first or employee_last else simulation_data.get("employee_name", "")
+        employee_dept = user_data.get("department") if user_data else simulation_data.get("employee_department", "")
+        organization_id = user_data.get("organizationID") if user_data else simulation_data.get("organization_id", "")
+        
         tracking_record = {
             "tracking_id": tracking_id,
             "simulation_id": simulation_data.get("simulation_id"),
             "user_id": simulation_data.get("user_id"),
             "email_address": simulation_data.get("email_address"),
             
-            # Employee information (from user lookup or provided)
+            # Flat fields for backward compatibility with existing queries
+            "employee_id": employee_id,
+            "employee_name": employee_name,
+            "employee_department": employee_dept,
+            "organization_id": organization_id,
+            
+            # Nested employee information (for future use)
             "employee": {
-                "id": user_data.get("userID") if user_data else simulation_data.get("employee_id", ""),
-                "name": user_data.get("firstName", "") + " " + user_data.get("lastName", "") if user_data else simulation_data.get("employee_name", ""),
-                "department": user_data.get("department") if user_data else simulation_data.get("employee_department", ""),
+                "id": employee_id,
+                "name": employee_name,
+                "department": employee_dept,
                 "job_title": user_data.get("jobTitle", "") if user_data else simulation_data.get("employee_job_title", ""),
-                "organization_id": user_data.get("organizationID") if user_data else simulation_data.get("organization_id", ""),
+                "organization_id": organization_id,
                 "manager_email": simulation_data.get("employee_manager_email", "")
             },
             
-            # Email metadata
+            # Flat email fields for backward compatibility
+            "subject": simulation_data.get("subject", ""),
+            "template_type": simulation_data.get("template_type", "corporate_urgent"),
+            "sender_profile": simulation_data.get("sender_profile", "corporate_generic"),
+            "sent_at": datetime.utcnow(),
+            
+            # Nested email metadata (for future use)
             "email_metadata": {
                 "subject": simulation_data.get("subject", ""),
                 "template_type": simulation_data.get("template_type", "corporate_urgent"),
@@ -65,7 +85,15 @@ class EmailTrackingMongo:
                 }
             ],
             
-            # Analytics data (computed from events)
+            # Flat analytics fields for backward compatibility with existing queries
+            "is_opened": False,
+            "is_clicked": False,
+            "opened_at": None,
+            "clicked_at": None,
+            "open_count": 0,
+            "click_count": 0,
+            
+            # Nested analytics data (for future use)
             "analytics": {
                 "is_opened": False,
                 "is_clicked": False,
@@ -84,14 +112,11 @@ class EmailTrackingMongo:
                 "last_clicked_at": None
             },
             
-            # Risk assessment data
-            "risk_data": {
-                "initial_risk_score": user_data.get("risk_score", 0) if user_data else 0,
-                "risk_score_updated": False,
-                "risk_impact_calculated": False,
-                "behavior_score": 0,
-                "should_trigger_risk_update": False
-            },
+            # Risk assessment data (flat fields for compatibility)
+            "initial_risk_score": user_data.get("risk_score", 30) if user_data else 30,  # 0-100 scale, default 30
+            "risk_score_updated": False,
+            "risk_impact_calculated": False,
+            "should_trigger_risk_update": False,
             
             # Device/Browser tracking
             "device_info": {
@@ -140,10 +165,18 @@ class EmailTrackingMongo:
             if not tracking_record:
                 return False
             
-            # Update analytics based on event type
+            # Update analytics based on event type (both flat and nested fields)
             analytics_update = {"updated_at": current_time}
             
             if event_type == "opened":
+                # Update flat fields
+                analytics_update.update({
+                    "is_opened": True,
+                    "opened_at": current_time if not tracking_record.get("opened_at") else tracking_record.get("opened_at"),
+                    "open_count": tracking_record.get("open_count", 0) + 1
+                })
+                
+                # Update nested fields
                 analytics_update.update({
                     "analytics.is_opened": True,
                     "analytics.open_count": tracking_record["analytics"]["open_count"] + 1,
@@ -155,11 +188,19 @@ class EmailTrackingMongo:
                     analytics_update["analytics.first_opened_at"] = current_time
                     
                     # Calculate time to first open
-                    sent_time = tracking_record["email_metadata"]["sent_at"]
+                    sent_time = tracking_record.get("sent_at") or tracking_record["email_metadata"]["sent_at"]
                     time_diff = (current_time - sent_time).total_seconds()
                     analytics_update["analytics.time_to_first_open_seconds"] = time_diff
             
             elif event_type == "clicked":
+                # Update flat fields
+                analytics_update.update({
+                    "is_clicked": True,
+                    "clicked_at": current_time if not tracking_record.get("clicked_at") else tracking_record.get("clicked_at"),
+                    "click_count": tracking_record.get("click_count", 0) + 1
+                })
+                
+                # Update nested fields
                 analytics_update.update({
                     "analytics.is_clicked": True,
                     "analytics.click_count": tracking_record["analytics"]["click_count"] + 1,
@@ -171,13 +212,13 @@ class EmailTrackingMongo:
                     analytics_update["analytics.first_clicked_at"] = current_time
                     
                     # Calculate time to first click
-                    sent_time = tracking_record["email_metadata"]["sent_at"]
+                    sent_time = tracking_record.get("sent_at") or tracking_record["email_metadata"]["sent_at"]
                     time_diff = (current_time - sent_time).total_seconds()
                     analytics_update["analytics.time_to_first_click_seconds"] = time_diff
                     
-                # Mark for risk update if clicked quickly (< 5 minutes)
-                if time_diff < 300:  # 5 minutes
-                    analytics_update["risk_data.should_trigger_risk_update"] = True
+                    # Mark for risk update if clicked quickly (< 5 minutes)
+                    if time_diff < 300:  # 5 minutes
+                        analytics_update["should_trigger_risk_update"] = True
             
             elif event_type == "forwarded":
                 analytics_update.update({
@@ -253,7 +294,7 @@ class EmailTrackingMongo:
                         'clicked': email_dept['clicked']
                     })
             
-            # Get overall organization stats
+            # Get overall organization stats including unique simulations
             org_pipeline = [
                 {"$match": {"organization_id": organization_id}},
                 {
@@ -261,13 +302,23 @@ class EmailTrackingMongo:
                         "_id": None,
                         "total_emails_sent": {"$sum": 1},
                         "emails_opened": {"$sum": {"$cond": [{"$eq": ["$is_opened", True]}, 1, 0]}},
-                        "emails_clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}}
+                        "emails_clicked": {"$sum": {"$cond": [{"$eq": ["$is_clicked", True]}, 1, 0]}},
+                        "unique_simulations": {"$addToSet": "$simulation_id"}  # Count unique campaigns
                     }
                 }
             ]
             
             org_results = list(self.collection.aggregate(org_pipeline))
             org_stats = org_results[0] if org_results else {}
+            
+            # Calculate organization-wide rates
+            total_sent = org_stats.get("total_emails_sent", 0)
+            total_opened = org_stats.get("emails_opened", 0)
+            total_clicked = org_stats.get("emails_clicked", 0)
+            unique_campaigns = len(org_stats.get("unique_simulations", [])) if org_stats.get("unique_simulations") else 0
+            
+            org_open_rate = (total_opened / total_sent * 100) if total_sent > 0 else 0
+            org_click_rate = (total_clicked / total_sent * 100) if total_sent > 0 else 0
             
             # Format department analytics using actual departments
             department_analytics = []
@@ -292,11 +343,12 @@ class EmailTrackingMongo:
                     "analytics_period": "All time"
                 },
                 "email_campaign_stats": {
-                    "total_emails_sent": org_stats.get("total_emails_sent", 0),
-                    "emails_opened": org_stats.get("emails_opened", 0),
-                    "emails_clicked": org_stats.get("emails_clicked", 0),
-                    "open_rate": round(org_stats.get("open_rate", 0), 2),
-                    "click_rate": round(org_stats.get("click_rate", 0), 2)
+                    "total_campaigns": unique_campaigns,  # Number of unique simulations/campaigns
+                    "total_emails_sent": total_sent,      # Total individual emails sent
+                    "emails_opened": total_opened,
+                    "emails_clicked": total_clicked,
+                    "open_rate": round(org_open_rate, 2),
+                    "click_rate": round(org_click_rate, 2)
                 },
                 "department_analytics": department_analytics,
                 "generated_at": datetime.utcnow().isoformat()
@@ -499,7 +551,7 @@ class EmailTrackingMongo:
                     "click_count": 1,
                     "opened_at": 1,
                     "clicked_at": 1,
-                    "risk_score": {"$round": [{"$ifNull": ["$risk_score", 5.0]}, 1]},
+                    "risk_score": {"$round": [{"$ifNull": ["$risk_score", 30]}, 0]},  # 0-100 scale, default 30
                     "interaction_status": 1,
                     "template_type": 1
                 }}
@@ -515,13 +567,14 @@ class EmailTrackingMongo:
                 email_address = result.get('email_address', '')
                 department = result.get('department', '')
                 
-                # Try to fetch from users DB to get name and department
+                # Always try to fetch from users DB to get the most accurate data
                 try:
                     user = get_user_by_email(email_address) if email_address else None
                     if user:
                         first_name = user.get('firstName', '')
                         last_name = user.get('lastName', '')
                         user_dept = user.get('department', '')
+                        user_risk = user.get('risk_score', None)  # Use lowercase underscore (0-100 scale)
                         
                         # Update name if missing or user DB has better data
                         if (not employee_name or employee_name == 'Unknown') and (first_name or last_name):
@@ -530,26 +583,14 @@ class EmailTrackingMongo:
                         # Update department if missing or user DB has better data
                         if (not department or department == 'Unknown Dept') and user_dept:
                             result['department'] = user_dept
+                        
+                        # Always use risk score from users DB if available (most accurate, 0-100 scale)
+                        if user_risk is not None:
+                            result['risk_score'] = int(user_risk)  # Integer, 0-100 scale
+                        
+                        print(f"  Enriched participant data for {email_address}: {result.get('employee_name')} - {result.get('department')} - Risk: {result.get('risk_score')}")
                 except Exception as e:
                     print(f"Warning: Could not enrich participant data for {email_address}: {e}")
-                
-                # Calculate risk score based on interactions if default 5.0
-                if result.get('risk_score', 5.0) == 5.0:
-                    # Calculate based on click and open behavior
-                    is_clicked = result.get('is_clicked', False)
-                    is_opened = result.get('is_opened', False)
-                    click_count = result.get('click_count', 0)
-                    open_count = result.get('open_count', 0)
-                    
-                    # Simple risk calculation: clicked = high risk, opened = medium risk
-                    if is_clicked:
-                        result['risk_score'] = round(7.0 + (click_count * 0.5), 1)  # 7.0-9.0 range for clickers
-                    elif is_opened:
-                        result['risk_score'] = round(5.0 + (open_count * 0.3), 1)  # 5.0-6.5 range for openers
-                    else:
-                        result['risk_score'] = 3.0  # Low risk if no interaction
-                
-                print(f"  Enriched participant data for {email_address}: {result.get('employee_name')} - {result.get('department')} - Risk: {result.get('risk_score')}")
             
             return results
             

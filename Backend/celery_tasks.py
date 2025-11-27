@@ -321,16 +321,22 @@ def process_employee_interaction_alert(tracking_id, interaction_type):
             return "No admin users found for notifications"
         
         alerts_sent = 0
+        current_time = datetime.utcnow()
+        
+        # Format interaction type for display
+        interaction_display = "Clicked Link" if interaction_type == "clicked" else "Opened Email"
+        action_verb = "clicked a link in" if interaction_type == "clicked" else "opened"
+        
         for admin_user in admin_users:
             # Create notification
             notification = {
-                "notificationID": f"INTERACTION-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{employee_email}-{admin_user['userID']}",
+                "notificationID": f"INTERACTION-{current_time.strftime('%Y%m%d%H%M%S')}-{employee_email}-{admin_user['userID']}",
                 "userID": admin_user['userID'],
                 "organizationID": organization_id,
                 "type": "employee_interaction",
-                "title": f"Employee {interaction_type.replace('_', ' ').title()} Alert",
-                "message": f"Employee {employee_email} has {interaction_type.replace('_', ' ')} a phishing simulation email.",
-                "created_at": datetime.utcnow(),
+                "title": f"Employee {interaction_display} Alert",
+                "message": f"Employee {employee_email} {action_verb} a phishing simulation email.",
+                "created_at": current_time.isoformat(),
                 "read": False,
                 "priority": "high",
                 "metadata": {
@@ -339,7 +345,7 @@ def process_employee_interaction_alert(tracking_id, interaction_type):
                     "interaction_type": interaction_type,
                     "tracking_id": str(tracking_id),
                     "subject": tracking_record.get('subject', 'N/A'),
-                    "timestamp": datetime.utcnow().isoformat()
+                    "timestamp": current_time.isoformat()
                 }
             }
             
