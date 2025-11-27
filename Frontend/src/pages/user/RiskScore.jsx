@@ -74,8 +74,15 @@ function RiskScore() {
     return [];
   }, [trendData, riskData]);
 
-  const getRiskColor = (level) => {
-    switch (level?.toUpperCase()) {
+  const getRiskLevel = (score) => {
+    if (score >= 70) return 'HIGH';
+    if (score >= 40) return 'MEDIUM';
+    return 'LOW';
+  };
+
+  const getRiskColor = (score) => {
+    const level = getRiskLevel(score);
+    switch (level) {
       case 'HIGH': return 'text-red-400';
       case 'MEDIUM': return 'text-yellow-400';
       case 'LOW': return 'text-green-400';
@@ -83,8 +90,9 @@ function RiskScore() {
     }
   };
 
-  const getRiskBgColor = (level) => {
-    switch (level?.toUpperCase()) {
+  const getRiskBgColor = (score) => {
+    const level = getRiskLevel(score);
+    switch (level) {
       case 'HIGH': return 'bg-red-500/20 border-red-500';
       case 'MEDIUM': return 'bg-yellow-500/20 border-yellow-500';
       case 'LOW': return 'bg-green-500/20 border-green-500';
@@ -163,20 +171,20 @@ function RiskScore() {
           ) : (
             <div className="space-y-6">
               {/* Current Risk Score Card */}
-              <div className={`p-6 rounded-lg border-2 ${getRiskBgColor(currentRisk.risk_level)}`}>
+              <div className={`p-6 rounded-lg border-2 ${getRiskBgColor(currentRisk.risk_score)}`}>
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold text-white mb-2">Current Risk Level</h2>
                     <div className="flex items-center space-x-4">
-                      <span className={`text-4xl font-bold ${getRiskColor(currentRisk.risk_level)}`}>
+                      <span className={`text-4xl font-bold ${getRiskColor(currentRisk.risk_score)}`}>
                         {currentRisk.risk_score}/100
                       </span>
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk.risk_level)} border border-current`}>
-                        {currentRisk.risk_level} RISK
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk.risk_score)} border border-current`}>
+                        {getRiskLevel(currentRisk.risk_score)} RISK
                       </span>
                     </div>
                   </div>
-                  <ShieldExclamationIcon className={`w-16 h-16 ${getRiskColor(currentRisk.risk_level)}`} />
+                  <ShieldExclamationIcon className={`w-16 h-16 ${getRiskColor(currentRisk.risk_score)}`} />
                 </div>
                 <div className="mt-4 flex items-center text-gray-400">
                   <ClockIcon className="w-4 h-4 mr-2" />
@@ -334,8 +342,8 @@ function RiskScore() {
                     <div className="text-gray-400 text-sm">Department</div>
                   </div>
                   <div className="text-center">
-                    <div className={`text-2xl font-bold ${currentRisk?.risk_level ? getRiskColor(currentRisk.risk_level) : 'text-gray-400'}`}>
-                      {currentRisk?.risk_level || 'N/A'}
+                    <div className={`text-2xl font-bold ${currentRisk?.risk_score !== undefined ? getRiskColor(currentRisk.risk_score) : 'text-gray-400'}`}>
+                      {currentRisk?.risk_score !== undefined ? getRiskLevel(currentRisk.risk_score) : 'N/A'}
                     </div>
                     <div className="text-gray-400 text-sm">Current Level</div>
                   </div>
