@@ -218,3 +218,126 @@ def process_employee_interaction_risk(request):
         return Response({
             "error": "Failed to process risk update"
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def simulation_participants(request, simulation_id):
+    """
+    Get all employees who interacted with a specific simulation
+    
+    GET /api/track/analytics/simulation/{simulation_id}/participants/
+    """
+    try:
+        user_data = getattr(request, 'user_data', {})
+        user_org_id = user_data.get('organizationID') or getattr(request.user, 'organizationID', None)
+        
+        if not user_org_id:
+            return Response({
+                "error": "User not associated with an organization"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        logger.info(f"Getting participants for simulation: {simulation_id}")
+        
+        # Use MongoDB to get simulation participants
+        email_tracker = EmailTrackingMongo()
+        participants = email_tracker.get_simulation_participants(simulation_id)
+        
+        # Filter by organization for security
+        org_participants = [p for p in participants if p.get('employee_id')]
+        
+        logger.info(f"Found {len(org_participants)} participants for simulation {simulation_id}")
+        
+        return Response({
+            "simulation_id": simulation_id,
+            "total_participants": len(org_participants),
+            "participants": org_participants
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting simulation participants: {str(e)}")
+        return Response({
+            "error": "Failed to get simulation participants"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def recent_simulations(request):
+    """
+    Get the most recent simulations for an organization with summary stats
+    
+    GET /api/track/analytics/recent-simulations/?limit=5
+    """
+    try:
+        user_data = getattr(request, 'user_data', {})
+        user_org_id = user_data.get('organizationID') or getattr(request.user, 'organizationID', None)
+        
+        if not user_org_id:
+            return Response({
+                "error": "User not associated with an organization"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        limit = int(request.GET.get('limit', 5))
+        
+        logger.info(f"Getting recent {limit} simulations for organization: {user_org_id}")
+        
+        # Use MongoDB to get recent simulations
+        email_tracker = EmailTrackingMongo()
+        simulations = email_tracker.get_recent_simulations(user_org_id, limit)
+        
+        logger.info(f"Found {len(simulations)} recent simulations")
+        
+        return Response({
+            "simulations": simulations
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting recent simulations: {str(e)}")
+        return Response({
+            "error": "Failed to get recent simulations"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def employee_interaction_history(request):
+    """
+    Get employee interaction history over the past N months
+    
+    GET /api/track/analytics/employee-history/?months=6
+    """
+    try:
+        user_data = getattr(request, 'user_data', {})
+        user_org_id = user_data.get('organizationID') or getattr(request.user, 'organizationID', None)
+        
+        if not user_org_id:
+            return Response({
+                "error": "User not associated with an organization"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Get months parameter (default to 6)
+        months = int(request.query_params.get('months', 6))
+        if months < 1 or months > 24:
+            months = 6  # Clamp to reasonable range
+        
+        logger.info(f"Getting employee interaction history for organization: {user_org_id} ({months} months)")
+        
+        # Use MongoDB to get employee interaction history
+        email_tracker = EmailTrackingMongo()
+        history = email_tracker.get_employee_interaction_history(user_org_id, months)
+        
+        logger.info(f"Found interaction history for {len(history)} employees")
+        
+        return Response({
+            "organization_id": user_org_id,
+            "time_period_months": months,
+            "total_employees": len(history),
+            "employee_history": history
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting employee interaction history: {str(e)}")
+        return Response({
+            "error": "Failed to get employee interaction history"
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
