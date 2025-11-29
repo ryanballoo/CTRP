@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/WAIZ/CyberNest/2/dubai-t3-team-1/Backend/mlruns/0/491a7962bb614379bf16f2fe2fa2455f/artifacts
+end_time: 1759327311219
+entry_point_name: ''
+experiment_id: '0'
+lifecycle_stage: active
+run_id: 491a7962bb614379bf16f2fe2fa2455f
+run_name: risk_scoring_ensemble
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1759327274948
+status: 3
+tags: []
+user_id: WAIZ

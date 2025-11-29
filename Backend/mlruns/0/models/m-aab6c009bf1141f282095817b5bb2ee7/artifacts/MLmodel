@@ -1,0 +1,22 @@
+artifact_path: file:///C:/Users/WAIZ/CyberNest/2/dubai-t3-team-1/Backend/mlruns/0/models/m-aab6c009bf1141f282095817b5bb2ee7/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.13.5
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.7.2
+mlflow_version: 3.4.0
+model_id: m-aab6c009bf1141f282095817b5bb2ee7
+model_size_bytes: 80810
+model_uuid: m-aab6c009bf1141f282095817b5bb2ee7
+prompts: null
+run_id: b62a7c09812c459f889b80d837ea036a
+utc_time_created: '2025-10-01 14:01:29.652630'
