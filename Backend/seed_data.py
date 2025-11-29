@@ -26,9 +26,11 @@ sys.modules["mongoConnection"] = mongoModule
 spec.loader.exec_module(mongoModule)
 db = mongoModule.db
 collection = db["users"]
+user_analytics_collection = db["user_analytics"]
+training_metrics_collection = db["training_metrics"]
 
 # ---- Config ----
-target_org = "ORG-AB0DF98EDA"  # yellowstone
+target_org = "ORG-542ABC3460"  # ctrp
 target_role = "EMPLOYEE"
 
 CAPS = {
@@ -210,10 +212,56 @@ for user in employees:
     # Update with new risk data
     collection.update_one({"_id": user["_id"]}, {"$set": features_update})
 
+    # Create user analytics data
+    analytics_data = {
+        "userID": user_id,
+        "organizationID": target_org,
+        "total_sessions": features["total_sessions"],
+        "avg_sessions_per_week": features["avg_sessions_per_week"],
+        "avg_session_duration": features["avg_session_duration"],
+        "login_consistency": features["login_consistency"],
+        "last_login": datetime.utcnow(),
+        "last_quiz_date": datetime.utcnow(),
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow()
+    }
+    
+    # Upsert user analytics
+    user_analytics_collection.update_one(
+        {"userID": user_id},
+        {"$set": analytics_data},
+        upsert=True
+    )
+
+    # Create training metrics data
+    training_data = {
+        "userID": user_id,
+        "organizationID": target_org,
+        "missed_trainings": features["missed_trainings"],
+        "feedback_participation_rate": features["feedback_participation_rate"],
+        "days_since_training": features["days_since_training"],
+        "no_of_failed_quizzes": features["no_of_failed_quizzes"],
+        "no_of_quizzes_passed": features["no_of_quizzes_passed"],
+        "training_completion_rate": round(features["no_of_quizzes_passed"] / max(features["no_of_quizzes_passed"] + features["no_of_failed_quizzes"], 1), 2),
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow()
+    }
+    
+    # Upsert training metrics
+    training_metrics_collection.update_one(
+        {"userID": user_id},
+        {"$set": training_data},
+        upsert=True
+    )
+
     print(f"Target: {target_risk}, Computed: {risk_level} "
           f"(Score: {risk_score:.3f}, P=[{prob_low},{prob_medium},{prob_high}]) - {user.get('email','unknown')}")
+    print(f"  Analytics: {features['total_sessions']} sessions, {features['avg_sessions_per_week']}/week")
+    print(f"  Training: {features['no_of_quizzes_passed']} passed, {features['no_of_failed_quizzes']} failed")
 
 print(f"\n{len(employees)} employees updated with risk-aware features and probabilities.")
 print("Old risk data archived to risk_scores collection.")
 print("New risk data updated in users collection.")
+print("User analytics data populated in user_analytics collection.")
+print("Training metrics data populated in training_metrics collection.")
 print("Risk lifecycle system demonstrated successfully!")

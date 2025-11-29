@@ -20,7 +20,10 @@ from .employee_analytics import (
     organization_analytics_dashboard,
     employee_detailed_analytics, 
     organization_high_risk_employees,
-    process_employee_interaction_risk
+    process_employee_interaction_risk,
+    simulation_participants,
+    recent_simulations,
+    employee_interaction_history
 )
 
 logger = logging.getLogger(__name__)
@@ -121,39 +124,28 @@ def track_email_open(request, tracking_id):
             except Exception as e:
                 logger.error(f"Failed to trigger interaction alert: {str(e)}")
         
-        # NEW: Automatically trigger risk update if employee data is available
-        if email_tracking.get('employee_id') and not email_tracking.get('risk_score_updated', False):
+        # Trigger async risk score recalculation
+        if email_tracking.get('employee_id') or email_tracking.get('user_id'):
             try:
-                # Import risk processing functions directly to avoid DRF view complications
-                from simulations.risk_integration import trigger_risk_update_on_simulation
+                from celery_tasks import recalculate_user_risk_score
                 
-                # Trigger async risk processing without going through DRF
-                import threading
-                def process_risk_async():
-                    try:
-                        trigger_risk_update_on_simulation(
-                            user_id=email_tracking.get('user_id') or email_tracking.get('employee_id'),
-                            simulation_id=email_tracking.get('simulation_id'),
-                            interaction_type='email_open',
-                            employee_id=email_tracking.get('employee_id'),
-                            organization_id=email_tracking.get('organization_id')
-                        )
-                        # Mark as processed
-                        db.email_tracking_enhanced.update_one(
-                            {'_id': tracking_id_str},
-                            {'$set': {'risk_score_updated': True}}
-                        )
-                        logger.info(f"Risk update completed for employee {email_tracking.get('employee_id')}")
-                    except Exception as e:
-                        logger.error(f"Risk update failed for employee {email_tracking.get('employee_id')}: {str(e)}")
+                # Trigger Celery task to recalculate risk score
+                recalculate_user_risk_score.delay(
+                    user_id=email_tracking.get('user_id'),
+                    employee_id=email_tracking.get('employee_id'),
+                    interaction_type='opened',
+                    email_address=email_tracking.get('email_address')
+                )
                 
-                risk_thread = threading.Thread(target=process_risk_async)
-                risk_thread.daemon = True  # Don't block server shutdown
-                risk_thread.start()
+                # Mark as processed
+                db.email_tracking_enhanced.update_one(
+                    {'_id': tracking_id_str},
+                    {'$set': {'risk_score_updated': True}}
+                )
                 
-                logger.info(f"Risk update triggered for employee {email_tracking.employee_id} on email open")
+                logger.info(f"✅ Risk recalculation task queued for {email_tracking.get('email_address')} (opened)")
             except Exception as risk_error:
-                logger.warning(f"Failed to trigger risk update for {tracking_id}: {str(risk_error)}")
+                logger.warning(f"Failed to queue risk recalculation: {str(risk_error)}")
         
         # Return 1x1 transparent pixel
         response = HttpResponse(TRACKING_PIXEL, content_type='image/png')
@@ -298,39 +290,28 @@ def track_email_click(request, tracking_id):
             except Exception as e:
                 logger.error(f"Failed to trigger click alert: {str(e)}")
         
-        # NEW: Automatically trigger risk update for clicks (high-priority)
-        if email_tracking.get('employee_id') and not email_tracking.get('risk_score_updated', False):
+        # Trigger async risk score recalculation (HIGH PRIORITY - clicked link)
+        if email_tracking.get('employee_id') or email_tracking.get('user_id'):
             try:
-                # Import risk processing functions directly
-                from simulations.risk_integration import trigger_risk_update_on_simulation
+                from celery_tasks import recalculate_user_risk_score
                 
-                # Trigger async risk processing (clicks are always high-risk)
-                import threading
-                def process_click_risk_async():
-                    try:
-                        trigger_risk_update_on_simulation(
-                            user_id=email_tracking.get('user_id') or email_tracking.get('employee_id'),
-                            simulation_id=email_tracking.get('simulation_id'),
-                            interaction_type='email_click',  # Higher risk than opens
-                            employee_id=email_tracking.get('employee_id'),
-                            organization_id=email_tracking.get('organization_id')
-                        )
-                        # Mark as processed
-                        db.email_tracking_enhanced.update_one(
-                            {'_id': tracking_id_str},
-                            {'$set': {'risk_score_updated': True}}
-                        )
-                        logger.info(f"High-priority risk update completed for employee {email_tracking.get('employee_id')}")
-                    except Exception as e:
-                        logger.error(f"Risk update failed for employee {email_tracking.get('employee_id')}: {str(e)}")
+                # Trigger Celery task to recalculate risk score (clicked = high risk)
+                recalculate_user_risk_score.delay(
+                    user_id=email_tracking.get('user_id'),
+                    employee_id=email_tracking.get('employee_id'),
+                    interaction_type='clicked',
+                    email_address=email_tracking.get('email_address')
+                )
                 
-                risk_thread = threading.Thread(target=process_click_risk_async)
-                risk_thread.daemon = True  # Don't block server shutdown
-                risk_thread.start()
+                # Mark as processed
+                db.email_tracking_enhanced.update_one(
+                    {'_id': tracking_id_str},
+                    {'$set': {'risk_score_updated': True}}
+                )
                 
-                logger.info(f"High-priority risk update triggered for employee {email_tracking.get('employee_id')} on email click")
+                logger.info(f"🚨 HIGH-PRIORITY risk recalculation task queued for {email_tracking.get('email_address')} (clicked)")
             except Exception as risk_error:
-                logger.warning(f"Failed to trigger risk update for click {tracking_id}: {str(risk_error)}")
+                logger.warning(f"Failed to queue risk recalculation: {str(risk_error)}")
         
         # Redirect to original URL
         from django.shortcuts import redirect

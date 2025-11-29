@@ -35,18 +35,29 @@ app.conf.update(
             'task': 'celery_tasks.check_failed_simulation_alerts_task',
             'schedule': 30.0,  # Every 30 seconds
         },
-        'check-missed-trainings': {
-            'task': 'tasks.training_tasks.check_missed_trainings_task',
-            'schedule': 3600.0,  # Every 1 hour
+        'process-email-interaction-alerts': {
+            'task': 'celery_tasks.process_employee_interaction_alert',
+            'schedule': 30.0,  # Every 30 seconds
+        },
+        'cleanup-old-notifications': {
+            'task': 'celery_tasks.cleanup_old_notifications_task',
+            'schedule': 86400.0,  # Every 24 hours
+        },
+        'sync-email-tracking': {
+            'task': 'celery_tasks.sync_email_tracking_task',
+            'schedule': 30.0,  # Every 30 seconds
         },
         'sync-training-metrics': {
-            'task': 'celery_tasks.training_tasks.sync_training_metrics_task',
-            'schedule': 86400.0,  # Every 24 hours
+            'task': 'celery_tasks.sync_training_metrics_task',
+            'schedule': 30.0,  # Every 30 seconds
         },
-        'update-training-days': {
-            'task': 'tasks.training_tasks.update_training_days_task',
-            'schedule': 86400.0,  # Every 24 hours
+        'sync-user-analytics': {
+            'task': 'celery_tasks.sync_user_analytics_task',
+            'schedule': 30.0,  # Every 30 seconds
         },
+
+
+
     },
 )
 

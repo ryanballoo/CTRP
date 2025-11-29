@@ -138,6 +138,74 @@ def get_cluster_insights(request):
         logger.error(f"Error getting cluster insights: {e}")
         return Response({"error": "Failed to retrieve cluster insights", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+@api_view(['GET'])
+@authentication_classes([CustomJWTAuthentication])
+@permission_classes([IsAuthenticated])
+def get_organization_clusters(request):
+    """
+    Get cluster analysis for all organization users
+    
+    GET /api/ml/clustering/organization/
+    """
+    try:
+        if request.user.role != "SECURITYADMIN":
+            return Response({"error": "Insufficient permissions"}, status=status.HTTP_403_FORBIDDEN)
+        
+        # Get all users in organization
+        org_users = user_repo.get_users_by_organization(getattr(request.user, 'organizationID', None))
+        if not org_users:
+            return Response({"error": "No users found in organization"}, status=status.HTTP_404_NOT_FOUND)
+        
+        data_collector = MLDataCollector()
+        cluster_results = []
+        
+        for user in org_users:
+            if user.get('role') == 'EMPLOYEE' or not user.get('role'):
+                try:
+                    user_behavior_data = data_collector.collect_user_data(user['userID'])
+                    cluster_result = behavioral_clustering.predict_cluster(user_behavior_data)
+                    
+                    # Create display name from firstName and lastName
+                    first_name = user.get('firstName', '')
+                    last_name = user.get('lastName', '')
+                    display_name = f"{first_name} {last_name}".strip() or user.get('name', user['userID'])
+                    
+                    cluster_results.append({
+                        "userID": user['userID'],
+                        "name": display_name,
+                        "department": user.get('department', 'N/A'),
+                        "cluster_id": cluster_result.get('cluster_id', -1),
+                        "cluster_name": cluster_result.get('cluster_name', 'Unknown'),
+                        "confidence": cluster_result.get('confidence', 0.0)
+                    })
+                except Exception as e:
+                    logger.warning(f"Failed to analyze cluster for user {user['userID']}: {e}")
+        
+        # Group by cluster
+        cluster_groups = {}
+        for result in cluster_results:
+            cluster_id = result['cluster_id']
+            if cluster_id not in cluster_groups:
+                cluster_groups[cluster_id] = {
+                    "cluster_id": cluster_id,
+                    "cluster_name": result['cluster_name'],
+                    "users": [],
+                    "count": 0
+                }
+            cluster_groups[cluster_id]['users'].append(result)
+            cluster_groups[cluster_id]['count'] += 1
+        
+        return Response({
+            "success": True,
+            "total_users": len(cluster_results),
+            "cluster_groups": list(cluster_groups.values()),
+            "cluster_insights": behavioral_clustering.get_cluster_characteristics()
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Error getting organization clusters: {e}")
+        return Response({"error": "Failed to get organization clusters", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 @api_view(['POST'])
 @authentication_classes([CustomJWTAuthentication])
 @permission_classes([IsAuthenticated])

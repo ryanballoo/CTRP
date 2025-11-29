@@ -107,7 +107,7 @@ function TrainingModules() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       <Sidebar />
       <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
@@ -149,27 +149,59 @@ function TrainingModules() {
           {!loading && !error && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-[#1a1a1a] rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-2">Total Modules</h3>
-                  <p className="text-3xl font-bold text-blue-400">{modules.length}</p>
+                <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg border border-slate-600/20 hover:from-slate-800 hover:to-slate-900 transition-all duration-300 cursor-pointer group">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-lg bg-white bg-opacity-20">
+                        <svg className="w-6 h-6 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                      </div>
+                      <h4 className="text-lg font-semibold text-white">Total Modules</h4>
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-white">{modules.length}</div>
+                  <div className="text-sm text-blue-100 mt-1">Available for training</div>
                 </div>
-                <div className="bg-[#1a1a1a] rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-2">Completed</h3>
-                  <p className="text-3xl font-bold text-green-400">
+                
+                <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg border border-slate-600/20 hover:from-slate-800 hover:to-slate-900 transition-all duration-300 cursor-pointer group">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-lg bg-white bg-opacity-20">
+                        <svg className="w-6 h-6 text-green-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <h4 className="text-lg font-semibold text-white">Completed</h4>
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-white">
                     {Object.values(userProgress).filter(p => p.completed).length}
-                  </p>
+                  </div>
+                  <div className="text-sm text-green-100 mt-1">Modules finished</div>
                 </div>
-                <div className="bg-[#1a1a1a] rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-2">In Progress</h3>
-                  <p className="text-3xl font-bold text-yellow-400">
+                
+                <div className="bg-gradient-to-r from-slate-900 to-slate-950 p-6 rounded-lg border border-slate-600/20 hover:from-slate-800 hover:to-slate-900 transition-all duration-300 cursor-pointer group">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-lg bg-white bg-opacity-20">
+                        <svg className="w-6 h-6 text-yellow-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <h4 className="text-lg font-semibold text-white">In Progress</h4>
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-white">
                     {Object.values(userProgress).filter(p => p.startedAt && !p.completed).length}
-                  </p>
+                  </div>
+                  <div className="text-sm text-yellow-100 mt-1">Currently learning</div>
                 </div>
               </div>
 
               {showResults ? (
                 /* Results Page */
-                <div className="bg-[#1a1a1a] rounded-lg p-6">
+                <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg p-6 border border-slate-600/20">
                   <div className="text-center">
                     <div className={`text-6xl mb-4 ${quizResults.passed ? 'text-green-500' : 'text-red-500'}`}>
                       {quizResults.passed ? '🎉' : '📚'}
@@ -215,7 +247,7 @@ function TrainingModules() {
                 </div>
               ) : showQuiz ? (
                 /* Quiz Interface */
-                <div className="bg-[#1a1a1a] rounded-lg p-6">
+                <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg p-6 border border-slate-600/20">
                   <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                       <button
@@ -270,7 +302,7 @@ function TrainingModules() {
                               });
                           }
                         }}
-                        className="w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                        className="w-full text-left p-4 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-lg border border-gray-600/20"
                       >
                         <span className="font-semibold mr-3">{String.fromCharCode(65 + index)}.</span>
                         {option}

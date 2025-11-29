@@ -23,9 +23,6 @@ class SessionTracker {
       // Track page visibility changes
       document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
       
-      // Track before page unload
-      window.addEventListener('beforeunload', this.endSession.bind(this));
-      
       console.log('Session tracking started:', this.sessionId);
       
       // Track initial page visit
@@ -74,7 +71,6 @@ class SessionTracker {
       
       // Remove event listeners
       document.removeEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
-      window.removeEventListener('beforeunload', this.endSession.bind(this));
       
     } catch (error) {
       console.error('Failed to end session:', error);
@@ -112,5 +108,10 @@ class SessionTracker {
 
 // Create singleton instance
 const sessionTracker = new SessionTracker();
+
+// Add method to manually end session on logout
+sessionTracker.endSessionOnLogout = async function() {
+  await this.endSession();
+};
 
 export default sessionTracker;

@@ -161,6 +161,10 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
 def get_user_by_userID(userID: str) -> Optional[Dict[str, Any]]:
     return get_users_collection().find_one({"userID": userID})
 
+# Alias for compatibility
+def get_user_by_id(userID: str) -> Optional[Dict[str, Any]]:
+    return get_user_by_userID(userID)
+
 #retrieve a single user by their username
 def get_user_by_username(username: str) -> Optional[Dict[str, Any]]:
     return get_users_collection().find_one({"username": username.lower().strip()})
@@ -188,6 +192,31 @@ def set_status(userID: str, status: str) -> bool:
         {"userID": userID},
         {"$set": {"status": status}}
         )
+    return res.modified_count == 1
+
+def update_user_risk_score(userID: str, risk_score: float) -> bool:
+    """
+    Update user's risk score in the database
+    
+    Args:
+        userID: The user's unique ID
+        risk_score: New risk score value (0-10)
+    
+    Returns:
+        True if update was successful
+    """
+    # Clamp risk score to valid range (0-100 scale)
+    risk_score = max(0.0, min(100.0, float(risk_score)))
+    
+    res = get_users_collection().update_one(
+        {"userID": userID},
+        {
+            "$set": {
+                "risk_score": int(risk_score),  # Use lowercase underscore field (0-100 scale)
+                "risk_updated_at": datetime.utcnow().isoformat()
+            }
+        }
+    )
     return res.modified_count == 1
 
 #upsert(update + insert) the user 

@@ -6,6 +6,14 @@ def health_check(request):
     print("✓ Health endpoint reached")
     return JsonResponse({"status": "Backend is running"})
 
+def test_module_data(request):
+    try:
+        from database.models.mongoConnection import db
+        count = db["quiz_results"].count_documents({"organizationID": "ORG-542ABC3460"})
+        return JsonResponse({"quiz_results_count": count, "status": "working"})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/users/', include('users.urls')),   # existing

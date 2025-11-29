@@ -39,7 +39,7 @@ function Alerts() {
 
 
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       <Sidebar />
       <NotificationWrapper />
       <div className="flex-1 p-6 ml-64">
@@ -82,8 +82,8 @@ function Alerts() {
                   key={notif.notificationID}
                   className={`p-4 rounded-lg transition-all duration-200 border ${
                     notif.read
-                      ? "bg-[#1a1a1a] border-gray-700 hover:bg-[#222222]"
-                      : "bg-[#111111] border-blue-600 hover:bg-[#1a1a1a]"
+                      ? "bg-gradient-to-r from-slate-900 to-slate-950 border-slate-600/20 hover:from-slate-800 hover:to-slate-900"
+                      : "bg-gradient-to-r from-blue-900/20 to-slate-950 border-blue-600 hover:from-blue-800/20 hover:to-slate-900"
                   }`}
                 >
                   <div className="flex items-start">

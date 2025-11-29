@@ -22,7 +22,7 @@ db = mongoModule.db
 
 # Fetch user data with risk_level as target
 users = list(db["users"].find(
-    {"organizationID": "ORG-AB0DF98EDA", "role": "EMPLOYEE"}, 
+    {"organizationID": "ORG-542ABC3460", "role": "EMPLOYEE"}, 
     {
         "_id": 0,
         "userID": 1,

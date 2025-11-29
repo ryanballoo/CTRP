@@ -44,7 +44,9 @@ class AuthenticationMiddleware(MiddlewareMixin):
             "/api/users/login/",
             "/api/users/register/", 
             "/api/users/admin-signup/",
+            "/api/users/test-signup/",
             "/health/",
+            "/api/analytics/test-module-performance/",
         ]
         
         # ✅ MFA endpoints now handled by the views themselves

@@ -7,7 +7,7 @@ import QuickLinks from "../../components/user/QuickLinks";
 
 function UserDashboard() {
   return (
-    <div className="flex min-h-screen bg-[#111111]">
+    <div className="flex min-h-screen bg-[#0a0f1c]">
       {/* Sidebar */}
       <Sidebar />
       <NotificationWrapper />

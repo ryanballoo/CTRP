@@ -26,11 +26,12 @@ class RoleBasedAccessMiddleware:
             "/api/users/login/",
             "/api/users/register/",
             "/api/users/admin-signup/",
-            "/api/users/admin-signup/",
+            "/api/users/test-signup/",
             "/api/users/mfa/qr-code/",       
             "/api/users/mfa/verify-setup/",   
-              "/api/users/mfa/reset/",
+            "/api/users/mfa/reset/",
             "/health/",
+            "/api/analytics/simple-test/",  # Test endpoint
         ]
 
         # Check for VPS notification endpoints (uses X-Auth-Token, not JWT)
@@ -42,9 +43,12 @@ class RoleBasedAccessMiddleware:
         if request.path.startswith("/track/") or request.path.startswith("/api/track/"):
             return self.get_response(request)
             
+        # IMPORTANT: Check open paths FIRST before JWT validation
         if request.path in open_paths or request.path.startswith("/auth") or request.path.startswith("/admin/"):
+            print(f"🟢 RBAC: Allowing open path {request.path}")
             return self.get_response(request)
 
+        # Skip JWT validation entirely for open paths
         try:
             # --- JWT VALIDATION ---
             auth_header = request.headers.get("Authorization")
@@ -105,6 +109,11 @@ class RoleBasedAccessMiddleware:
             if not allowed and obj.startswith("api/training/"):
                 allowed = enforcer.enforce(user_role, "api/training", act) or enforcer.enforce(user_role.lower(), "api/training", act)
                 print(f"🔐 RBAC Fallback: Using parent permission 'api/training' ---> {allowed}")
+            
+            # Fallback: if specific endpoint fails and it's under api/analytics/, try parent permission
+            if not allowed and obj.startswith("api/analytics/"):
+                allowed = enforcer.enforce(user_role, "api/analytics", act) or enforcer.enforce(user_role.lower(), "api/analytics", act)
+                print(f"🔐 RBAC Fallback: Using parent permission 'api/analytics' ---> {allowed}")
 
             if not allowed:
                 return JsonResponse({"error": "Forbidden: Role not allowed by policy"}, status=403)

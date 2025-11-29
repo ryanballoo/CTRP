@@ -173,6 +173,13 @@ def login(request):
             except Exception as analytics_error:
                 logger.warning(f"Failed to track login analytics for {user_id}: {analytics_error}")
             
+            # Trigger async risk calculation for admin's organization on login
+            try:
+                from utils.admin_login_hooks import trigger_risk_calculation_on_admin_login
+                trigger_risk_calculation_on_admin_login(user_id, user.get("organizationID"))
+            except Exception as risk_error:
+                logger.warning(f"Failed to trigger async risk calculation on admin login: {risk_error}")
+            
             # Return success with tokens and role
             return Response({
                 "status": "SUCCESS",
@@ -216,6 +223,7 @@ def me(request):
 
 @csrf_exempt
 @api_view(["POST"])
+@authentication_classes([])
 @permission_classes([AllowAny])
 def admin_signup(request):
     """
@@ -553,14 +561,37 @@ def import_employees(request):
         file_data = csv_file.read().decode('utf-8')
         csv_reader = csv.DictReader(io.StringIO(file_data))
         
-        # Validate required headers
+        # Validate required headers with flexible matching
         required_headers = ['firstName', 'lastName', 'email', 'department']
         optional_headers = ['username', 'password']
         
-        if not all(header in csv_reader.fieldnames for header in required_headers):
+        # Create case-insensitive header mapping
+        header_mapping = {}
+        if csv_reader.fieldnames:
+            for field in csv_reader.fieldnames:
+                # Strip BOM and whitespace
+                field_clean = field.strip().lstrip('\ufeff').lower()
+                if field_clean in ['firstname', 'first_name', 'first name']:
+                    header_mapping['firstName'] = field
+                elif field_clean in ['lastname', 'last_name', 'last name']:
+                    header_mapping['lastName'] = field
+                elif field_clean in ['email', 'email_address', 'emailaddress']:
+                    header_mapping['email'] = field
+                elif field_clean in ['department', 'dept', 'division']:
+                    header_mapping['department'] = field
+                elif field_clean in ['username', 'user_name', 'login']:
+                    header_mapping['username'] = field
+                elif field_clean in ['password', 'pwd', 'pass']:
+                    header_mapping['password'] = field
+        
+        print(f"CSV headers found: {csv_reader.fieldnames}")
+        print(f"Header mapping: {header_mapping}")
+        
+        missing_headers = [h for h in required_headers if h not in header_mapping]
+        if missing_headers:
             return Response({
                 "error": "Missing required CSV headers",
-                "message": f"Required headers: {', '.join(required_headers)}. Optional: {', '.join(optional_headers)}"
+                "message": f"Missing: {', '.join(missing_headers)}. Found: {', '.join(csv_reader.fieldnames or [])}. Expected: firstName, lastName, email, department"
             }, status=status.HTTP_400_BAD_REQUEST)
         
         created_employees = []
@@ -575,14 +606,17 @@ def import_employees(request):
             row_number += 1
             
             try:
-                # Extract and validate data
-                first_name = row['firstName'].strip()
-                last_name = row['lastName'].strip()
-                email = row['email'].strip().lower()
-                department = row['department'].strip()
+                # Extract and validate data using header mapping
+                first_name = row[header_mapping['firstName']].strip()
+                last_name = row[header_mapping['lastName']].strip()
+                email = row[header_mapping['email']].strip().lower()
+                department = row[header_mapping['department']].strip()
                 # Updated username generation: firstname.lastname (without "emp_" prefix)
-                username = (row.get('username', '').strip() or f"{first_name.lower()}.{last_name.lower()}").lower()
-                password = row.get('password', '').strip() or generate_secure_password()
+                username_field = header_mapping.get('username')
+                username = (row.get(username_field, '').strip() if username_field else '') or f"{first_name.lower()}.{last_name.lower()}"
+                username = username.lower()
+                password_field = header_mapping.get('password')
+                password = (row.get(password_field, '').strip() if password_field else '') or generate_secure_password()
                 
                 # Basic validation
                 if not first_name or len(first_name) < 1:

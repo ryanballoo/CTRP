@@ -25,6 +25,8 @@ class BehavioralClustering:
         self.is_trained = False
         self.feature_names = []
         self.optimal_clusters = 3
+        # Try to load existing models
+        self.load_models()
         
     def extract_behavioral_features(self, user_data: Dict) -> np.ndarray:
         """Extract behavioral features for clustering"""
@@ -141,7 +143,8 @@ class BehavioralClustering:
     def predict_cluster(self, user_data: Dict, method: str = 'kmeans') -> Dict:
         """Predict user cluster membership"""
         if not self.is_trained:
-            return {'cluster_id': -1, 'cluster_name': 'Unknown', 'confidence': 0.0}
+            # Fallback clustering based on simple rules
+            return self._fallback_cluster_prediction(user_data)
         
         features = self.extract_behavioral_features(user_data)
         features_scaled = self.scaler.transform(features)
@@ -197,6 +200,33 @@ class BehavioralClustering:
             }
         
         return characteristics
+    
+    def _fallback_cluster_prediction(self, user_data: Dict) -> Dict:
+        """Simple rule-based clustering when ML models not available"""
+        success_rate = self._calculate_success_rate(user_data)
+        failed_simulations = user_data.get('failed_simulations', 0)
+        total_simulations = user_data.get('total_simulations', 0)
+        
+        # Simple rule-based clustering
+        if success_rate >= 0.8 and failed_simulations <= 1:
+            cluster_id = 0  # Security Conscious
+            confidence = 0.7
+        elif failed_simulations >= 3 or success_rate < 0.3:
+            cluster_id = 2  # High Risk
+            confidence = 0.8
+        elif total_simulations == 0:
+            cluster_id = 3  # Training Needed
+            confidence = 0.6
+        else:
+            cluster_id = 1  # Average User
+            confidence = 0.5
+        
+        return {
+            'cluster_id': cluster_id,
+            'cluster_name': self._get_cluster_name(cluster_id),
+            'confidence': confidence,
+            'method': 'fallback'
+        }
     
     def _generate_cluster_description(self, center: np.ndarray) -> str:
         """Generate human-readable cluster description"""

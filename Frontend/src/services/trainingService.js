@@ -15,8 +15,10 @@ const trainingService = {
   // Assign training to users
   assignTraining: async (userIds, moduleId, moduleTitle, dueDate = null) => {
     try {
+      // Backend expects single userId, so take the first one from array
+      const userId = Array.isArray(userIds) ? userIds[0] : userIds;
       const response = await apiService.post('/api/training/assign/', {
-        userIds,
+        userId,
         moduleId,
         moduleTitle,
         dueDate

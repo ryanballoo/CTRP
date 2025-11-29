@@ -7,7 +7,7 @@ function Sidebar() {
   const location = useLocation();
   
   return (
-    <div className="fixed left-0 top-0 h-screen w-64 bg-[#1a1a1a] text-white flex flex-col p-4 shadow-lg z-40">
+    <div className="fixed left-0 top-0 h-screen w-64 bg-[#0f1629] text-white flex flex-col p-4 shadow-lg z-40">
       {/* Logo */}
       <div className="flex items-center space-x-3 mb-8">
         <img src={logo} alt="CyberNest Logo" className="h-10 w-10" />

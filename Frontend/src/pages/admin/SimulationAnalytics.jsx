@@ -6,7 +6,8 @@ import {
   EyeIcon,
   CursorArrowRaysIcon,
   ArrowPathIcon,
-  ArrowLeftIcon
+  ArrowLeftIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { 
   BarChart, 
@@ -17,10 +18,7 @@ import {
   Tooltip, 
   ResponsiveContainer, 
   LineChart, 
-  Line, 
-  PieChart, 
-  Pie, 
-  Cell,
+  Line,
   RadarChart,
   Radar,
   PolarGrid,
@@ -33,7 +31,9 @@ import employeeAnalyticsService from '../../services/employeeAnalyticsService';
 const SimulationAnalytics = () => {
   const navigate = useNavigate();
   const [analyticsData, setAnalyticsData] = useState(null);
-  const [highRiskEmployees, setHighRiskEmployees] = useState([]);
+  const [recentSimulations, setRecentSimulations] = useState([]);
+  const [simulationParticipants, setSimulationParticipants] = useState([]);
+  const [employeeInteractionHistory, setEmployeeInteractionHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
@@ -64,6 +64,14 @@ const SimulationAnalytics = () => {
       // Fetch high-risk employees
       console.log('🔄 [SimulationAnalytics] Fetching high-risk employees...');
       const highRisk = await employeeAnalyticsService.getHighRiskEmployees(10);
+
+      // Fetch recent simulations (last 5)
+      console.log('🔄 [SimulationAnalytics] Fetching recent simulations...');
+      const recentSims = await employeeAnalyticsService.getRecentSimulations(5);
+
+      // Fetch employee interaction history (last 6 months)
+      console.log('🔄 [SimulationAnalytics] Fetching employee interaction history...');
+      const interactionHistory = await employeeAnalyticsService.getEmployeeInteractionHistory(6);
 
       console.log('📊 [SimulationAnalytics] API responses received:', {
         orgAnalyticsType: typeof orgAnalytics,
@@ -99,13 +107,29 @@ const SimulationAnalytics = () => {
         console.warn('⚠️ [SimulationAnalytics] Invalid analytics data structure:', orgAnalytics);
       }
 
-      // Set high-risk employees
+      // High-risk employees fetched successfully (logged for debugging)
       if (Array.isArray(highRisk)) {
-        console.log('✅ [SimulationAnalytics] Setting high-risk employees:', highRisk.length, 'employees');
-        setHighRiskEmployees(highRisk);
+        console.log('✅ [SimulationAnalytics] High-risk employees received:', highRisk.length, 'employees');
       } else {
         console.warn('⚠️ [SimulationAnalytics] Invalid high-risk data:', highRisk);
-        setHighRiskEmployees([]);
+      }
+
+      // Set recent simulations
+      if (recentSims && Array.isArray(recentSims.simulations)) {
+        console.log('✅ [SimulationAnalytics] Setting recent simulations:', recentSims.simulations.length, 'simulations');
+        setRecentSimulations(recentSims.simulations);
+      } else {
+        console.warn('⚠️ [SimulationAnalytics] Invalid recent simulations data:', recentSims);
+        setRecentSimulations([]);
+      }
+
+      // Set employee interaction history
+      if (interactionHistory && Array.isArray(interactionHistory.employee_history)) {
+        console.log('✅ [SimulationAnalytics] Setting employee interaction history:', interactionHistory.employee_history.length, 'employees');
+        setEmployeeInteractionHistory(interactionHistory.employee_history);
+      } else {
+        console.warn('⚠️ [SimulationAnalytics] Invalid interaction history data:', interactionHistory);
+        setEmployeeInteractionHistory([]);
       }
 
     } catch (error) {
@@ -114,11 +138,31 @@ const SimulationAnalytics = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [loading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     fetchAnalyticsData();
   }, [fetchAnalyticsData]);
+
+  // Fetch simulation participants when a simulation is selected
+  const fetchSimulationParticipants = useCallback(async (simulationId) => {
+    try {
+      console.log('🔄 [SimulationAnalytics] Fetching participants for simulation:', simulationId);
+      const participants = await employeeAnalyticsService.getSimulationParticipants(simulationId);
+      
+      if (participants && Array.isArray(participants.participants)) {
+        console.log('✅ [SimulationAnalytics] Setting simulation participants:', participants.participants.length, 'participants');
+        setSimulationParticipants(participants.participants);
+      } else {
+        console.warn('⚠️ [SimulationAnalytics] Invalid participants data:', participants);
+        setSimulationParticipants([]);
+      }
+    } catch (error) {
+      console.error('❌ [SimulationAnalytics] Error fetching simulation participants:', error);
+      setSimulationParticipants([]);
+    }
+  }, []);
 
   // Calculate chart data
   const chartData = useMemo(() => {
@@ -222,7 +266,7 @@ const SimulationAnalytics = () => {
           <div className="flex items-center">
             <ChartBarIcon className="w-8 h-8 text-green-400 mr-3" />
             <div>
-              <p className="text-2xl font-bold text-white">{analyticsData?.email_campaign_stats?.total_emails_sent || 0}</p>
+              <p className="text-2xl font-bold text-white">{analyticsData?.email_campaign_stats?.total_campaigns || 0}</p>
               <p className="text-gray-300 text-sm">Active Campaigns</p>
             </div>
           </div>
@@ -295,55 +339,207 @@ const SimulationAnalytics = () => {
         )}
       </div>
 
-      {/* Risk Distribution and High Risk Employees */}
+      {/* Simulation Participants and Employee Interaction History */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Simulation Participants - Recent Simulations */}
         <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '320px'}}>
-          <h4 className="text-lg font-semibold text-white mb-4">Risk Distribution</h4>
-          {chartData.riskDistribution && chartData.riskDistribution.length > 0 ? (
-            <div style={{width: '400px', height: '250px', minWidth: '400px', minHeight: '250px'}}>
-              <ResponsiveContainer width={400} height={250}>
-              <PieChart width={400} height={250}>
-              <Pie
-                data={chartData.riskDistribution}
-                cx={200}
-                cy={125}
-                labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
+          <div className="mb-4">
+            <h4 className="text-lg font-semibold text-white mb-2">Recent Simulations</h4>
+            <p className="text-sm text-gray-400">Click on a simulation to view participants</p>
+          </div>
+          
+          {simulationParticipants.length > 0 ? (
+            <div>
+              {/* Back Button */}
+              <button 
+                onClick={() => setSimulationParticipants([])}
+                className="mb-4 flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors text-sm font-medium group"
               >
-                {chartData.riskDistribution?.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
+                <ArrowLeftIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                Back to Simulations
+              </button>
+
+              {/* Participants Header */}
+              <div className="mb-4 pb-3 border-b border-gray-600/50">
+                <h5 className="text-white font-semibold text-sm flex items-center gap-2">
+                  <UserGroupIcon className="w-5 h-5 text-blue-400" />
+                  {simulationParticipants.length} Participant{simulationParticipants.length !== 1 ? 's' : ''}
+                </h5>
+              </div>
+
+              {/* Participants List */}
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-2 custom-scrollbar">
+                {simulationParticipants.map((participant, index) => (
+                  <div 
+                    key={participant.employee_id || index} 
+                    className="group relative bg-gradient-to-r from-gray-800/80 to-gray-800/40 p-3 rounded-lg border border-gray-700/50 hover:border-blue-500/30 transition-all duration-200"
+                  >
+                    {/* Name and Department */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
+                            {(participant.employee_name || 'U').charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-white font-medium text-sm leading-tight">
+                              {participant.employee_name || `Employee ${index + 1}`}
+                            </p>
+                            <p className="text-gray-400 text-xs">
+                              {participant.department || 'Unknown Dept'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Interaction Status Badges */}
+                        <div className="flex gap-2 mt-2 ml-10">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                            participant.is_opened 
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
+                              : 'bg-gray-700/50 text-gray-500 border border-gray-600/30'
+                          }`}>
+                            <EyeIcon className="w-3 h-3" />
+                            {participant.is_opened ? 'Opened' : 'Not Opened'}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                            participant.is_clicked 
+                              ? 'bg-red-500/20 text-red-300 border border-red-500/30' 
+                              : 'bg-gray-700/50 text-gray-500 border border-gray-600/30'
+                          }`}>
+                            <CursorArrowRaysIcon className="w-3 h-3" />
+                            {participant.is_clicked ? 'Clicked' : 'Not Clicked'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Risk Score Badge */}
+                      <div className="ml-3">
+                        <div className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center ${
+                          (participant.risk_score || 0) >= 7 
+                            ? 'bg-red-500/20 border border-red-500/50' 
+                            : (participant.risk_score || 0) >= 5 
+                            ? 'bg-yellow-500/20 border border-yellow-500/50' 
+                            : 'bg-green-500/20 border border-green-500/50'
+                        }`}>
+                          <span className={`text-lg font-bold ${
+                            (participant.risk_score || 0) >= 7 ? 'text-red-400' : 
+                            (participant.risk_score || 0) >= 5 ? 'text-yellow-400' : 
+                            'text-green-400'
+                          }`}>
+                            {(participant.risk_score || 0).toFixed(1)}
+                          </span>
+                          <span className="text-gray-400 text-[9px] font-medium">RISK</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: '#374151', border: 'none', borderRadius: '8px' }} />
-              </PieChart>
-            </ResponsiveContainer>
+              </div>
+            </div>
+          ) : recentSimulations && recentSimulations.length > 0 ? (
+            <div className="space-y-3 max-h-60 overflow-y-auto">
+              {recentSimulations.map((sim, index) => (
+                <div 
+                  key={sim.simulation_id || index}
+                  onClick={() => {
+                    console.log('🖱️ Clicked simulation:', sim.simulation_id, sim.subject);
+                    fetchSimulationParticipants(sim.simulation_id);
+                  }}
+                  className="bg-gray-700/50 p-4 rounded hover:bg-gray-600/50 transition-colors cursor-pointer border-l-4 border-blue-500"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <p className="text-white font-medium text-sm mb-1">{sim.subject}</p>
+                      <p className="text-gray-400 text-xs mb-2">
+                        {sim.sent_at ? new Date(sim.sent_at).toLocaleDateString() : 'Unknown date'}
+                      </p>
+                      <div className="flex gap-3 text-xs">
+                        <span className="text-gray-400">
+                          <span className="text-white font-medium">{sim.total_recipients}</span> Recipients
+                        </span>
+                        <span className="text-yellow-400">
+                          <span className="font-medium">{sim.opened_count}</span> Opened
+                        </span>
+                        <span className="text-red-400">
+                          <span className="font-medium">{sim.clicked_count}</span> Clicked
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRightIcon className="w-5 h-5 text-gray-400" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : (
-            <div className="h-[250px] flex items-center justify-center text-gray-400">
-              <p>No risk data available</p>
+            <div className="h-[250px] flex flex-col items-center justify-center text-gray-400">
+              <UserGroupIcon className="w-12 h-12 mb-2 opacity-50" />
+              <p>No recent simulations</p>
+              <p className="text-sm text-gray-500 mt-1">Launch a simulation to see data here</p>
             </div>
           )}
         </div>
 
-        {/* High Risk Employees */}
-        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20">
-          <h4 className="text-lg font-semibold text-white mb-4">High Risk Employees</h4>
-          <div className="space-y-3 max-h-60 overflow-y-auto">
-            {(Array.isArray(highRiskEmployees) ? highRiskEmployees : []).map((employee, index) => (
-              <div key={employee.employee_id || index} className="flex items-center justify-between p-3 bg-gray-700 rounded">
-                <div>
-                  <p className="text-white font-medium">{employee.employee_name || `Employee ${index + 1}`}</p>
-                  <p className="text-gray-300 text-sm">{employee.department || 'Unknown Dept'}</p>
+        {/* Employee Interaction History - Last 6 Months */}
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-lg border border-slate-600/20" style={{minHeight: '320px'}}>
+          <div className="mb-4">
+            <h4 className="text-lg font-semibold text-white mb-2">Employee Activity History (6 Months)</h4>
+            <p className="text-sm text-gray-400">Recent employee interactions across simulations</p>
+          </div>
+          <div className="space-y-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+            {employeeInteractionHistory.length > 0 ? (
+              employeeInteractionHistory.slice(0, 10).map((employee, index) => (
+                <div 
+                  key={employee.employee_id || index} 
+                  className="group relative bg-gradient-to-r from-gray-800/80 to-gray-800/40 p-3 rounded-lg border border-gray-700/50 hover:border-purple-500/30 transition-all duration-200"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-white text-xs font-bold">
+                          {(employee.employee_name || 'U').charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="text-white font-medium text-sm leading-tight">
+                            {employee.employee_name || `Employee ${index + 1}`}
+                          </p>
+                          <p className="text-gray-400 text-xs">
+                            {employee.department || 'Unknown Dept'}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {/* Interaction Stats Badges */}
+                      <div className="flex gap-2 mt-2 ml-10">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                          <ChartBarIcon className="w-3 h-3" />
+                          {employee.total_simulations || 0} Sims
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          <EyeIcon className="w-3 h-3" />
+                          {employee.opened_count || 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/20 text-red-300 border border-red-500/30">
+                          <CursorArrowRaysIcon className="w-3 h-3" />
+                          {employee.clicked_count || 0}
+                        </span>
+                      </div>
+                      
+                      {employee.last_interaction_date && (
+                        <p className="text-xs text-gray-500 mt-2 ml-10">
+                          Last activity: {new Date(employee.last_interaction_date).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-red-400 font-bold">{(employee.risk_score || (8 - index * 0.5)).toFixed(1)}</p>
-                  <p className="text-gray-400 text-xs">Risk Score</p>
-                </div>
+              ))
+            ) : (
+              <div className="h-[250px] flex flex-col items-center justify-center text-gray-400">
+                <ChartBarIcon className="w-12 h-12 mb-2 opacity-50" />
+                <p>No interaction history available</p>
+                <p className="text-sm text-gray-500 mt-1">Employee activity data will appear here</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
@@ -552,7 +748,24 @@ const SimulationAnalytics = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6">
+    <>
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(55, 65, 81, 0.3);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(59, 130, 246, 0.5);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(59, 130, 246, 0.7);
+        }
+      `}</style>
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
@@ -630,6 +843,7 @@ const SimulationAnalytics = () => {
         </>
       )}
     </div>
+    </>
   );
 };
 

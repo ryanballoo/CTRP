@@ -3,6 +3,23 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 /**
+ * Get color-specific gradient classes
+ */
+const getColorGradient = (color) => {
+  const gradients = {
+    blue: 'from-blue-600 to-blue-800',
+    red: 'from-red-600 to-red-800', 
+    green: 'from-green-600 to-green-800',
+    orange: 'from-orange-600 to-orange-800',
+    purple: 'from-purple-600 to-purple-800',
+    yellow: 'from-yellow-600 to-yellow-800',
+    darkblue: 'from-blue-800 to-blue-900',
+    teal: 'from-teal-600 to-teal-800'
+  };
+  return gradients[color] || 'from-slate-600 to-slate-800';
+};
+
+/**
  * Reusable training module card component
  * Displays module information with progress indication
  * 
@@ -24,11 +41,13 @@ const ModuleCard = ({ module, progress = {} }) => {
   const lessonsCompleted = progress.lessonsCompleted || [];
   const totalLessons = module.lessons ? module.lessons.length : 0;
   const progressPercent = totalLessons > 0 ? (lessonsCompleted.length / totalLessons) * 100 : 0;
+  
+  const cardGradient = getColorGradient(module.color);
 
   return (
-    <div className="bg-[#1a1a1a] rounded-lg shadow-lg overflow-hidden transition-all duration-200 hover:shadow-xl hover:transform hover:scale-[1.02] flex flex-col h-full">
+    <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-lg border border-slate-600/20 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:transform hover:scale-105 flex flex-col h-full group">
       {/* Header with color theme */}
-      <div className={`${colorTheme.bg} ${colorTheme.hover} p-6 transition-colors duration-200`}>
+      <div className={`bg-gradient-to-r ${cardGradient} p-6 transition-colors duration-200`}>
         <div className="flex items-center justify-between mb-2">
           <h3 className={`text-xl font-semibold ${colorTheme.text}`}>
             {title}
@@ -108,13 +127,17 @@ const ModuleCard = ({ module, progress = {} }) => {
           <Link
             to={`/modules/${id}`}
             className={`
-              block w-full text-center py-3 px-4 rounded-lg font-medium transition-colors duration-200
-              ${colorTheme.bg} ${colorTheme.hover} ${colorTheme.text}
-              focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a1a1a] focus:ring-white
+              block w-full text-center py-3 px-4 rounded-lg font-medium transition-all duration-300
+              bg-gradient-to-r ${cardGradient} ${colorTheme.text}
+              transform group-hover:scale-105 hover:shadow-lg
+              focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-white
             `}
             aria-label={`${isCompleted ? 'Review' : hasStarted ? 'Continue' : 'Start'} ${title} module`}
           >
-            {isCompleted ? 'Review Module' : hasStarted ? 'Continue Module' : 'Start Module'}
+            <div className="flex items-center justify-center space-x-2">
+              <span>{isCompleted ? 'Review Module' : hasStarted ? 'Continue Module' : 'Start Module'}</span>
+              <div className="w-2 h-2 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            </div>
           </Link>
         </div>
       </div>

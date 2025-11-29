@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import jwtDecode from "jwt-decode";
 import { loginAPI } from "../services/authService";
 import { toast } from "react-hot-toast";
+import sessionTracker from "../utils/sessionTracker";
 
 export const AuthContext = createContext();
 
@@ -101,7 +102,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    // End session tracking before logout
+    await sessionTracker.endSessionOnLogout();
+    
     localStorage.removeItem("token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
