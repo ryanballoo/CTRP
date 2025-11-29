@@ -655,39 +655,16 @@ Closes #123
 - **Rate Limiting**: Token bucket algorithm
 - **Encryption**: AES-256 for sensitive data
 
-### Reporting Security Issues
-
-Please report security vulnerabilities to: **security@cybernest.com**
-
-Do not create public GitHub issues for security problems.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
 ## 👥 Team
 
-**Dubai T3 Team 1 - Capstone Project**
+**CyberNest - Capstone Project**
 
 - Project Lead: Ryan Balloo
-- Backend Development: [Team Members]
-- Frontend Development: [Team Members]
-- ML/AI Engineering: [Team Members]
-- DevOps: [Team Members]
-
----
-
-## 📞 Support
-
-- **Documentation**: [Project Wiki](https://github.com/your-org/dubai-t3-team-1/wiki)
-- **Issues**: [GitHub Issues](https://github.com/your-org/dubai-t3-team-1/issues)
-- **Email**: support@cybernest.com
-
----
+- Backend Development: Waiz Usman. Gamuchirai Sambaza
+- Database Engineering: Gamuchirai Sambaza
+- Frontend Development: Sami Aziz, Ryan Balloo
+- ML/AI Engineering: Waiz Usman, Ryan Balloo
+- Security Engineering - Suvin Krishna
 
 ## 🙏 Acknowledgments
 
